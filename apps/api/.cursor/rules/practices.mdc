@@ -1,0 +1,50 @@
+---
+description: Huddle API code practices
+alwaysApply: true
+---
+
+# Code practices
+
+## Safety and configuration
+
+- Treat the browser as untrusted. Never trust client-supplied IDs, roles, scores, or membership.
+- Read secrets and connection strings from configuration. Do not hardcode them.
+- Do not log cookies, tokens, invitation secrets, connection strings, or private messages.
+- Public payloads must not include internal IDs, token hashes, or hidden game state.
+
+## Control flow
+
+- Prefer guard clauses and early return over `if` / `else` chains.
+- Keep the happy path unindented after the guards.
+
+```csharp
+if (room is null)
+{
+    return Results.NotFound();
+}
+
+return Results.Ok(room);
+```
+
+## Injection
+
+- Use constructor injection for required dependencies.
+- Do not inject `IServiceProvider` except in the composition root.
+- Do not `new` services, `DbContext`, Redis clients, or clocks inside domain or HTTP code.
+- Keep constructor lists short. If a type needs many dependencies, split the type.
+
+## Implementation
+
+- Keep nullable reference types enabled and treat warnings as errors.
+- Keep `Program.cs` as composition only.
+- Return Problem Details for API errors.
+- Use EF Core parameterized queries. Do not build SQL by string concatenation.
+- Register shared clients such as `IConnectionMultiplexer` as singletons.
+- Prefer clear module boundaries over extra projects or speculative abstractions.
+
+## Tests and docs
+
+- Add or update tests for the behaviour you change.
+- Integration tests that need PostgreSQL or Redis must use the Compose stack.
+- Update docs in the same change when setup, health, or public behaviour changes.
+- Do not mark mocked or partial work as complete.
