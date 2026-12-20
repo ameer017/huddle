@@ -1,0 +1,683 @@
+# Huddle architecture
+
+## 1. Repository inspection
+
+The workspace at `/Users/ameer/Documents/Developments/huddle` is empty except for a macOS `.DS_Store` file.
+
+Findings:
+
+- No application code, packages, configuration, or documentation existed before Phase 0.
+- The directory is not a git repository.
+- There is no existing production code to preserve or migrate.
+- There are no established project conventions in this repository.
+
+Local toolchain observed on 20 December 2026:
+
+| Tool | Observed state |
+| --- | --- |
+| Node.js | v22.23.4 |
+| npm | 12.2.3 |
+| pnpm | 10.11.0 |
+| Docker | 29.8.2 |
+| Docker Compose | v5.5.0 |
+| .NET SDK on default `dotnet` | 8.0.424 via `~/.dotnet` |
+| .NET 10 SDK installed | 10.0.200 under `/usr/local/share/dotnet` |
+| Current .NET 10 patch | 10.0.16 / SDK 10.0.405 as of 8 December 2026 |
+| Local PostgreSQL | Homebrew PostgreSQL 14 client present |
+| Local Redis | Not installed; Docker will provide it |
+
+Phase 1 must pin .NET 10 with `global.json`, put the .NET 10 SDK ahead of .NET 8 on `PATH` for this project, and upgrade the local SDK to the current 10.0 patch before writing production code.
+
+Because the repository contains no existing work, Phase 0 documentation can proceed without a migration plan. Implementation still waits for approval of this architecture.
+
+## 2. Architectural stance
+
+Huddle starts as a **modular monolith**.
+
+One deployable backend owns identity, rooms, chat, presence, matchmaking, activities, and moderation. One Next.js application owns the browser experience. PostgreSQL stores durable state. Redis stores ephemeral coordination state.
+
+This is enough for a real-time social MVP and keeps transactional boundaries understandable. Microservices, Kubernetes, and event-streaming infrastructure are out of scope until a genuine operational need appears.
+
+The backend is designed so a later deployment can run more than one API instance:
+
+- No matchmaking, presence, or room occupancy in process memory as the source of truth
+- SignalR scale-out through a Redis backplane
+- Distributed locks and atomic Redis operations for queues
+- Sticky sessions at the reverse proxy for SignalR
+
+## 3. Proposed repository structure
+
+```text
+huddle/
+  README.md
+  global.json
+  docker-compose.yml
+  .env.example
+  .gitignore
+  docs/
+    PRODUCT_OVERVIEW.md
+    ARCHITECTURE.md
+    IMPLEMENTATION_PLAN.md
+    SECURITY.md
+    adr/
+  apps/
+    web/                          # Next.js App Router
+      app/
+      components/
+      features/
+      lib/
+      styles/
+      tests/
+    api/                          # ASP.NET Core host
+      Huddle.sln
+      src/
+        Huddle.Api/               # HTTP, SignalR hubs, composition root
+        Huddle.Modules/           # Domain and application logic by module
+          Identity/
+          Guests/
+          Users/
+          Rooms/
+          Presence/
+          Chat/
+          Matchmaking/
+          Activities/
+            Trivia/
+            WouldYouRather/
+            Impostor/
+          Moderation/
+          Communities/            # contracts and schema only at first
+          Connections/            # contracts and schema only at first
+        Huddle.Infrastructure/    # EF Core, Redis, clock, tokens, logging
+      tests/
+        Huddle.UnitTests/
+        Huddle.IntegrationTests/
+  deploy/                         # Phase 7: containers, proxy, runbooks
+```
+
+Rules for this structure:
+
+- `Huddle.Api` contains controllers, hubs, middleware, and dependency injection. It does not contain game rules or matchmaking decisions.
+- Each module owns its domain types, application services, validators, and persistence mappings.
+- Modules communicate through explicit application interfaces, not by reaching into another module's tables from a controller.
+- The frontend is feature-oriented: rooms, matchmaking, activities, guest identity, and safety each have their own UI and client state.
+- Shared frontend primitives live in a small design-system layer. Feature screens compose those primitives.
+
+A three-project backend is enough. Extra projects will be added only if a boundary becomes hard to enforce.
+
+## 4. Runtime architecture
+
+```text
+Browser (Next.js)
+  |  HTTPS, cookie session
+  |  REST for commands and queries
+  |  SignalR for live events
+  v
+Reverse proxy / TLS termination
+  |  sticky sessions for SignalR
+  v
+ASP.NET Core modular monolith
+  |-- Identity / guest session middleware
+  |-- REST API
+  |-- SignalR hubs
+  |-- background workers: queue matching, expiry, retention
+  |
+  +--> PostgreSQL   durable rooms, membership, messages, reports, sessions
+  +--> Redis        presence, queues, locks, typing, SignalR backplane
+```
+
+### Frontend responsibilities
+
+- Render the hangout experience.
+- Hold only presentation state and the minimum client cache needed for live UI.
+- Never decide authorization, scoring, hidden roles, or match formation.
+- Reconnect SignalR and restore room or activity state from the server.
+
+### Backend responsibilities
+
+- Create and validate guest sessions.
+- Authorize every REST and SignalR operation.
+- Persist durable state.
+- Coordinate ephemeral state in Redis.
+- Run matchmaking and activity state machines.
+- Enforce capacity, rate limits, and moderation rules.
+
+### Communication split
+
+| Concern | Transport | Why |
+| --- | --- | --- |
+| Session bootstrap, profile, room CRUD, reports | HTTPS REST | Request/response, cacheable reads, simpler authz |
+| Chat, presence, typing, match found, game events | SignalR | Low-latency fan-out |
+| Matchmaking worker ticks, expiry, retention | In-process hosted services | Same deployable, Redis-coordinated |
+
+The browser talks to the API origin. In local development, Next.js runs on one origin and the API on another, with credentialed CORS limited to the web origin. In production, both sit behind one site origin where practical so cookies remain first-party.
+
+## 5. Module boundaries
+
+### Identity and guests
+
+Owns guest session creation, nickname and avatar, session cookies, expiry, recovery, and the future link from a guest session to a registered user.
+
+Public participant identity is a separate public identifier plus nickname and avatar. Internal session IDs, token hashes, and credential material never leave the server.
+
+### Users
+
+Placeholder for later persistent accounts. The schema allows a guest session to be linked to a user without rewriting room history that is still eligible for retention.
+
+### Rooms
+
+Owns room lifecycle, membership, capacity, invitations, host controls, and room status. Rooms are the social container. Activities attach to a room; they do not replace it.
+
+### Presence
+
+Owns connection tracking and online counts. Presence is derived from live connections with Redis TTLs. PostgreSQL may store last-seen timestamps, but "who is online now" is a Redis question.
+
+### Chat
+
+Owns room messages, timestamps, history windows, typing indicators, and message validation. Chat is room-scoped. Direct messages are not part of the initial release.
+
+### Matchmaking
+
+Owns queues, preferences, match formation, decline/abandon handling, and matched-room creation. Queue state lives in Redis. Match outcomes that must survive process restarts are written to PostgreSQL.
+
+### Activities
+
+Owns the shared activity session lifecycle and the three game modules. Each game is an independent state machine with a common interface:
+
+- start session
+- accept player action
+- advance phase
+- produce public state
+- produce private state per participant
+- complete and clean up
+
+Hidden information is filtered on the server before any payload is sent.
+
+### Moderation
+
+Owns reports, blocks, mutes, host actions, and audit events. Authorization for these actions is server-side.
+
+### Communities and connections
+
+Schema and module seams exist so later work does not require a rewrite. MVP UI for these areas is limited to honest placeholders and account-required prompts.
+
+## 6. Identity architecture
+
+### Guest session
+
+1. The browser requests a guest session.
+2. The server creates a `guest_sessions` row and a cryptographically random session token.
+3. The raw token is stored only in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. It is never written to `localStorage`.
+4. The database stores a hash of the token, not the token itself.
+5. Subsequent REST and SignalR calls authenticate from that cookie.
+6. The server resolves the cookie to an internal guest session on every request.
+
+### Public identity
+
+Other participants see:
+
+- public guest identifier
+- nickname
+- avatar
+- presence in the current room
+
+They do not see:
+
+- internal guest session ID
+- session token or hash
+- IP address
+- cookie metadata
+- future account linkage
+
+### Expiry and recovery
+
+Proposed defaults, to be confirmed before Phase 2:
+
+- Idle expiry: 7 days
+- Absolute expiry: 30 days
+- Sliding renewal on authenticated activity, capped by the absolute expiry
+
+Recovery works only in the same browser while the cookie and server session remain valid. Clearing cookies, using another device, or letting the session expire creates a new guest identity. The product will say this plainly.
+
+If a session expires while a user is in a room, the server treats them as disconnected, then as departed after a short reconnect grace period.
+
+### Future account linking
+
+`guest_sessions.linked_user_id` remains nullable. When accounts arrive, a verified registration can attach the current guest session to a user. Eligible retained data, such as reports the guest filed or a still-valid room membership, can follow that link. Expired anonymous chat is not resurrected.
+
+## 7. Rooms and realtime
+
+### Room identifiers
+
+Rooms have an internal UUID primary key and a separate public identifier used in URLs. Private room URLs also require a high-entropy invitation token. Knowing a private room's public identifier is not enough to join.
+
+### Membership
+
+Join, leave, kick, and capacity checks run in a database transaction. Capacity is enforced with a locked room row or an equivalent concurrency token so two simultaneous joins cannot exceed the limit.
+
+A participant record tracks role (`host`, `member`), join time, leave time, and mute/block effects.
+
+### SignalR hubs
+
+Proposed hubs:
+
+- `LobbyHub` — homepage presence and room-list updates
+- `RoomHub` — membership, chat, typing, notifications
+- `ActivityHub` — game actions and filtered game state
+
+Every hub method:
+
+1. Authenticates the guest session.
+2. Loads membership from the server.
+3. Validates input.
+4. Applies rate limits.
+5. Executes domain logic.
+6. Broadcasts only the payload each recipient is allowed to see.
+
+Clients may send a room public ID. They may not send a user ID, role, score, or membership claim that the server then trusts.
+
+### Reconnection
+
+SignalR automatic reconnect is enabled. After reconnect, the client asks the server for a snapshot of room membership, recent messages, and current activity state. The server re-associates the connection with the guest session and room. Missed events are recovered from the snapshot, not from client memory.
+
+### Message retention
+
+Anonymous room chat is retained only as long as the product needs history:
+
+| Room type | Proposed retention |
+| --- | --- |
+| Public | 24 hours after room inactivity, or 7 days maximum |
+| Private | Until room expiry, then 24 hours |
+| Matched | Until activity completion plus 24 hours |
+
+Retention jobs delete expired messages. Exact windows can be tuned before Phase 3, but indefinite retention of anonymous conversations is not the default.
+
+## 8. Matchmaking architecture
+
+Redis is the live queue. PostgreSQL records queue tickets and match results for recovery, audit, and debugging.
+
+### Quick Match
+
+1. Authenticated guest selects an activity.
+2. Server rejects a second active ticket for the same guest.
+3. Ticket enters a Redis structure keyed by activity, for example `mm:quick:{activityId}`.
+4. A matcher forms a group when enough compatible waiting guests exist, or when a configured wait threshold allows a smaller valid group.
+5. Matcher acquires a lock, creates a matched room in PostgreSQL, marks tickets matched, and notifies participants over SignalR.
+6. Guests enter the room. Decline or timeout returns eligible guests to a clean state and cleans the room if it never became viable.
+
+### Custom Match
+
+Custom Match uses the same pipeline with a stricter compatibility key:
+
+- activity, required
+- preferred group size
+- language, when the guest sets one
+
+Interests can be stored as optional preference tags. The first matcher will not claim personality or interest compatibility unless a later, tested overlap rule is actually applied. Until then, interests are unused for matching and the UI will not imply otherwise.
+
+### Failure handling
+
+| Case | Behaviour |
+| --- | --- |
+| Duplicate enqueue | Return the existing active ticket |
+| Leave queue | Remove ticket atomically and notify the client |
+| Disconnect | Keep the ticket for a short grace period, then expire it |
+| Queue expiry | Ticket TTL plus a cleanup worker |
+| Concurrent matchers | Redis lock or single-flight match per queue key |
+| Decline / abandon | Mark ticket declined, do not start the activity short-handed unless the activity allows it |
+| Room capacity | Matched room capacity equals the formed group size, with a hard maximum |
+
+Matchmaking never depends on in-memory dictionaries in the API process.
+
+## 9. Activity architecture
+
+Activities share room membership, chat, presence, and SignalR transport. Each game owns its rules.
+
+Shared lifecycle:
+
+1. `pending` — room exists, activity not started
+2. `in_progress` — rounds advancing
+3. `revealing` — answers, votes, or roles becoming public
+4. `completed`
+5. `abandoned` — too few players or host/system cancellation
+
+### Hidden information
+
+| Activity | Hidden until |
+| --- | --- |
+| Trivia Battle | Correct answer stays server-side until the round reveal |
+| Would You Rather | Individual votes stay server-side until the group reveal |
+| Find the Impostor | Secret word is withheld from the impostor; impostor identity is withheld until the reveal |
+
+The server sends each connection a filtered view. A modified client cannot request another player's private state.
+
+Timers are server-side. Client clocks are display-only.
+
+## 10. Data stores
+
+### PostgreSQL
+
+System of record for:
+
+- guest sessions
+- rooms, membership, invitations
+- retained messages
+- match tickets and match results that must survive Redis loss
+- activity sessions and responses
+- reports, blocks, mutes, audit events
+- later users, communities, and connections
+
+Use EF Core migrations. Prefer relational columns. Use `jsonb` only for activity payloads that genuinely vary by game and are not queried relationally.
+
+Concurrency:
+
+- room capacity and membership: transactions plus row locks or concurrency tokens
+- guest session updates: last-write with explicit expiry checks
+- activity rounds: single-writer per activity session, enforced in application logic and a session version column
+
+### Redis
+
+Used for:
+
+- presence sets and TTLs
+- typing indicators
+- matchmaking queues and locks
+- rate-limit counters
+- SignalR backplane
+- short-lived reconnect grace markers
+
+Redis is not the system of record for rooms, membership, or moderation.
+
+If Redis is unavailable, live presence and matchmaking degrade. Durable room membership and chat history remain in PostgreSQL. The API health check reports Redis separately from PostgreSQL.
+
+## 11. Initial database design
+
+Identifiers are UUIDs unless noted. Timestamps are `timestamptz`. Soft deletion is used only where recovery or audit requires it; otherwise rows expire or are hard-deleted by retention jobs.
+
+### Identity
+
+**guest_sessions**
+
+| Column | Notes |
+| --- | --- |
+| id | PK, internal |
+| public_id | Unique, exposed to other participants |
+| token_hash | Unique, never exposed |
+| nickname | Required after onboarding |
+| avatar_id | Required after onboarding |
+| status | `active`, `expired`, `revoked` |
+| linked_user_id | Nullable FK to `users.id` |
+| created_at, last_seen_at, idle_expires_at, absolute_expires_at | Expiry model |
+| revoked_at | Nullable |
+
+Indexes: `public_id`, `token_hash`, `idle_expires_at`, `linked_user_id`.
+
+**users** (later, created empty or omitted until accounts)
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| created_at, status | Minimal until registration exists |
+
+**user_profiles** (later)
+
+Persistent display profile for registered users.
+
+### Rooms and chat
+
+**rooms**
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| public_id | Unique URL identifier |
+| type | `public`, `private`, `matched` |
+| activity_id | Nullable FK |
+| host_guest_session_id | Nullable FK |
+| title | Display name |
+| capacity | Enforced maximum |
+| status | `active`, `closed`, `expired` |
+| visibility | Derived from type, stored for query clarity |
+| created_at, expires_at, closed_at | Lifecycle |
+| version | Concurrency token |
+
+Indexes: `(type, status, created_at)`, `activity_id`, `expires_at`.
+
+**room_participants**
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| room_id | FK |
+| guest_session_id | FK |
+| role | `host`, `member` |
+| joined_at, left_at | Membership window |
+| is_muted | Host or system mute |
+
+Unique constraint: one active membership per guest per room, implemented as a partial unique index on `(room_id, guest_session_id)` where `left_at is null`.
+
+**room_invitations**
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| room_id | FK |
+| token_hash | Unique |
+| created_by_guest_session_id | FK |
+| max_uses, use_count | Optional limits |
+| expires_at, revoked_at | Lifecycle |
+
+**messages**
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| room_id | FK |
+| sender_guest_session_id | FK |
+| body | Length-limited, sanitised text |
+| created_at | Server timestamp |
+| deleted_at | Moderation deletion |
+
+Indexes: `(room_id, created_at desc)`.
+
+### Matchmaking
+
+**activities**
+
+Seeded catalogue: Trivia Battle, Would You Rather, Find the Impostor. Includes slug, name, min/max players, and enabled flag.
+
+**matchmaking_tickets**
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| guest_session_id | FK |
+| mode | `quick`, `custom` |
+| activity_id | FK |
+| preferred_group_size | Nullable |
+| language | Nullable |
+| status | `queued`, `matched`, `cancelled`, `expired`, `declined` |
+| room_id | Nullable FK after match |
+| created_at, expires_at, matched_at | Lifecycle |
+
+Partial unique index: one `queued` ticket per guest.
+
+**matchmaking_preferences**
+
+Optional interest tags for a ticket. Stored relationally as `(ticket_id, interest_key)`. Unused by the first matcher unless a real overlap rule is implemented.
+
+### Activities
+
+**activity_sessions**
+
+| Column | Notes |
+| --- | --- |
+| id | PK |
+| room_id | FK |
+| activity_id | FK |
+| status | Shared lifecycle |
+| current_round | Integer |
+| version | Concurrency token |
+| started_at, completed_at | Lifecycle |
+| public_state | `jsonb` snapshot of non-secret state if useful |
+
+**activity_participants**
+
+Per-session player state: score, role assignment stored server-side, connection status.
+
+**activity_rounds**
+
+Round number, phase, started_at, ends_at, reveal_at.
+
+**activity_responses**
+
+One row per participant action: answer, vote, or clue. Unique constraint per participant per round per response type.
+
+Secret words, correct answers, and impostor assignment live in server-side columns or restricted payload fields. They are not copied into public snapshots before reveal.
+
+### Safety
+
+**moderation_reports**
+
+Reporter, target, room, reason, details, status, created_at.
+
+**user_blocks**
+
+Blocker guest session, blocked guest session, created_at. Unique pair. For guests this is session-scoped and explained as such.
+
+**user_mutes**
+
+Room-scoped or session-scoped mute records.
+
+**moderation_audit_events**
+
+Actor, action, target, room, metadata without message bodies or secrets, created_at.
+
+### Future tables, not required for MVP runtime
+
+Create these only when the corresponding feature starts, or create empty migrations if we want the relationships reserved:
+
+- `communities`, `community_members`
+- `follows`, `friend_requests`, `friendships`
+
+They are listed here so identity and guest-session design does not paint us into a corner. They will not be built in Phases 1–5.
+
+### Deletion and retention
+
+- Expired guest sessions are revoked, then deleted after a short grace period unless a report or audit event still references them.
+- Messages follow the retention windows above.
+- Reports and audit events are retained longer than chat, with access limited to moderation workflows.
+- Blocks expire with guest sessions unless accounts later make them durable.
+
+## 12. API sketch
+
+REST examples:
+
+- `POST /api/guest/session`
+- `PATCH /api/guest/profile`
+- `GET /api/lobby`
+- `GET /api/rooms`
+- `POST /api/rooms`
+- `POST /api/rooms/{publicId}/join`
+- `POST /api/rooms/{publicId}/leave`
+- `POST /api/invitations/{token}/join`
+- `POST /api/matchmaking/quick`
+- `POST /api/matchmaking/custom`
+- `DELETE /api/matchmaking/tickets/current`
+- `POST /api/reports`
+- `POST /api/blocks`
+
+SignalR examples:
+
+- join/leave room
+- send message
+- typing started/stopped
+- submit activity action
+- server events: presence, message, match found, activity state, moderation notice
+
+Exact contracts will be written at the start of each implementation phase.
+
+## 13. Frontend architecture
+
+Next.js App Router with strict TypeScript.
+
+Proposed routes:
+
+- `/` landing and guest entry
+- `/onboarding` nickname and avatar
+- `/lobby` discovery homepage
+- `/activities` activity directory
+- `/match/quick`
+- `/match/custom`
+- `/match/waiting`
+- `/rooms` public room discovery
+- `/rooms/new` private room creation
+- `/rooms/[publicId]` room and activity shell
+- `/join/[token]` private invitation
+- `/settings` guest profile and privacy
+- `/communities` placeholder
+- `/safety/report`
+
+UI requirements for every screen: loading, empty, error, and populated states. Mobile layout first. Design tokens for colour, type, spacing, and elevation live in one place.
+
+The visual direction is warm, social, and current. It should feel like a hangout, not an admin dashboard.
+
+## 14. Cross-cutting backend services
+
+- Structured logging with correlation IDs. No session tokens, cookies, or message bodies in logs.
+- Health checks for API, PostgreSQL, and Redis.
+- FluentValidation for request contracts.
+- ASP.NET Core rate limiting, backed by Redis in multi-instance deployments.
+- Problem Details error responses.
+- Background workers for matchmaking, expiry, and retention.
+- Clock abstraction for timers and tests.
+
+## 15. Environments
+
+| Environment | Purpose |
+| --- | --- |
+| Local | Docker Compose for PostgreSQL and Redis; web and API on the host or in Compose |
+| CI | Build, unit tests, integration tests against disposable PostgreSQL and Redis |
+| Production | TLS reverse proxy, secrets from the environment, migrations as a release step |
+
+Secrets never enter source control. `.env.example` documents names only.
+
+## 16. Recommended versions at Phase 0
+
+Use stable releases, then pin exact versions in Phase 1:
+
+| Component | Phase 0 recommendation |
+| --- | --- |
+| .NET | 10 LTS, currently 10.0.16 |
+| ASP.NET Core / EF Core / SignalR | 10.0.x matching the chosen runtime patch |
+| Next.js | 16.5.x stable, currently 16.5.3 |
+| React | 19.3.x stable, currently 19.3.1 |
+| Tailwind CSS | 4.3.x stable, currently 4.3.5 |
+| PostgreSQL | 18.x for a new production system; 19.0 is newly released and should be evaluated before adoption |
+| Redis | 8.12.x, currently 8.12.2 with recent security fixes |
+| Node.js | 22 LTS |
+
+PostgreSQL 18 is the conservative default because 19.0 shipped on 19 November 2026. If you prefer 19 after a short compatibility check with the Npgsql provider, that can be decided in Phase 1.
+
+## 17. Architectural risks
+
+1. **Guest session theft.** Cookie XSS or leakage would impersonate a guest. Mitigation: HttpOnly cookies, strict CSP, no tokens in web storage, hashed tokens at rest.
+2. **Private room leakage.** Guessable IDs or invitation tokens would expose private rooms. Mitigation: high-entropy tokens, hashed storage, membership checks on every operation.
+3. **Hidden game state leaks.** A single over-broad SignalR payload can ruin Impostor or Trivia. Mitigation: per-recipient filtering and tests that assert secrets are absent.
+4. **Matchmaking races.** Two API instances can double-match or overfill a room. Mitigation: Redis locks, unique queued-ticket constraints, transactional room creation.
+5. **Fake or stale presence.** A social lobby dies if counts are wrong. Mitigation: connection heartbeats, TTLs, no hardcoded counts.
+6. **Anonymous abuse.** No account means cheap identity reset. Mitigation: rate limits, room-level moderation, reports, blocks, and friction on session creation.
+7. **Chat retention vs safety.** Deleting messages quickly protects privacy and can also remove evidence. Mitigation: reports snapshot the minimum necessary context at submission time.
+8. **SignalR scale-out.** Without a backplane and sticky sessions, multi-instance chat breaks. Mitigation: Redis backplane from the first multi-instance-capable build.
+9. **Local SDK mismatch.** The default `dotnet` on this machine is 8.0.x. Building against the wrong SDK would violate the required stack.
+10. **Scope creep into communities and accounts.** Those features can consume the MVP. Mitigation: schema seams only until rooms, matchmaking, and activities work.
+
+## 18. Decisions requested before Phase 1
+
+These defaults are proposed so work can start. Confirm or change them:
+
+1. Guest idle expiry of 7 days and absolute expiry of 30 days.
+2. PostgreSQL 18 rather than newly released PostgreSQL 19.
+3. Cookie sessions and a same-site production origin, with credentialed CORS only for local development.
+4. Custom Match evaluates activity, group size, and language only.
+5. No direct messages in the initial release.
+6. Communities and persistent accounts remain placeholders until the hangout loop works.
