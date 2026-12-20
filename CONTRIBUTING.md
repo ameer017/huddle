@@ -10,7 +10,8 @@ Huddle is in early development.
 
 - Phase 0 architecture and product docs are in `docs/`.
 - Phase 1 infrastructure can start PostgreSQL and Redis with Docker Compose.
-- API and web scaffolding land in later Phase 1 issues.
+- The ASP.NET Core API foundation and health checks live in `apps/api`.
+- Web scaffolding lands in a later Phase 1 issue.
 - Do not open large implementation pull requests that skip the current phase.
 
 If you want to change product scope, architecture, security posture, or the data model, open an issue first.

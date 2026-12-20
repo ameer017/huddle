@@ -1,0 +1,30 @@
+---
+description: Huddle API naming conventions
+alwaysApply: true
+---
+
+# Naming conventions
+
+## Projects and namespaces
+
+- Projects: `Huddle.Api`, `Huddle.Modules`, `Huddle.Infrastructure`, `Huddle.UnitTests`, `Huddle.IntegrationTests`
+- Namespaces match folders: `Huddle.Infrastructure.Persistence`
+- Module folders use the architecture names: `Guests`, `Rooms`, `Chat`, `Matchmaking`
+
+## C# names
+
+- Types, methods, properties, and constants: `PascalCase`
+- Locals and parameters: `camelCase`
+- Private fields: `_camelCase`
+- Interfaces: `I` prefix, except BCL types such as `TimeProvider`
+- Async methods end with `Async`
+- Boolean names read as predicates: `isActive`, `HasExpired`
+- Keep variable names short and meaningful: `room`, `guest`, `expiresAt`
+- Avoid vague names such as `data`, `item`, `obj`, `tmp`, or `x` unless the scope is tiny and obvious
+
+## Files and tests
+
+- One public type per file, named after the type
+- Test classes: `{Type}Tests`
+- Test methods describe behaviour: `Health_reports_api_postgres_and_redis_separately`
+- Health check registration names stay lowercase: `api`, `postgres`, `redis`
