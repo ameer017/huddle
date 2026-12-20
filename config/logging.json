@@ -1,0 +1,32 @@
+{
+  "Logging": {
+    "LogLevel": {
+      "Default": "Information",
+      "Microsoft.AspNetCore": "Warning",
+      "Microsoft.EntityFrameworkCore": "Warning",
+      "Microsoft.AspNetCore.SignalR": "Information",
+      "StackExchange.Redis": "Warning"
+    }
+  },
+  "HuddleLogging": {
+    "Format": "json",
+    "IncludeCorrelationId": true,
+    "IncludeScopes": true,
+    "Redact": [
+      "Authorization",
+      "Cookie",
+      "Set-Cookie",
+      "password",
+      "token",
+      "session",
+      "connectionString",
+      "invitation"
+    ],
+    "NeverLog": [
+      "guest session cookies",
+      "invitation tokens",
+      "private message bodies",
+      "connection strings"
+    ]
+  }
+}

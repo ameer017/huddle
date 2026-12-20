@@ -62,14 +62,19 @@ huddle/
   docker-compose.yml
   .env.example
   .gitignore
+  config/
+    logging.json
   .github/
     PULL_REQUEST_TEMPLATE.md
     ISSUE_TEMPLATE/
+    workflows/
+      ci.yml
   docs/
     PRODUCT_OVERVIEW.md
     ARCHITECTURE.md
     IMPLEMENTATION_PLAN.md
     SECURITY.md
+    DEVELOPMENT.md
     adr/
   apps/
     web/                          # Next.js App Router
