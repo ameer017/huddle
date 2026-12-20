@@ -15,6 +15,7 @@ Delivered:
 - Architecture and data model
 - Security posture
 - This implementation plan
+- Contribution guidelines, code of conduct, and repository templates
 
 No application scaffolding has been generated.
 
@@ -24,7 +25,7 @@ Goal: a runnable skeleton with no fake product behaviour.
 
 Implement:
 
-- Git repository, `.gitignore`, and `global.json` pinning .NET 10
+- Git repository, `.gitignore`, and `global.json` pinning .NET SDK 8.0.424
 - `apps/web` Next.js application with strict TypeScript and Tailwind
 - `apps/api` ASP.NET Core solution with module folders
 - Docker Compose for PostgreSQL 18 and Redis

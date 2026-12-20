@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to Huddle will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- Phase 0 product, architecture, implementation, and security documentation
+- Contribution guidelines, code of conduct, security reporting policy, and GitHub issue and pull request templates
+
+### Changed
+
+- Backend target set to the installed .NET 8 SDK 8.0.424

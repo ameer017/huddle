@@ -2,14 +2,16 @@
 
 ## 1. Repository inspection
 
-The workspace at `/Users/ameer/Documents/Developments/huddle` is empty except for a macOS `.DS_Store` file.
+Phase 0 began with an empty workspace. The repository now contains architecture documentation and contribution files. Application code has not been scaffolded.
 
-Findings:
+Findings at the start of Phase 0:
 
 - No application code, packages, configuration, or documentation existed before Phase 0.
-- The directory is not a git repository.
+- The directory was not a git repository.
 - There is no existing production code to preserve or migrate.
-- There are no established project conventions in this repository.
+- There are no established application conventions beyond the documents in this repository.
+
+The project is now a git repository with `main` tracking `origin/main` at `https://github.com/ameer017/huddle`.
 
 Local toolchain observed on 20 December 2026:
 
@@ -21,12 +23,14 @@ Local toolchain observed on 20 December 2026:
 | Docker | 29.8.2 |
 | Docker Compose | v5.5.0 |
 | .NET SDK on default `dotnet` | 8.0.424 via `~/.dotnet` |
-| .NET 10 SDK installed | 10.0.200 under `/usr/local/share/dotnet` |
-| Current .NET 10 patch | 10.0.16 / SDK 10.0.405 as of 8 December 2026 |
+| Default .NET runtime | 8.0.30 |
+| Other SDKs installed | 8.0.425, 9.0.305, 9.0.320, and 10.0.200 under `/usr/local/share/dotnet` |
 | Local PostgreSQL | Homebrew PostgreSQL 14 client present |
 | Local Redis | Not installed; Docker will provide it |
 
-Phase 1 must pin .NET 10 with `global.json`, put the .NET 10 SDK ahead of .NET 8 on `PATH` for this project, and upgrade the local SDK to the current 10.0 patch before writing production code.
+The project will use the default machine SDK: **.NET 8 SDK 8.0.424**. Phase 1 must pin that SDK with `global.json`. ASP.NET Core, EF Core, and SignalR packages should stay on the 8.0 line that matches this SDK.
+
+This is a documented alternative to the original .NET 10 LTS requirement. .NET 8 left Microsoft support on 10 November 2026. The installed SDK is also behind the final Microsoft .NET 8 release, 8.0.34 / SDK 8.0.428.
 
 Because the repository contains no existing work, Phase 0 documentation can proceed without a migration plan. Implementation still waits for approval of this architecture.
 
@@ -50,10 +54,17 @@ The backend is designed so a later deployment can run more than one API instance
 ```text
 huddle/
   README.md
+  CONTRIBUTING.md
+  CODE_OF_CONDUCT.md
+  SECURITY.md
+  CHANGELOG.md
   global.json
   docker-compose.yml
   .env.example
   .gitignore
+  .github/
+    PULL_REQUEST_TEMPLATE.md
+    ISSUE_TEMPLATE/
   docs/
     PRODUCT_OVERVIEW.md
     ARCHITECTURE.md
@@ -647,8 +658,8 @@ Use stable releases, then pin exact versions in Phase 1:
 
 | Component | Phase 0 recommendation |
 | --- | --- |
-| .NET | 10 LTS, currently 10.0.16 |
-| ASP.NET Core / EF Core / SignalR | 10.0.x matching the chosen runtime patch |
+| .NET | 8, SDK 8.0.424 and runtime 8.0.30 as installed on this machine |
+| ASP.NET Core / EF Core / SignalR | 8.0.x matching the chosen .NET 8 runtime |
 | Next.js | 16.5.x stable, currently 16.5.3 |
 | React | 19.3.x stable, currently 19.3.1 |
 | Tailwind CSS | 4.3.x stable, currently 4.3.5 |
@@ -668,7 +679,7 @@ PostgreSQL 18 is the conservative default because 19.0 shipped on 19 November 20
 6. **Anonymous abuse.** No account means cheap identity reset. Mitigation: rate limits, room-level moderation, reports, blocks, and friction on session creation.
 7. **Chat retention vs safety.** Deleting messages quickly protects privacy and can also remove evidence. Mitigation: reports snapshot the minimum necessary context at submission time.
 8. **SignalR scale-out.** Without a backplane and sticky sessions, multi-instance chat breaks. Mitigation: Redis backplane from the first multi-instance-capable build.
-9. **Local SDK mismatch.** The default `dotnet` on this machine is 8.0.x. Building against the wrong SDK would violate the required stack.
+9. **Unsupported .NET 8 runtime.** The project will use the installed .NET 8 SDK 8.0.424. .NET 8 is out of Microsoft support, and this SDK is behind the final 8.0.34 patch. Future security fixes will not arrive from Microsoft unless the project later moves to a supported release.
 10. **Scope creep into communities and accounts.** Those features can consume the MVP. Mitigation: schema seams only until rooms, matchmaking, and activities work.
 
 ## 18. Decisions requested before Phase 1
@@ -681,3 +692,4 @@ These defaults are proposed so work can start. Confirm or change them:
 4. Custom Match evaluates activity, group size, and language only.
 5. No direct messages in the initial release.
 6. Communities and persistent accounts remain placeholders until the hangout loop works.
+7. Backend target is the installed .NET 8 SDK 8.0.424.
