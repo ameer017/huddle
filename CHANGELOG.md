@@ -11,8 +11,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Phase 0 product, architecture, implementation, and security documentation
 - Contribution guidelines, code of conduct, security reporting policy, and GitHub issue and pull request templates
 - Local Docker Compose stack for PostgreSQL 18.7 and Redis 8.12.2
-- `.env.example`, `global.json`, structured logging defaults, infrastructure verification script, and CI workflow
+- `.env.example`, `global.json`, structured logging defaults, and CI workflow
 
 ### Changed
 
 - Backend target set to the installed .NET 8 SDK 8.0.424
+
+### Fixed
+
+- CI workflow YAML so the generated `.env` heredoc stays inside the job step

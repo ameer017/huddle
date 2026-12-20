@@ -51,7 +51,7 @@ Start PostgreSQL and Redis:
 ```bash
 cp .env.example .env
 docker compose up -d --wait
-bash scripts/verify-local-infra.sh
+docker compose ps
 ```
 
 See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown. The Next.js app and ASP.NET Core API are added in later Phase 1 issues.

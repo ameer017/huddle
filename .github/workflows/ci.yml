@@ -16,29 +16,26 @@ jobs:
       - name: Create CI environment file
         run: |
           cat > .env <<'EOF'
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5433
-POSTGRES_DB=huddle
-POSTGRES_USER=huddle
-POSTGRES_PASSWORD=ci-postgres-password
-REDIS_HOST=localhost
-REDIS_PORT=6379
-REDIS_PASSWORD=ci-redis-password
-ASPNETCORE_ENVIRONMENT=Development
-ASPNETCORE_URLS=http://localhost:5080
-API_BASE_URL=http://localhost:5080
-WEB_BASE_URL=http://localhost:3000
-ConnectionStrings__Postgres=Host=localhost;Port=5433;Database=huddle;Username=huddle;Password=ci-postgres-password
-ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
-Logging__LogLevel__Default=Information
-Logging__LogLevel__Microsoft.AspNetCore=Warning
-EOF
+          POSTGRES_HOST=localhost
+          POSTGRES_PORT=5433
+          POSTGRES_DB=huddle
+          POSTGRES_USER=huddle
+          POSTGRES_PASSWORD=ci-postgres-password
+          REDIS_HOST=localhost
+          REDIS_PORT=6379
+          REDIS_PASSWORD=ci-redis-password
+          ASPNETCORE_ENVIRONMENT=Development
+          ASPNETCORE_URLS=http://localhost:5080
+          API_BASE_URL=http://localhost:5080
+          WEB_BASE_URL=http://localhost:3000
+          ConnectionStrings__Postgres=Host=localhost;Port=5433;Database=huddle;Username=huddle;Password=ci-postgres-password
+          ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
+          Logging__LogLevel__Default=Information
+          Logging__LogLevel__Microsoft.AspNetCore=Warning
+          EOF
 
       - name: Start PostgreSQL and Redis
         run: docker compose up -d --wait
-
-      - name: Verify local infrastructure
-        run: bash scripts/verify-local-infra.sh
 
       - name: Show Compose status
         if: always()

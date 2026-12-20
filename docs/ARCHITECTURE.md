@@ -64,8 +64,6 @@ huddle/
   .gitignore
   config/
     logging.json
-  scripts/
-    verify-local-infra.sh
   .github/
     PULL_REQUEST_TEMPLATE.md
     ISSUE_TEMPLATE/

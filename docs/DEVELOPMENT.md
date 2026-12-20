@@ -33,10 +33,10 @@ cp .env.example .env
 docker compose up -d --wait
 ```
 
-4. Verify both services:
+4. Confirm both services are healthy:
 
 ```bash
-bash scripts/verify-local-infra.sh
+docker compose ps
 ```
 
 PostgreSQL is published on `localhost:5433` by default so it does not collide with a local PostgreSQL already using `5432`. Redis is published on `localhost:6379`.
@@ -62,7 +62,7 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions starts the same Compose stack, verifies PostgreSQL and Redis, and then restores, builds, and tests the backend and frontend once those projects exist.
+GitHub Actions starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend and frontend once those projects exist.
 
 ## Current limitation
 
