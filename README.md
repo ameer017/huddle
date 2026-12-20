@@ -8,9 +8,7 @@ The product is anonymous-first, mobile-first, activity-driven, and real-time. Th
 
 ## Current status
 
-Phase 0 is complete: repository inspection, architecture, data model, security posture, and implementation plan.
-
-The application has not been implemented yet. Phase 1 starts only after this architecture is approved.
+Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The API and web app are not scaffolded yet.
 
 ## Documentation
 
@@ -20,6 +18,7 @@ The application has not been implemented yet. Phase 1 starts only after this arc
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, modules, realtime, and data model |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Phased delivery plan and definition of done |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, controls, and security requirements |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local infrastructure setup and verification |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, review, and submit changes |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability privately |
@@ -47,4 +46,12 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request.
 
 ## How to run
 
-There is nothing to run yet. After Phase 1, local development will use Docker Compose for PostgreSQL and Redis, plus the Next.js app and ASP.NET Core API.
+Start PostgreSQL and Redis:
+
+```bash
+cp .env.example .env
+docker compose up -d --wait
+bash scripts/verify-local-infra.sh
+```
+
+See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown. The Next.js app and ASP.NET Core API are added in later Phase 1 issues.

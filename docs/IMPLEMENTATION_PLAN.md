@@ -21,6 +21,8 @@ No application scaffolding has been generated.
 
 ## Phase 1 — Foundation
 
+Status: in progress. Infrastructure from issue #2 is underway; API and web scaffolding remain.
+
 Goal: a runnable skeleton with no fake product behaviour.
 
 Implement:
