@@ -1,0 +1,121 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  infrastructure:
+    name: Infrastructure
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create CI environment file
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_HOST=localhost
+          POSTGRES_PORT=5433
+          POSTGRES_DB=huddle
+          POSTGRES_USER=huddle
+          POSTGRES_PASSWORD=ci-postgres-password
+          REDIS_HOST=localhost
+          REDIS_PORT=6379
+          REDIS_PASSWORD=ci-redis-password
+          ASPNETCORE_ENVIRONMENT=Development
+          ASPNETCORE_URLS=http://localhost:5080
+          API_BASE_URL=http://localhost:5080
+          WEB_BASE_URL=http://localhost:3000
+          ConnectionStrings__Postgres=Host=localhost;Port=5433;Database=huddle;Username=huddle;Password=ci-postgres-password
+          ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
+          Logging__LogLevel__Default=Information
+          Logging__LogLevel__Microsoft.AspNetCore=Warning
+          EOF
+
+      - name: Start PostgreSQL and Redis
+        run: docker compose up -d --wait
+
+      - name: Show Compose status
+        if: always()
+        run: docker compose ps
+
+      - name: Stop Compose
+        if: always()
+        run: docker compose down -v
+
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Detect backend project
+        id: detect
+        run: |
+          if find apps/api -name '*.sln' -o -name '*.csproj' 2>/dev/null | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up .NET
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore, build, and test
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          dotnet restore apps/api/Huddle.sln
+          dotnet build apps/api/Huddle.sln --no-restore --configuration Release
+          dotnet test apps/api/Huddle.sln --no-build --configuration Release
+
+      - name: Skip backend until issue #3 lands
+        if: steps.detect.outputs.present != 'true'
+        run: echo "Backend solution is not scaffolded yet. Skipping restore, build, and test."
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Detect frontend project
+        id: detect
+        run: |
+          if [[ -f apps/web/package.json ]]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up pnpm
+        if: steps.detect.outputs.present == 'true'
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Set up Node.js
+        if: steps.detect.outputs.present == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+
+      - name: Install, build, and test
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/web
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          pnpm test
+
+      - name: Skip frontend until issue #4 lands
+        if: steps.detect.outputs.present != 'true'
+        run: echo "Frontend app is not scaffolded yet. Skipping install, build, and test."

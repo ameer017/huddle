@@ -59,6 +59,7 @@ TestResults/
 .docker/
 postgres-data/
 redis-data/
+docker-compose.override.yml
 
 # Test and tooling caches
 .cache/

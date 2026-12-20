@@ -9,7 +9,8 @@ Please read this guide before opening an issue or pull request. By participating
 Huddle is in early development.
 
 - Phase 0 architecture and product docs are in `docs/`.
-- Application scaffolding starts in Phase 1 after architecture approval.
+- Phase 1 infrastructure can start PostgreSQL and Redis with Docker Compose.
+- API and web scaffolding land in later Phase 1 issues.
 - Do not open large implementation pull requests that skip the current phase.
 
 If you want to change product scope, architecture, security posture, or the data model, open an issue first.
@@ -38,9 +39,7 @@ Security vulnerabilities must be reported privately. See [SECURITY.md](SECURITY.
 
 ## Development setup
 
-Application code is not scaffolded yet. Until Phase 1 lands, contributions should focus on documentation, architecture discussion, and repository hygiene.
-
-When the foundation exists, local development will require:
+Local development requires:
 
 - Git
 - Docker and Docker Compose
@@ -50,7 +49,7 @@ When the foundation exists, local development will require:
 
 Use the .NET 8 SDK for this repository. Confirm with `dotnet --version` before building the API.
 
-Copy environment files from `.env.example` once that file exists. Never commit real secrets, cookies, tokens, or connection strings.
+Copy `.env.example` to `.env`, then follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Never commit real secrets, cookies, tokens, or connection strings.
 
 ## Branching and commits
 
