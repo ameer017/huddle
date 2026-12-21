@@ -58,6 +58,8 @@ Health endpoints:
 
 Unknown routes return Problem Details. The API does not invent lobby counts, rooms, or other product data.
 
+Every response includes `X-Correlation-ID`. A client-supplied value is kept when it is 128 characters or shorter; otherwise the API generates a new ID.
+
 Build and test:
 
 ```bash
