@@ -1,0 +1,76 @@
+# Huddle design system
+
+The visual rules for the web app. Tokens live in one file, [`apps/web/src/app/globals.css`](../apps/web/src/app/globals.css); components use the semantic utilities it defines and never hard-code colours.
+
+The Phase 1 design canvas (mobile and desktop, both themes, every developer-status state) is the reference for the lobby: [Huddle — Phase 1 lobby design](https://claude.ai/artifact/MRPtrNGSuDnJmJWDugLTEB).
+
+## Principles
+
+- **Mobile first.** Design from 360px up. Desktop is an expansion of the phone layout, not the other way round.
+- **Real activity only.** Never show invented people, counts, rooms or connection states. Use empty states, skeletons or clearly labelled "Soon" markers until the backend serves real data.
+- **Calm, warm, social.** Neutral surfaces, one accent for interaction, terracotta sparingly. No gradients, glows or neon.
+- **Both themes are designed.** Light is not an inverted dark. Every component must work in both.
+- **Accessible by default.** Text meets 4.5:1, touch targets are at least 44px, motion respects `prefers-reduced-motion`.
+
+## Colour
+
+Brand: Deep Slate `#273747`, Muted Blue `#66809A`, Terracotta `#C77F60`, Warm Sand `#D8CBB8`.
+
+| Token (utility) | Dark | Light | Use |
+| --- | --- | --- | --- |
+| `bg` | `#191D21` | `#F3F0E9` | Page background |
+| `surface` | `#22272C` | `#FFFEFC` | Cards |
+| `elevated` | `#2B3238` | `#EAE6DE` | Raised surfaces, secondary buttons, badges |
+| `line` | `#343C42` | `#E2DDD4` | Borders and dividers |
+| `fg` | `#F3F0E9` | `#273747` | Primary text |
+| `muted` | `#AAB3BA` | `#62666A` | Secondary text |
+| `accent` | `#8AA1B8` | `#526D88` | Links, active nav, selected states (text and icons) |
+| `accent-fill` | `#7891AA` | `#526D88` | Primary button fill |
+| `on-accent` | `#14181C` | `#FFFEFC` | Text on `accent-fill` |
+| `warm` | `#D18A6B` | `#9A5A3F` | Terracotta text highlights |
+| `ok` / `warn` / `danger` | green / amber / red | | Status only: online, success, degraded, error |
+
+Where a token differs from the brand brief it is for contrast: light `muted` (brief `#777B7C`), light `warm` text (brief `#B66E50`) and dark `accent` text (brief `#7891AA`) are darker or lighter so small text passes 4.5:1. Dark primary buttons use dark text because white on `#7891AA` is 3.3:1.
+
+**Green is semantic.** Use `ok` only for online presence, success and healthy states, never as decoration.
+
+**Feature card.** The Quick Match card is solid deep slate with cream text in both themes. It is the one strong colour block on Discover.
+
+## Type
+
+Manrope (loaded with `next/font`), Inter as fallback.
+
+| Role | Mobile | Desktop | Weight |
+| --- | --- | --- | --- |
+| Page title | 30px | 36px | 800 |
+| Feature title | 22px | 28px | 800 |
+| Section heading | 18px | 18px | 800 |
+| Body | 15px | 15–16px | 500 |
+| Secondary | 13–14px | 14px | 500–600 |
+| Label / badge | 11px uppercase, 0.05em tracking | | 800 |
+
+## Shape and spacing
+
+- Radius: controls 14px, cards 18px, feature card 22px, bottom sheet 24px.
+- Spacing follows Tailwind's 4px scale; sections on Discover are 28px apart.
+- Shadows only on overlays (`shadow-pop`) and the feature card in light theme.
+
+## Components
+
+All in `apps/web/src/components/ui`:
+
+- `Button`: `primary`, `secondary`, `ghost`, `feature` (on the slate card); `loading`; `unavailable` for features that exist in the UI but not yet in the product (focusable, announced, does nothing).
+- `Badge` / `SoonBadge`: "Soon" markers for unbuilt features.
+- `Card`, `EmptyState`, `Skeleton`, `SectionHeader`, `StatusDot`, `Icon` (stroke icons on a 24px grid).
+
+## Navigation
+
+Five destinations, always in this order: Discover, Activities, Hangouts, Communities, Profile. A fixed bottom bar on phones and a sidebar from `md` (768px) up. A destination that is not built yet (Communities today) is dimmed, marked Soon and is not a link.
+
+## Theme
+
+`<html data-theme="light|dark">` is set before first paint by a small inline script. The choice is stored in `localStorage` under `huddle-theme`; with no stored choice the app follows the system setting. Users change it with the header toggle or in Profile → Appearance.
+
+## Developer status
+
+A small "Dev" chip (mobile header) or sidebar row (desktop) opens the API, PostgreSQL and Redis health from `GET /health`. It is shown in development and hidden in production builds unless `NEXT_PUBLIC_DEV_STATUS=true`. It only ever shows what the API reported.

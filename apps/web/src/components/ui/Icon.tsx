@@ -1,0 +1,49 @@
+import type { SVGProps } from "react";
+
+/** Stroke icons drawn on a 24×24 grid. Colour comes from currentColor. */
+const paths = {
+  discover: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z",
+  activities:
+    "M6 11h4M8 9v4M15 12h.01M18 10h.01M17.3 5H6.7A4.7 4.7 0 0 0 2 9.7v4.6A4.7 4.7 0 0 0 6.7 19h10.6a4.7 4.7 0 0 0 4.7-4.7V9.7A4.7 4.7 0 0 0 17.3 5z",
+  hangouts: "M21 11.5a7.5 7.5 0 0 1-10.9 6.7L5 19.5l1.2-4.4A7.5 7.5 0 1 1 21 11.5z",
+  communities:
+    "M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 19.5a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.6a6.5 6.5 0 0 1 3.5 5.9",
+  profile: "M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4 20a8 8 0 0 1 16 0",
+  chat: "M21 11.5a7.5 7.5 0 0 1-10.9 6.7L5 19.5l1.2-4.4A7.5 7.5 0 1 1 21 11.5zM9 11.5h.01M13 11.5h.01M17 11.5h.01",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  moon: "M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z",
+  close: "M6 6l12 12M18 6L6 18",
+  refresh: "M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5",
+  chevronUp: "M6 15l6-6 6 6",
+  bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
+  split: "M8 3 4 7l4 4M4 7h12M16 13l4 4-4 4M20 17H8",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+} as const;
+
+export type IconName = keyof typeof paths;
+
+type IconProps = Omit<SVGProps<SVGSVGElement>, "children"> & {
+  name: IconName;
+  size?: number;
+  strokeWidth?: number;
+};
+
+export function Icon({ name, size = 22, strokeWidth = 1.9, ...rest }: IconProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      {...rest}
+    >
+      <path d={paths[name]} />
+    </svg>
+  );
+}

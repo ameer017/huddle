@@ -8,7 +8,7 @@ The product is anonymous-first, mobile-first, activity-driven, and real-time. Th
 
 ## Current status
 
-Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API reports health for the API, database, and Redis. The web app is not scaffolded yet.
+Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API reports health for the API, database, and Redis. The Next.js web app in `apps/web` has the lobby shell, light and dark themes, and a developer status chip that shows that health live.
 
 ## Documentation
 
@@ -18,6 +18,7 @@ Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Co
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System design, modules, realtime, and data model |
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Phased delivery plan and definition of done |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, controls, and security requirements |
+| [docs/DESIGN.md](docs/DESIGN.md) | Design system: colour tokens, type, components, themes |
 | [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local infrastructure setup and verification |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, review, and submit changes |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards |
@@ -60,4 +61,15 @@ Start the API after Compose is healthy:
 dotnet run --project apps/api/src/Huddle.Api/Huddle.Api.csproj
 ```
 
-Then open `http://localhost:5080/health`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown. The Next.js app is added in a later Phase 1 issue.
+Then open `http://localhost:5080/health`.
+
+Start the web app in another terminal:
+
+```bash
+cd apps/web
+cp .env.example .env.local
+pnpm install
+pnpm dev
+```
+
+Then open `http://localhost:3000`. The "Dev" chip in the header shows API, PostgreSQL, and Redis health. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown.
