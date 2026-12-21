@@ -21,7 +21,7 @@ No application scaffolding has been generated.
 
 ## Phase 1 — Foundation
 
-Status: in progress. Infrastructure and the API foundation are in place; web scaffolding remains.
+Status: in progress. Infrastructure, the API foundation, and the web app shell with its API health lobby are in place.
 
 Goal: a runnable skeleton with no fake product behaviour.
 

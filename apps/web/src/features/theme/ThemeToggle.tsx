@@ -1,0 +1,23 @@
+"use client";
+
+import { Icon } from "@/components/ui/Icon";
+import { cx } from "@/lib/cx";
+import { useTheme } from "./useTheme";
+
+export function ThemeToggle({ bordered = false }: { bordered?: boolean }) {
+  const { resolved, setPreference } = useTheme();
+  const next = resolved === "dark" ? "light" : "dark";
+  return (
+    <button
+      type="button"
+      onClick={() => setPreference(next)}
+      aria-label={`Switch to ${next} theme`}
+      className={cx(
+        "grid size-11 place-items-center rounded-[var(--radius-control)] text-muted transition-colors hover:bg-elevated hover:text-fg",
+        bordered && "border border-line bg-surface",
+      )}
+    >
+      <Icon name={resolved === "dark" ? "sun" : "moon"} size={bordered ? 20 : 22} strokeWidth={1.8} />
+    </button>
+  );
+}
