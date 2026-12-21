@@ -1,0 +1,39 @@
+---
+description: Huddle API architecture boundaries and library choices
+alwaysApply: true
+---
+
+# API architecture
+
+Huddle is a modular monolith. Keep the three-project split:
+
+- `Huddle.Api`: HTTP, SignalR, middleware, composition root
+- `Huddle.Modules`: domain and application logic by module
+- `Huddle.Infrastructure`: EF Core, Redis, configuration, health checks
+
+## Boundaries
+
+- Controllers and hubs authenticate, authorize, validate, then call module services.
+- Domain rules, scoring, matchmaking, and hidden-state filtering stay out of `Huddle.Api`.
+- Modules talk through application interfaces. Do not query another module's tables from a controller.
+- PostgreSQL is the system of record. Redis holds ephemeral state only.
+- Never invent lobby counts, rooms, or other product data.
+
+## Dependencies
+
+- Depend inward: `Huddle.Api` -> `Huddle.Infrastructure` and `Huddle.Modules`. `Huddle.Infrastructure` may use `Huddle.Modules`.
+- `Huddle.Modules` must not reference `Huddle.Api` or `Huddle.Infrastructure`.
+- Do not create circular project, module, or constructor dependencies.
+- If two modules need each other, extract a shared interface or move the coordination to an application service.
+
+## Prefer existing libraries
+
+Use the BCL, ASP.NET Core, or an established package before writing a local substitute.
+
+- Time: `TimeProvider`, not a custom `IClock`
+- `.env` files: `DotNetEnv`
+- PostgreSQL and Redis health: `AspNetCore.HealthChecks.NpgSql` and `AspNetCore.HealthChecks.Redis`
+- Errors: built-in Problem Details
+- Logging: built-in JSON console logging
+
+Write custom code only for Huddle-specific contracts, such as the public `/health` JSON shape.

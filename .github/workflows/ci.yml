@@ -61,6 +61,32 @@ jobs:
             echo "present=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Create CI environment file
+        if: steps.detect.outputs.present == 'true'
+        run: |
+          cat > .env <<'EOF'
+          POSTGRES_HOST=localhost
+          POSTGRES_PORT=5433
+          POSTGRES_DB=huddle
+          POSTGRES_USER=huddle
+          POSTGRES_PASSWORD=ci-postgres-password
+          REDIS_HOST=localhost
+          REDIS_PORT=6379
+          REDIS_PASSWORD=ci-redis-password
+          ASPNETCORE_ENVIRONMENT=Development
+          ASPNETCORE_URLS=http://localhost:5080
+          API_BASE_URL=http://localhost:5080
+          WEB_BASE_URL=http://localhost:3000
+          ConnectionStrings__Postgres=Host=localhost;Port=5433;Database=huddle;Username=huddle;Password=ci-postgres-password
+          ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
+          Logging__LogLevel__Default=Information
+          Logging__LogLevel__Microsoft.AspNetCore=Warning
+          EOF
+
+      - name: Start PostgreSQL and Redis
+        if: steps.detect.outputs.present == 'true'
+        run: docker compose up -d --wait
+
       - name: Set up .NET
         if: steps.detect.outputs.present == 'true'
         uses: actions/setup-dotnet@v4
@@ -74,7 +100,11 @@ jobs:
           dotnet build apps/api/Huddle.sln --no-restore --configuration Release
           dotnet test apps/api/Huddle.sln --no-build --configuration Release
 
-      - name: Skip backend until issue #3 lands
+      - name: Stop Compose
+        if: always() && steps.detect.outputs.present == 'true'
+        run: docker compose down -v
+
+      - name: Skip backend until the API solution exists
         if: steps.detect.outputs.present != 'true'
         run: echo "Backend solution is not scaffolded yet. Skipping restore, build, and test."
 
