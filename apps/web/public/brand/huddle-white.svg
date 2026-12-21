@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220">
+<g transform="translate(20 20)">
+<circle cx="50" cy="27" r="21" fill="#FFFFFF"/>
+<circle cx="130" cy="27" r="21" fill="#FFFFFF"/>
+<path d="M 20,148 V 91 Q 20,59 50,59 Q 68,59 82,77 L 90,87 L 98,77 Q 112,59 130,59 Q 160,59 160,91 V 148 Q 160,164 144,164 H 130 Q 114,164 114,148 V 119 L 99,134 Q 90,143 81,134 L 66,119 V 148 Q 66,164 50,164 H 36 Q 20,164 20,148 Z" fill="#FFFFFF"/>
+</g><text x="220" y="151" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="120" letter-spacing="-6" fill="#FFFFFF">huddle</text>
+</svg>
