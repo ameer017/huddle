@@ -52,15 +52,23 @@ Use the .NET 8 SDK for this repository. Confirm with `dotnet --version` before b
 
 Copy `.env.example` to `.env`, then follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Never commit real secrets, cookies, tokens, or connection strings.
 
+Install commit hooks from the repository root:
+
+```bash
+pnpm install
+```
+
 ## Branching and commits
 
 - Branch from `main`.
 - Use a short, descriptive branch name, for example `docs/contributing-guide` or `feat/guest-session`.
 - Keep commits focused.
-- Write commit messages in the imperative mood:
-  - `docs: add contribution guidelines`
-  - `feat: create guest session cookie`
-  - `fix: reject expired guest sessions`
+- Write commit messages in the conventional commit format, in the imperative mood.
+- The first line must be at least 75 characters and must end with the related issue number:
+  - `docs: add contribution guidelines for local setup, hooks, and commit messages #1`
+  - `feat: create an anonymous guest session cookie for first-time lobby visitors #8`
+  - `fix: reject expired guest sessions before any room or chat request can run #9`
+- Install Git hooks once after cloning with `pnpm install` at the repository root.
 - Do not rewrite published history on `main`.
 - Do not force-push to `main`.
 

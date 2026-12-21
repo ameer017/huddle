@@ -9,6 +9,12 @@ This guide starts the Phase 1 stack: PostgreSQL, Redis, and the ASP.NET Core API
 - pnpm
 - .NET 8 SDK 8.0.424
 
+Install commit hooks from the repository root:
+
+```bash
+pnpm install
+```
+
 Confirm the SDK:
 
 ```bash
@@ -91,7 +97,7 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job runs once that project exists.
+GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job runs once that project exists.
 
 ## Current limitation
 
