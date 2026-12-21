@@ -63,6 +63,12 @@ All in `apps/web/src/components/ui`:
 - `Badge` / `SoonBadge`: "Soon" markers for unbuilt features.
 - `Card`, `EmptyState`, `Skeleton`, `SectionHeader`, `StatusDot`, `Icon` (stroke icons on a 24px grid).
 
+## Logo
+
+The brand pack lives in `apps/web/public/brand/`: the full logo (`huddle-primary`, `huddle-black`, `huddle-white`) and the mark on its own (`huddle-icon`), each as SVG and PNG.
+
+In the app the mark is drawn by `LogoMark` and follows the theme: slate with a muted-blue second head in light mode, cream with a light-blue second head in dark mode. The browser tab icon (`src/app/icon.svg`) switches the same way, and the home-screen icon (`src/app/apple-icon.tsx`) sits on cream.
+
 ## Navigation
 
 Five destinations, always in this order: Discover, Activities, Hangouts, Communities, Profile. A fixed bottom bar on phones and a sidebar from `md` (768px) up. A destination that is not built yet (Communities today) is dimmed, marked Soon and is not a link.

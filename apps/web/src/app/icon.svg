@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 2 148 166">
+<style>.b{fill:#273747}.a{fill:#66809a}@media (prefers-color-scheme:dark){.b{fill:#f3f0e9}.a{fill:#8aa1b8}}</style>
+<circle class="b" cx="50" cy="27" r="21"/>
+<circle class="a" cx="130" cy="27" r="21"/>
+<path class="b" d="M20,148V91Q20,59 50,59Q68,59 82,77L90,87L98,77Q112,59 130,59Q160,59 160,91V148Q160,164 144,164H130Q114,164 114,148V119L99,134Q90,143 81,134L66,119V148Q66,164 50,164H36Q20,164 20,148Z"/>
+</svg>

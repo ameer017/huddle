@@ -58,7 +58,8 @@
   --shadow-pop: 0 20px 44px rgb(39 55 71 / 0.14);
   --shadow-feature: 0 14px 30px -20px rgb(39 55 71 / 0.55);
   --feature-line: #273747;
-  --logo: #273747;
+  --logo: #273747; /* brand mark: body and first head */
+  --logo-accent: #66809a; /* brand mark: second head */
 }
 
 
@@ -102,7 +103,8 @@
   --shadow-pop: 0 20px 50px rgb(0 0 0 / 0.45);
   --shadow-feature: none;
   --feature-line: #34495d;
-  --logo: #526d88;
+  --logo: #f3f0e9;
+  --logo-accent: #8aa1b8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -145,7 +147,8 @@
     --shadow-pop: 0 20px 50px rgb(0 0 0 / 0.45);
     --shadow-feature: none;
     --feature-line: #34495d;
-  --logo: #526d88;
+  --logo: #f3f0e9;
+  --logo-accent: #8aa1b8;
   }
 }
 
@@ -189,6 +192,7 @@
   --color-sand: var(--sand);
   --color-feature-line: var(--feature-line);
   --color-logo: var(--logo);
+  --color-logo-accent: var(--logo-accent);
   --color-nav: var(--nav-bg);
   --color-scrim: var(--scrim);
 
