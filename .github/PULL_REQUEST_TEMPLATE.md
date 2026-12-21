@@ -18,6 +18,7 @@
 ## Checklist
 
 - [ ] I read [CONTRIBUTING.md](../CONTRIBUTING.md) and followed the [Code of Conduct](../CODE_OF_CONDUCT.md)
+- [ ] Commit messages follow conventional commits, are at least 75 characters, and end with `#issue`
 - [ ] The change matches the current project phase and architecture docs
 - [ ] Server-side authorization and validation are handled where relevant
 - [ ] Tests cover the important behaviour

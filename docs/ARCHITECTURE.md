@@ -62,6 +62,10 @@ huddle/
   docker-compose.yml
   .env.example
   .gitignore
+  package.json
+  commitlint.config.cjs
+  .husky/
+    commit-msg
   config/
     logging.json
   .github/

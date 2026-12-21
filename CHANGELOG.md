@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Local Docker Compose stack for PostgreSQL 18.7 and Redis 8.12.2
 - `.env.example`, `global.json`, structured logging defaults, and CI workflow
 - ASP.NET Core API foundation with module folders, PostgreSQL, Redis, Problem Details, and health checks
+- Commit lint for conventional messages, a 75-character minimum, and a trailing issue number
 
 ### Changed
 
