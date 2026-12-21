@@ -8,7 +8,7 @@ The product is anonymous-first, mobile-first, activity-driven, and real-time. Th
 
 ## Current status
 
-Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The API and web app are not scaffolded yet.
+Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API reports health for the API, database, and Redis. The web app is not scaffolded yet.
 
 ## Documentation
 
@@ -54,4 +54,10 @@ docker compose up -d --wait
 docker compose ps
 ```
 
-See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown. The Next.js app and ASP.NET Core API are added in later Phase 1 issues.
+Start the API after Compose is healthy:
+
+```bash
+dotnet run --project apps/api/src/Huddle.Api/Huddle.Api.csproj
+```
+
+Then open `http://localhost:5080/health`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown. The Next.js app is added in a later Phase 1 issue.

@@ -1,6 +1,6 @@
 # Local development
 
-This guide starts the Phase 1 infrastructure: PostgreSQL and Redis. The API and web app are added in later issues.
+This guide starts the Phase 1 stack: PostgreSQL, Redis, and the ASP.NET Core API. The web app is added in a later issue.
 
 ## Prerequisites
 
@@ -41,6 +41,33 @@ docker compose ps
 
 PostgreSQL is published on `localhost:5433` by default so it does not collide with a local PostgreSQL already using `5432`. Redis is published on `localhost:6379`.
 
+## Start the API
+
+From the repository root, with Compose already healthy:
+
+```bash
+dotnet run --project apps/api/src/Huddle.Api/Huddle.Api.csproj
+```
+
+The API loads `.env` from the repository root when those variables are not already set. It listens on `http://localhost:5080` by default.
+
+Health endpoints:
+
+- `GET /health` reports API, PostgreSQL, and Redis separately
+- `GET /health/live` reports only the API process
+
+Unknown routes return Problem Details. The API does not invent lobby counts, rooms, or other product data.
+
+Build and test:
+
+```bash
+dotnet restore apps/api/Huddle.sln
+dotnet build apps/api/Huddle.sln --configuration Release
+dotnet test apps/api/Huddle.sln --configuration Release
+```
+
+Integration tests expect Compose PostgreSQL and Redis to be reachable with the values in `.env`.
+
 ## Stop the stack
 
 ```bash
@@ -62,8 +89,8 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend and frontend once those projects exist.
+GitHub Actions starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job runs once that project exists.
 
 ## Current limitation
 
-Issue #2 provides infrastructure only. API health checks and the web lobby arrive in issues #3 and #4.
+Issue #3 provides the API host and health checks. The web lobby arrives in issue #4.

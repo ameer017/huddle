@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Contribution guidelines, code of conduct, security reporting policy, and GitHub issue and pull request templates
 - Local Docker Compose stack for PostgreSQL 18.7 and Redis 8.12.2
 - `.env.example`, `global.json`, structured logging defaults, and CI workflow
+- ASP.NET Core API foundation with module folders, PostgreSQL, Redis, Problem Details, and health checks
 
 ### Changed
 

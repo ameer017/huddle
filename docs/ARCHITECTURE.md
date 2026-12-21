@@ -2,7 +2,7 @@
 
 ## 1. Repository inspection
 
-Phase 0 began with an empty workspace. The repository now contains architecture documentation and contribution files. Application code has not been scaffolded.
+Phase 0 began with an empty workspace. The repository now contains architecture documentation, contribution files, local infrastructure, and the Phase 1 API foundation.
 
 Findings at the start of Phase 0:
 
