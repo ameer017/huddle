@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `.env.example`, `global.json`, structured logging defaults, and CI workflow
 - ASP.NET Core API foundation with module folders, PostgreSQL, Redis, Problem Details, and health checks
 - Commit lint for conventional messages, a 75-character minimum, and a trailing issue number
+- Next.js web app in `apps/web` (App Router, React 19, strict TypeScript, Tailwind CSS 4) with the Discover lobby shell, Activities, Hangouts and Profile pages, and five-item mobile and desktop navigation
+- Design system tokens for light and dark themes, theme preference saved on the device, and `docs/DESIGN.md`
+- Developer status chip that shows live API, PostgreSQL and Redis health from `GET /health`, with loading, empty, error and unreachable states
+- Web unit tests with Vitest and Testing Library
 
 ### Changed
 
