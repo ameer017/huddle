@@ -4,6 +4,7 @@
 .LSOverride
 
 # Editors and IDEs
+.claude/
 .idea/
 .vscode/*
 !.vscode/extensions.json
