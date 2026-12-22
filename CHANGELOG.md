@@ -22,6 +22,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Backend target set to the installed .NET 8 SDK 8.0.424
+- ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
+- Local mock seed data in `apps/api/mock-data.json` for development play
 
 ### Fixed
 

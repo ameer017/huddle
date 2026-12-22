@@ -7,9 +7,10 @@ alwaysApply: true
 
 ## Projects and namespaces
 
-- Projects: `Huddle.Api`, `Huddle.Modules`, `Huddle.Infrastructure`, `Huddle.UnitTests`, `Huddle.IntegrationTests`
-- Namespaces match folders: `Huddle.Infrastructure.Persistence`
-- Module folders use the architecture names: `Guests`, `Rooms`, `Chat`, `Matchmaking`
+- Projects: `API`, `Application`, `Domain`, `Persistence`
+- Solution: `api.sln`
+- Namespaces match folders: `API.Controllers`, `Domain.Guests`, `Persistence`
+- Feature folders use the architecture names: `Guests`, `Rooms`, `Chat`, `Matchmaking`
 
 ## C# names
 

@@ -8,7 +8,7 @@ The product is anonymous-first, mobile-first, activity-driven, and real-time. Th
 
 ## Current status
 
-Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API reports health for the API, database, and Redis. The Next.js web app in `apps/web` has the lobby shell, light and dark themes, and a developer status chip that shows that health live.
+Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API is a layered skeleton in `apps/api` (`API`, `Application`, `Domain`, `Persistence`). The Next.js web app in `apps/web` has the lobby shell, light and dark themes, and a developer status chip that calls the API health endpoint.
 
 ## Documentation
 
@@ -58,10 +58,10 @@ docker compose ps
 Start the API after Compose is healthy:
 
 ```bash
-dotnet run --project apps/api/src/Huddle.Api/Huddle.Api.csproj
+dotnet run --project apps/api/API/API.csproj
 ```
 
-Then open `http://localhost:5080/health`.
+Then open `http://localhost:5095/swagger`. The current skeleton does not yet expose `/health`.
 
 Start the web app in another terminal:
 
@@ -72,4 +72,4 @@ pnpm install
 pnpm dev
 ```
 
-Then open `http://localhost:3000`. The "Dev" chip in the header shows API, PostgreSQL, and Redis health. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown.
+Then open `http://localhost:3000`. The "Dev" chip in the header calls `GET /health`. That endpoint is not on the current API skeleton yet. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown.

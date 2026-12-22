@@ -1,6 +1,6 @@
 # Local development
 
-This guide starts the Phase 1 stack: PostgreSQL, Redis, and the ASP.NET Core API. The web app is added in a later issue.
+This guide starts the Phase 1 stack: PostgreSQL, Redis, the ASP.NET Core API, and the Next.js web app.
 
 ## Prerequisites
 
@@ -52,29 +52,22 @@ PostgreSQL is published on `localhost:5433` by default so it does not collide wi
 From the repository root, with Compose already healthy:
 
 ```bash
-dotnet run --project apps/api/src/Huddle.Api/Huddle.Api.csproj
+dotnet run --project apps/api/API/API.csproj
 ```
 
-The API loads `.env` from the repository root when those variables are not already set. It listens on `http://localhost:5080` by default.
-
-Health endpoints:
-
-- `GET /health` reports API, PostgreSQL, and Redis separately
-- `GET /health/live` reports only the API process
-
-Unknown routes return Problem Details. The API does not invent lobby counts, rooms, or other product data.
-
-Every response includes `X-Correlation-ID`. A client-supplied value is kept when it is 128 characters or shorter; otherwise the API generates a new ID.
+The current API skeleton listens on `http://localhost:5095` by default and opens Swagger in Development. It does not yet load the repository `.env` file, expose `/health`, or emit `X-Correlation-ID`. Those Phase 1 host behaviours will return as the layered projects are filled in. The API must not invent lobby counts, rooms, or other product data.
 
 Build and test:
 
 ```bash
-dotnet restore apps/api/Huddle.sln
-dotnet build apps/api/Huddle.sln --configuration Release
-dotnet test apps/api/Huddle.sln --configuration Release
+dotnet restore apps/api/api.sln
+dotnet build apps/api/api.sln --configuration Release
+dotnet test apps/api/api.sln --configuration Release
 ```
 
-Integration tests expect Compose PostgreSQL and Redis to be reachable with the values in `.env`.
+The solution does not include test projects yet. When integration tests return, they must use the Compose PostgreSQL and Redis values from `.env`.
+
+Local mock seed data lives in `apps/api/mock-data.json`. It is for development play only. Do not load it in production, and do not treat it as live lobby presence.
 
 ## Start the web app
 
@@ -91,7 +84,7 @@ Open `http://localhost:3000`. It redirects to `/lobby` (Discover).
 
 Web configuration, read from `apps/web/.env.local`:
 
-- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. The API only allows cross-origin calls from `WEB_BASE_URL` in the root `.env` (default `http://localhost:3000`), so keep the two in step.
+- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. Point this at the running API. The current skeleton listens on `http://localhost:5095` until the host is wired to the `.env` URLs. CORS, when restored, should allow the web origin from `WEB_BASE_URL` in the root `.env` (default `http://localhost:3000`).
 - `NEXT_PUBLIC_DEV_STATUS`: the developer status chip is shown in development and hidden in production builds. Set `true` or `false` to override.
 
 The developer status chip (mobile header, or the bottom of the desktop sidebar) calls `GET /health` from the browser and shows what the API reports. A 503 still shows each service's status; a timeout after 10 seconds or a refused connection shows "Can't reach the API".

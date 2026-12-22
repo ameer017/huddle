@@ -10,7 +10,7 @@ Huddle is in early development.
 
 - Phase 0 architecture and product docs are in `docs/`.
 - Phase 1 infrastructure can start PostgreSQL and Redis with Docker Compose.
-- The ASP.NET Core API foundation and health checks live in `apps/api`.
+- The ASP.NET Core API lives in `apps/api` as `API`, `Application`, `Domain`, and `Persistence`.
 - Web scaffolding lands in a later Phase 1 issue.
 - Do not open large implementation pull requests that skip the current phase.
 
@@ -101,7 +101,7 @@ Follow the architecture and security docs. In particular:
 - Never trust client-supplied user IDs, room membership, roles, scores, or permission claims.
 - Use strict TypeScript on the frontend.
 - Use nullable reference types in C#.
-- Prefer clear module boundaries over premature abstractions.
+- Prefer clear layer and feature boundaries over premature abstractions.
 - Do not introduce microservices, Kubernetes, or event-streaming infrastructure unless the architecture docs are updated first.
 - Do not invent live user counts or fake production activity.
 - Do not expose hidden game state, session credentials, or internal guest identifiers.
@@ -128,7 +128,7 @@ Do not mark a feature complete if it is mocked or only partially implemented.
 Update docs in the same pull request when you change:
 
 - Setup or run instructions
-- Architecture or module boundaries
+- Architecture or layer and feature boundaries
 - Security controls
 - Public behaviour
 - The implementation plan

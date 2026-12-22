@@ -2,7 +2,7 @@
 
 ## 1. Repository inspection
 
-Phase 0 began with an empty workspace. The repository now contains architecture documentation, contribution files, local infrastructure, and the Phase 1 API foundation.
+Phase 0 began with an empty workspace. The repository now contains architecture documentation, contribution files, local infrastructure, a layered ASP.NET Core API skeleton, and the Phase 1 web shell.
 
 Findings at the start of Phase 0:
 
@@ -89,40 +89,26 @@ huddle/
       styles/
       tests/
     api/                          # ASP.NET Core host
-      Huddle.sln
-      src/
-        Huddle.Api/               # HTTP, SignalR hubs, composition root
-        Huddle.Modules/           # Domain and application logic by module
-          Identity/
-          Guests/
-          Users/
-          Rooms/
-          Presence/
-          Chat/
-          Matchmaking/
-          Activities/
-            Trivia/
-            WouldYouRather/
-            Impostor/
-          Moderation/
-          Communities/            # contracts and schema only at first
-          Connections/            # contracts and schema only at first
-        Huddle.Infrastructure/    # EF Core, Redis, clock, tokens, logging
-      tests/
-        Huddle.UnitTests/
-        Huddle.IntegrationTests/
+      api.sln
+      API/                        # HTTP, SignalR hubs, composition root
+      Application/                # Use cases, services, validators, interfaces
+      Domain/                     # Entities and domain rules
+      Persistence/                # EF Core, Redis, configuration, health checks
   deploy/                         # Phase 7: containers, proxy, runbooks
 ```
 
 Rules for this structure:
 
-- `Huddle.Api` contains controllers, hubs, middleware, and dependency injection. It does not contain game rules or matchmaking decisions.
-- Each module owns its domain types, application services, validators, and persistence mappings.
-- Modules communicate through explicit application interfaces, not by reaching into another module's tables from a controller.
+- `API` contains controllers, hubs, middleware, and dependency injection. It does not contain game rules or matchmaking decisions.
+- `Application` owns use cases, application services, validators, and interfaces.
+- `Domain` owns entities and domain rules.
+- `Persistence` owns EF Core mappings, Redis access, configuration, and health checks.
+- Feature areas such as guests, rooms, chat, matchmaking, and activities are folders inside those layers.
+- Features communicate through explicit application interfaces, not by reaching into another feature's tables from a controller.
 - The frontend is feature-oriented: rooms, matchmaking, activities, guest identity, and safety each have their own UI and client state.
 - Shared frontend primitives live in a small design-system layer. Feature screens compose those primitives.
 
-A three-project backend is enough. Extra projects will be added only if a boundary becomes hard to enforce.
+A four-project layered backend is the current split: `API`, `Application`, `Domain`, and `Persistence`. Extra projects will be added only if a boundary becomes hard to enforce.
 
 ## 4. Runtime architecture
 
