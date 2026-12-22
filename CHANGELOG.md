@@ -23,3 +23,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - CI workflow YAML so the generated `.env` heredoc stays inside the job step
 - API correlation IDs longer than 128 characters are replaced instead of echoed
+- CI pnpm setup so the Action no longer conflicts with `packageManager` in `package.json`
