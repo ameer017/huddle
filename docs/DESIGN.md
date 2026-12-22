@@ -77,6 +77,16 @@ Five destinations, always in this order: Discover, Activities, Hangouts, Communi
 
 `<html data-theme="light|dark">` is set before first paint by a small inline script. The choice is stored in `localStorage` under `huddle-theme`; with no stored choice the app follows the system setting. Users change it with the header toggle or in Profile → Appearance.
 
+## Languages
+
+The app speaks English, French, Portuguese, Spanish and Arabic. Only the app's own text is translated; game content such as trivia questions is not, and will need its own plan.
+
+- The language comes from the guest's choice in Profile → Language, saved in a `huddle-locale` cookie for a year. With no choice saved, the browser's preferred languages decide, falling back to English.
+- It is read on the server, so the first paint is already in the right language and `<html lang dir>` is set correctly.
+- Arabic is right to left. Layouts use logical `start`/`end` spacing so they mirror on their own. Arabic text uses IBM Plex Sans Arabic, because Manrope has no Arabic letters; it is only downloaded when Arabic is on screen. Letter-spacing is switched off in right-to-left text so the letters stay joined.
+- Times and lists use the browser's built-in `Intl` formatting for the active language.
+- The "huddle" wordmark and service names such as PostgreSQL and Redis stay the same in every language.
+
 ## Developer status
 
 A small "Dev" chip (mobile header) or sidebar row (desktop) opens the API, PostgreSQL and Redis health from `GET /health`. It is shown in development and hidden in production builds unless `NEXT_PUBLIC_DEV_STATUS=true`. It only ever shows what the API reported.

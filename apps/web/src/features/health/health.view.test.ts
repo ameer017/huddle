@@ -1,8 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { HealthResult } from "./health.fetch";
-import { deriveHealthView } from "./health.view";
+import { createFormatter, createTranslator } from "@/internationalization/internationalization.translate";
+import { en } from "@/internationalization/messages/messages.en";
+import { deriveHealthView, type HealthViewOptions } from "./health.view";
 
-const options = { apiBaseUrl: "http://localhost:5080", environment: "Development", timeoutSeconds: 8 };
+const options: HealthViewOptions = {
+  apiBaseUrl: "http://localhost:5080",
+  environment: "development",
+  timeoutSeconds: 8,
+  t: createTranslator(en),
+  formatList: createFormatter("en").list,
+};
 const row = (view: ReturnType<typeof deriveHealthView>, id: string) => view.rows.find((r) => r.id === id);
 
 const report = (status: "Healthy" | "Degraded" | "Unhealthy", checks: Record<string, "Healthy" | "Degraded" | "Unhealthy">, httpStatus = 200): HealthResult => ({

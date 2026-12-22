@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/ui/ui.icon";
 import { StatusDot } from "@/components/ui/ui.status-dot";
+import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { useDevStatus } from "./health.dev-status-provider";
 import { HealthPanel } from "./health.panel";
 
@@ -35,6 +36,7 @@ export function DevStatusChip() {
   const status = useDevStatus();
   const { open, setOpen, close, triggerRef, panelRef } = useDisclosure();
   const titleId = useId();
+  const { t } = useInternationalization();
   if (!status) return null;
   const { view } = status;
 
@@ -46,12 +48,12 @@ export function DevStatusChip() {
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`Developer status: ${view.title}`}
+        aria-label={t("health.open", { status: view.title })}
         className="flex h-11 items-center px-1"
       >
-        <span className="inline-flex h-7 items-center gap-[7px] rounded-full border border-line bg-surface pl-[9px] pr-[11px] text-xs font-bold text-muted">
+        <span className="inline-flex h-7 items-center gap-[7px] rounded-full border border-line bg-surface ps-[9px] pe-[11px] text-xs font-bold text-muted">
           <StatusDot tone={view.tone} halo pulse={view.state === "checking"} />
-          Dev
+          {t("health.dev")}
         </span>
       </button>
 
@@ -70,8 +72,8 @@ export function DevStatusChip() {
               type="button"
               onClick={close}
               data-autofocus
-              aria-label="Close developer status"
-              className="absolute right-2.5 top-3.5 grid size-11 place-items-center rounded-[var(--radius-control)] text-muted hover:bg-elevated"
+              aria-label={t("health.close")}
+              className="absolute end-2.5 top-3.5 grid size-11 place-items-center rounded-[var(--radius-control)] text-muted hover:bg-elevated"
             >
               <Icon name="close" size={20} strokeWidth={2} />
             </button>
@@ -90,6 +92,7 @@ export function DevStatusSidebarChip() {
   const status = useDevStatus();
   const { open, setOpen, close, triggerRef, panelRef } = useDisclosure();
   const titleId = useId();
+  const { t } = useInternationalization();
 
   useEffect(() => {
     if (!open) return;
@@ -111,14 +114,14 @@ export function DevStatusSidebarChip() {
           ref={panelRef}
           role="dialog"
           aria-labelledby={titleId}
-          className="animate-fade-in absolute bottom-[calc(100%+10px)] left-0 z-40 w-80 rounded-[var(--radius-card)] border border-line bg-elevated p-4 shadow-pop"
+          className="animate-fade-in absolute bottom-[calc(100%+10px)] start-0 z-40 w-80 rounded-[var(--radius-card)] border border-line bg-elevated p-4 shadow-pop"
         >
           <button
             type="button"
             onClick={close}
             data-autofocus
-            aria-label="Close developer status"
-            className="absolute right-1.5 top-1.5 grid size-9 place-items-center rounded-xl text-muted hover:bg-surface"
+            aria-label={t("health.close")}
+            className="absolute end-1.5 top-1.5 grid size-9 place-items-center rounded-xl text-muted hover:bg-surface"
           >
             <Icon name="close" size={18} strokeWidth={2} />
           </button>
@@ -134,7 +137,7 @@ export function DevStatusSidebarChip() {
         className="flex h-11 w-full items-center gap-2.5 rounded-[var(--radius-control)] border border-line bg-surface px-3 text-[13px] font-bold text-muted hover:border-line-strong"
       >
         <StatusDot tone={view.tone} halo pulse={view.state === "checking"} />
-        <span className="flex-1 text-left">Dev · {view.short}</span>
+        <span className="min-w-0 flex-1 truncate text-start">{t("health.chip", { status: view.short })}</span>
         <Icon name="chevronUp" size={16} strokeWidth={2} className={open ? "rotate-180 transition-transform" : "transition-transform"} />
       </button>
     </div>

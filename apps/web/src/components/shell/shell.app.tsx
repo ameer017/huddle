@@ -13,7 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh md:flex">
       <SideNav footer={devStatus ? <DevStatusSidebarChip /> : null} />
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between pb-1.5 pl-5 pr-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
+        <header className="flex items-center justify-between pb-1.5 ps-5 pe-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
           <Logo />
           <div className="flex items-center gap-0.5">
             {devStatus ? <DevStatusChip /> : null}

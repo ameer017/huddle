@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useInternationalization } from "@/internationalization/internationalization.provider";
 
 /** Paths from the brand pack (public/brand/huddle-icon.svg), cropped to the mark so it sits flush. */
 const BODY =
@@ -16,10 +19,13 @@ export function LogoMark({ size = 30 }: { size?: number }) {
 }
 
 export function Logo() {
+  const { t } = useInternationalization();
   return (
-    <Link href="/lobby" className="inline-flex min-h-11 items-center gap-2.5 rounded-xl" aria-label="Huddle, go to Discover">
+    <Link href="/lobby" className="inline-flex min-h-11 items-center gap-2.5 rounded-xl" aria-label={t("common.goHome")}>
       <LogoMark />
-      <span className="text-[22px] font-extrabold tracking-[-0.03em] text-fg">huddle</span>
+      <span className="text-[22px] font-extrabold tracking-[-0.03em] text-fg" dir="ltr">
+        huddle
+      </span>
     </Link>
   );
 }

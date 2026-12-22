@@ -2,13 +2,17 @@ import type { Metadata } from "next";
 import { PageHeader } from "@/components/shell/shell.page-header";
 import { ActivityCard } from "@/features/activities/activities.card";
 import { activities } from "@/features/activities/activities.catalog";
+import { getInternationalization } from "@/internationalization/internationalization.server";
 
-export const metadata: Metadata = { title: "Activities" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getInternationalization();
+  return { title: t("nav.activities") };
+}
 
 export default function ActivitiesPage() {
   return (
     <div className="flex flex-col gap-7">
-      <PageHeader title="Activities" description="Quick games to play with people you've just met, or friends you bring along. They open soon." />
+      <PageHeader title="activities.title" description="activities.description" />
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 md:gap-5">
         {activities.map((activity, index) => (
           <ActivityCard key={activity.id} activity={activity} priority={index === 0} />

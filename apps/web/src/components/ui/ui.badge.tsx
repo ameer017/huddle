@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { cx } from "@/lib/lib.cx";
 
 type Tone = "neutral" | "feature" | "plain";
@@ -23,10 +26,11 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
   );
 }
 
-export function SoonBadge({ label = "Soon", tone, className }: { label?: string; tone?: Tone; className?: string }) {
+export function SoonBadge({ tone, className }: { tone?: Tone; className?: string }) {
+  const { t } = useInternationalization();
   return (
     <Badge tone={tone} className={className}>
-      {label}
+      {t("common.soon")}
     </Badge>
   );
 }

@@ -1,5 +1,8 @@
+"use client";
+
 import { EmptyState } from "@/components/ui/ui.empty-state";
 import { SectionHeader } from "@/components/ui/ui.section-header";
+import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { lobbyPanel, lobbyPanelBody } from "./lobby.panel";
 
 const ghostOpacity = [1, 0.85, 0.7, 0.56, 0.44, 0.33, 0.24, 0.16];
@@ -9,9 +12,10 @@ const ghostOpacity = [1, 0.85, 0.7, 0.56, 0.44, 0.33, 0.24, 0.16];
  * The dashed outlines are decoration, hidden from assistive tech.
  */
 export function PeopleOnline() {
+  const { t } = useInternationalization();
   return (
     <section aria-labelledby="people-online" className={lobbyPanel}>
-      <SectionHeader id="people-online" title="People online" aside={<span className="text-[13px] font-semibold text-muted">Live soon</span>} />
+      <SectionHeader id="people-online" title={t("lobby.people.title")} aside={<span className="text-[13px] font-semibold text-muted">{t("common.liveSoon")}</span>} />
       <div className={lobbyPanelBody}>
         <div aria-hidden="true" className="flex gap-2 overflow-hidden md:gap-2.5">
           {ghostOpacity.map((opacity, index) => (
@@ -24,8 +28,8 @@ export function PeopleOnline() {
         </div>
         <EmptyState
           align="start"
-          title="Nobody's showing here yet"
-          description="Live presence switches on with rooms. When it does, you'll see real people here, never placeholders."
+          title={t("lobby.people.emptyTitle")}
+          description={t("lobby.people.emptyDescription")}
         />
       </div>
     </section>

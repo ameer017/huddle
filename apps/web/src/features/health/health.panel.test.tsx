@@ -2,9 +2,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HealthPanel } from "./health.panel";
-import { deriveHealthView } from "./health.view";
+import { createFormatter, createTranslator } from "@/internationalization/internationalization.translate";
+import { en } from "@/internationalization/messages/messages.en";
+import { deriveHealthView, type HealthViewOptions } from "./health.view";
 
-const options = { apiBaseUrl: "http://localhost:5080", environment: "Development", timeoutSeconds: 8 };
+const options: HealthViewOptions = {
+  apiBaseUrl: "http://localhost:5080",
+  environment: "development",
+  timeoutSeconds: 8,
+  t: createTranslator(en),
+  formatList: createFormatter("en").list,
+};
 
 describe("HealthPanel", () => {
   it("renders the loading state with no service statuses", () => {

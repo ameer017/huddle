@@ -12,7 +12,8 @@ export type HealthResult =
   /** The API could not be reached at all. */
   | { kind: "unreachable"; reason: "timeout" | "network" }
   /** The API answered, but not with a health report (wrong route, server error, malformed body). */
-  | { kind: "error"; httpStatus: number; message: string; correlationId?: string };
+  /** message is the API's Problem Details title when it sent one; the UI supplies a translated fallback. */
+  | { kind: "error"; httpStatus: number; message?: string; correlationId?: string };
 
 export const HEALTH_TIMEOUT_MS = 10_000;
 
@@ -76,7 +77,7 @@ export async function fetchHealth(
     return {
       kind: "error",
       httpStatus: response.status,
-      message: typeof problem.title === "string" ? problem.title : `Unexpected response (${response.status})`,
+      ...(typeof problem.title === "string" ? { message: problem.title } : {}),
       ...(typeof problem.correlationId === "string" ? { correlationId: problem.correlationId } : {}),
     };
   } catch (error) {
