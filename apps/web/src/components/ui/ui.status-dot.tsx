@@ -1,4 +1,4 @@
-import { cx } from "@/lib/cx";
+import { cx } from "@/lib/lib.cx";
 
 export type StatusTone = "ok" | "warn" | "danger" | "unknown";
 

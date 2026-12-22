@@ -1,8 +1,8 @@
-import { SoonBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { lobbyPanel, lobbyPanelBody } from "./panel";
+import { SoonBadge } from "@/components/ui/ui.badge";
+import { Button } from "@/components/ui/ui.button";
+import { Icon } from "@/components/ui/ui.icon";
+import { SectionHeader } from "@/components/ui/ui.section-header";
+import { lobbyPanel, lobbyPanelBody } from "./lobby.panel";
 
 /** Rooms arrive in Phase 3. No room list or count is shown until the API serves real rooms. */
 export function HangoutRooms() {

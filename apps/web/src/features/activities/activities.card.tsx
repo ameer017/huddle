@@ -1,9 +1,9 @@
 import Image from "next/image";
-import { SoonBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
-import { Icon } from "@/components/ui/Icon";
-import { cx } from "@/lib/cx";
-import type { Activity } from "./catalog";
+import { SoonBadge } from "@/components/ui/ui.badge";
+import { Card } from "@/components/ui/ui.card";
+import { Icon } from "@/components/ui/ui.icon";
+import { cx } from "@/lib/lib.cx";
+import type { Activity } from "./activities.catalog";
 
 const accentTile: Record<Activity["accent"], string> = {
   blue: "bg-accent-soft text-accent",

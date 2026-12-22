@@ -1,5 +1,5 @@
-import type { StatusTone } from "@/components/ui/StatusDot";
-import type { HealthResult, HealthStatus } from "./fetchHealth";
+import type { StatusTone } from "@/components/ui/ui.status-dot";
+import type { HealthResult, HealthStatus } from "./health.fetch";
 
 export type HealthState = "checking" | "healthy" | "degraded" | "unhealthy" | "empty" | "unreachable" | "error";
 

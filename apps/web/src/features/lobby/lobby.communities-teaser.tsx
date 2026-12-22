@@ -1,6 +1,6 @@
-import { SoonBadge } from "@/components/ui/Badge";
-import { Card } from "@/components/ui/Card";
-import { Icon } from "@/components/ui/Icon";
+import { SoonBadge } from "@/components/ui/ui.badge";
+import { Card } from "@/components/ui/ui.card";
+import { Icon } from "@/components/ui/ui.icon";
 
 export function CommunitiesTeaser() {
   return (

@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
-import { DevStatusChip, DevStatusSidebarChip } from "@/features/health/DevStatusChip";
-import { DevStatusProvider } from "@/features/health/DevStatusProvider";
-import { ThemeToggle } from "@/features/theme/ThemeToggle";
-import { isDevStatusEnabled } from "@/lib/config";
-import { BottomNav } from "./BottomNav";
-import { Logo } from "./Logo";
-import { SideNav } from "./SideNav";
+import { DevStatusChip, DevStatusSidebarChip } from "@/features/health/health.dev-status-chip";
+import { DevStatusProvider } from "@/features/health/health.dev-status-provider";
+import { ThemeToggle } from "@/features/theme/theme.toggle";
+import { isDevStatusEnabled } from "@/lib/lib.config";
+import { BottomNav } from "./nav.bottom";
+import { Logo } from "./shell.logo";
+import { SideNav } from "./nav.side";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const devStatus = isDevStatusEnabled();

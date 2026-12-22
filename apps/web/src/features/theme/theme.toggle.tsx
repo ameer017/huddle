@@ -1,8 +1,8 @@
 "use client";
 
-import { Icon } from "@/components/ui/Icon";
-import { cx } from "@/lib/cx";
-import { useTheme } from "./useTheme";
+import { Icon } from "@/components/ui/ui.icon";
+import { cx } from "@/lib/lib.cx";
+import { useTheme } from "./theme.use";
 
 export function ThemeToggle({ bordered = false }: { bordered?: boolean }) {
   const { resolved, setPreference } = useTheme();

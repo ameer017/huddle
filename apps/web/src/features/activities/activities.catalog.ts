@@ -1,5 +1,5 @@
 import type { StaticImageData } from "next/image";
-import type { IconName } from "@/components/ui/Icon";
+import type { IconName } from "@/components/ui/ui.icon";
 import findTheImpostorArt from "./art/find-the-impostor.jpg";
 import triviaBattleArt from "./art/trivia-battle.jpg";
 import wouldYouRatherArt from "./art/would-you-rather.jpg";

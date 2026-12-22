@@ -1,8 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/shell/AppShell";
-import { themeBootScript } from "@/features/theme/theme";
+import { AppShell } from "@/components/shell/shell.app";
+import { themeBootScript } from "@/features/theme/theme.preference";
 import "./globals.css";
 
 const manrope = Manrope({

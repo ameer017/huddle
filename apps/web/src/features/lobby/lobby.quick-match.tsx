@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { SoonBadge } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
-import { cx } from "@/lib/cx";
-import { activities, type ActivityId } from "@/features/activities/catalog";
+import { SoonBadge } from "@/components/ui/ui.badge";
+import { Button } from "@/components/ui/ui.button";
+import { cx } from "@/lib/lib.cx";
+import { activities, type ActivityId } from "@/features/activities/activities.catalog";
 
 /**
  * Quick Match entry point. Matchmaking arrives in Phase 4, so picking an activity works

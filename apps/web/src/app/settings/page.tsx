@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { Icon } from "@/components/ui/Icon";
-import { ThemePreferenceControl } from "@/features/theme/ThemePreferenceControl";
+import { PageHeader } from "@/components/shell/shell.page-header";
+import { Card } from "@/components/ui/ui.card";
+import { EmptyState } from "@/components/ui/ui.empty-state";
+import { Icon } from "@/components/ui/ui.icon";
+import { ThemePreferenceControl } from "@/features/theme/theme.preference-control";
 
 export const metadata: Metadata = { title: "Profile" };
 

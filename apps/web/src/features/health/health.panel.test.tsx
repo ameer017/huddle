@@ -1,8 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { HealthPanel } from "./HealthPanel";
-import { deriveHealthView } from "./healthView";
+import { HealthPanel } from "./health.panel";
+import { deriveHealthView } from "./health.view";
 
 const options = { apiBaseUrl: "http://localhost:5080", environment: "Development", timeoutSeconds: 8 };
 

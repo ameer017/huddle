@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { SoonBadge } from "@/components/ui/Badge";
-import { Icon } from "@/components/ui/Icon";
-import { cx } from "@/lib/cx";
-import { Logo } from "./Logo";
-import { isActive, navItems } from "./navItems";
+import { SoonBadge } from "@/components/ui/ui.badge";
+import { Icon } from "@/components/ui/ui.icon";
+import { cx } from "@/lib/lib.cx";
+import { Logo } from "./shell.logo";
+import { isActive, navItems } from "./nav.items";
 
 export function SideNav({ footer }: { footer?: ReactNode }) {
   const pathname = usePathname();
