@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Developer status chip that shows live API, PostgreSQL and Redis health from `GET /health`, with loading, empty, error and unreachable states
 - Web unit tests with Vitest and Testing Library
 - Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
+- TanStack Query for data from the API, with shared defaults, per-feature query keys, a test helper, and a "Frontend state management" section in `docs/ARCHITECTURE.md`
 
 ### Changed
 

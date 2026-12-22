@@ -138,6 +138,27 @@ ASP.NET Core modular monolith
 - Never decide authorization, scoring, hidden roles, or match formation.
 - Reconnect SignalR and restore room or activity state from the server.
 
+### Frontend state management
+
+Each kind of state has one home, so nobody has to guess where something lives:
+
+| State | Where it lives | Example |
+| --- | --- | --- |
+| Data from the API | TanStack Query (`@tanstack/react-query`) | API health; later rooms, profiles, reports |
+| Settings saved on the device | `localStorage` or a cookie, read with a small hook | Theme (`theme.use.ts`), language (`huddle-locale` cookie) |
+| What one screen is doing | `useState` / `useReducer` in that component | The activity picked in Quick Match, an open sheet |
+| Shared between nearby components | React context with a memoised value | The developer status shared by the mobile and desktop chips |
+
+TanStack Query conventions:
+
+- One client for the whole app, created in `lib/lib.query-client.ts` and provided in the root layout. The server makes a fresh one per request; the browser keeps one per visit.
+- Defaults: data stays fresh for 30 seconds, is fetched again when the tab regains focus, and is retried once. A feature overrides these only when it has a reason (health is always fetched again and never retried).
+- Each feature keeps its queries in `<feature>.queries.ts`: a key factory (`healthKeys`) and `queryOptions(...)` builders. Components use them through a small hook (`useApiHealth`), never by building keys inline.
+- Fetch functions take the `signal` TanStack Query passes in, so leaving a page or starting a newer request cancels the old one.
+- Hooks return stable values: callbacks passed down are wrapped in `useCallback`, and derived objects in `useMemo`, so memoised components don't re-render for nothing.
+- Tests wrap components in `queryWrapper()` from `lib/lib.query-test.tsx`, which gives each test its own empty cache.
+- Live updates from SignalR (chat, presence, game events) will write into the same cache with `queryClient.setQueryData`, so a screen reads one source whether the data came from REST or the hub.
+
 ### Backend responsibilities
 
 - Create and validate guest sessions.
