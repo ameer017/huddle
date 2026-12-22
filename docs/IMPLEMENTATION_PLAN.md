@@ -21,7 +21,7 @@ No application scaffolding has been generated.
 
 ## Phase 1 — Foundation
 
-Status: in progress. Infrastructure, the API foundation, and the web app shell with its API health lobby are in place.
+Status: in progress. Infrastructure, a layered API skeleton, and the web app shell are in place. The previous API health foundation was removed during the API refactor and still needs to be restored on the new projects.
 
 Goal: a runnable skeleton with no fake product behaviour.
 
@@ -29,7 +29,7 @@ Implement:
 
 - Git repository, `.gitignore`, and `global.json` pinning .NET SDK 8.0.424
 - `apps/web` Next.js application with strict TypeScript and Tailwind
-- `apps/api` ASP.NET Core solution with module folders
+- `apps/api` ASP.NET Core solution with `API`, `Application`, `Domain`, and `Persistence` projects
 - Docker Compose for PostgreSQL 18 and Redis
 - Environment configuration through `.env.example`
 - Health checks for API, database, and Redis
