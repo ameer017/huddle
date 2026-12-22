@@ -1,8 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
 import { AppShell } from "@/components/shell/shell.app";
 import { themeBootScript } from "@/features/theme/theme.preference";
+import { InternationalizationProvider } from "@/internationalization/internationalization.provider";
+import { getInternationalization } from "@/internationalization/internationalization.server";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -11,13 +13,22 @@ const manrope = Manrope({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Huddle · Show up. Find people. Do something together.",
-    template: "%s · Huddle",
-  },
-  description: "Meet people, hang out and play together in your browser. No account needed.",
-};
+// Manrope has no Arabic letters. This covers them; the browser only downloads it when Arabic text is on the page.
+const arabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-arabic",
+  display: "swap",
+  preload: false,
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getInternationalization();
+  return {
+    title: { default: t("meta.title"), template: "%s · Huddle" },
+    description: t("meta.description"),
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -29,9 +40,10 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { locale, dir, messages, t } = await getInternationalization();
   return (
-    <html lang="en" className={manrope.variable} suppressHydrationWarning>
+    <html lang={locale} dir={dir} className={`${manrope.variable} ${arabic.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets data-theme before first paint so the page never flashes the wrong theme. */}
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
@@ -39,11 +51,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-3 focus:font-bold focus:text-fg focus:shadow-pop"
+          className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-[60] focus:rounded-xl focus:bg-surface focus:px-4 focus:py-3 focus:font-bold focus:text-fg focus:shadow-pop"
         >
-          Skip to content
+          {t("common.skipToContent")}
         </a>
-        <AppShell>{children}</AppShell>
+        <InternationalizationProvider locale={locale} messages={messages}>
+          <AppShell>{children}</AppShell>
+        </InternationalizationProvider>
       </body>
     </html>
   );

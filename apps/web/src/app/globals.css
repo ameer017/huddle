@@ -279,3 +279,14 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Manrope has no Arabic letters, and its size-matched fallback (Arial) would catch them first,
+   so Arabic text puts the Arabic font in front. The browser downloads it only when Arabic is on screen. */
+:lang(ar) {
+  font-family: var(--font-arabic), var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Arabic letters join up; letter-spacing pulls them apart, so tracking is switched off in right-to-left text. */
+[dir="rtl"] [class*="tracking-"] {
+  letter-spacing: 0;
+}

@@ -2,9 +2,17 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HealthPanel } from "./health.panel";
-import { deriveHealthView } from "./health.view";
+import { createFormatter, createTranslator } from "@/internationalization/internationalization.translate";
+import { en } from "@/internationalization/messages/messages.en";
+import { deriveHealthView, type HealthViewOptions } from "./health.view";
 
-const options = { apiBaseUrl: "http://localhost:5080", environment: "Development", timeoutSeconds: 8 };
+const options: HealthViewOptions = {
+  apiBaseUrl: "http://localhost:5080",
+  environment: "development",
+  timeoutSeconds: 8,
+  t: createTranslator(en),
+  formatList: createFormatter("en").list,
+};
 
 describe("HealthPanel", () => {
   it("renders the loading state with no service statuses", () => {
@@ -28,7 +36,7 @@ describe("HealthPanel", () => {
 
   it("shows the error state with the correlation ID and lets the user retry", async () => {
     const onRefresh = vi.fn();
-    const view = deriveHealthView({ kind: "error", httpStatus: 500, message: "Internal Server Error", correlationId: "abc-123" }, options);
+    const view = deriveHealthView({ kind: "error", httpStatus: 500, correlationId: "abc-123" }, options);
     render(<HealthPanel view={view} checking={false} checkedAt={new Date()} onRefresh={onRefresh} titleId="t" />);
     expect(screen.getByText(/abc-123/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /check again/i }));

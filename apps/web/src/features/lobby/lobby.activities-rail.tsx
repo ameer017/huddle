@@ -1,18 +1,22 @@
+"use client";
+
 import Link from "next/link";
 import { SectionHeader } from "@/components/ui/ui.section-header";
 import { ActivityCard } from "@/features/activities/activities.card";
 import { activities } from "@/features/activities/activities.catalog";
+import { useInternationalization } from "@/internationalization/internationalization.provider";
 
 /** Horizontal rail on phones, three-column grid from md up. */
 export function ActivitiesRail() {
+  const { t } = useInternationalization();
   return (
     <section aria-labelledby="lobby-activities" className="flex flex-col gap-3 md:gap-3.5">
       <SectionHeader
         id="lobby-activities"
-        title="Activities"
+        title={t("lobby.activities.title")}
         aside={
           <Link href="/activities" className="inline-flex min-h-11 items-center text-sm font-bold text-accent hover:underline">
-            See all
+            {t("lobby.activities.seeAll")}
           </Link>
         }
       />

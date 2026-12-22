@@ -1,15 +1,23 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/ui.empty-state";
+import { getInternationalization } from "@/internationalization/internationalization.server";
 
-export default function NotFound() {
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getInternationalization();
+  return { title: t("notFound.title") };
+}
+
+export default async function NotFound() {
+  const { t } = await getInternationalization();
   return (
     <div className="grid min-h-[50dvh] place-items-center">
       <EmptyState
-        title="Nothing here"
-        description="This page doesn't exist, or hasn't been built yet."
+        title={t("notFound.title")}
+        description={t("notFound.description")}
         action={
           <Link href="/lobby" className="inline-flex h-11 items-center rounded-[var(--radius-control)] bg-accent-fill px-4 text-sm font-extrabold text-on-accent hover:bg-accent-fill-hover">
-            Back to Discover
+            {t("notFound.back")}
           </Link>
         }
       />

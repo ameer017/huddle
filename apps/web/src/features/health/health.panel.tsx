@@ -4,12 +4,9 @@ import { Button } from "@/components/ui/ui.button";
 import { Icon } from "@/components/ui/ui.icon";
 import { Skeleton } from "@/components/ui/ui.skeleton";
 import { StatusDot, toneSurface, toneText } from "@/components/ui/ui.status-dot";
+import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { cx } from "@/lib/lib.cx";
 import type { HealthView } from "./health.view";
-
-function formatTime(date: Date): string {
-  return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-}
 
 export function HealthPanel({
   view,
@@ -26,13 +23,14 @@ export function HealthPanel({
   titleId: string;
   compact?: boolean;
 }) {
+  const { t, format } = useInternationalization();
   return (
     <div className={cx("flex flex-col", compact ? "gap-3" : "gap-4")}>
       <div>
         <h2 id={titleId} className={cx("font-extrabold text-fg", compact ? "text-base" : "text-lg")}>
-          Developer status
+          {t("health.title")}
         </h2>
-        <p className="mt-0.5 text-[13px] text-muted">Development build only. Hidden in production.</p>
+        <p className="mt-0.5 text-[13px] text-muted">{t("health.devOnly")}</p>
       </div>
 
       <div role="status" aria-live="polite" className={cx("flex items-center gap-3 rounded-2xl", compact ? "px-3 py-2.5" : "p-3.5", toneSurface[view.tone])}>
@@ -43,12 +41,12 @@ export function HealthPanel({
           </p>
           <p className="mt-0.5 text-[13px] text-muted">{view.detail}</p>
           {view.correlationId ? (
-            <p className="mt-1 break-all font-mono text-xs text-muted">Correlation ID {view.correlationId}</p>
+            <p className="mt-1 break-all font-mono text-xs text-muted">{t("health.correlationId", { id: view.correlationId })}</p>
           ) : null}
         </div>
       </div>
 
-      <ul className="flex flex-col" aria-label="Services">
+      <ul className="flex flex-col" aria-label={t("health.services")}>
         {view.rows.map((row) => (
           <li
             key={row.id}
@@ -72,11 +70,11 @@ export function HealthPanel({
 
       <div className="flex items-center justify-between gap-3">
         <span className="text-xs text-muted">
-          {checking ? "Checking…" : checkedAt ? `Checked at ${formatTime(checkedAt)}` : ""}
+          {checking ? t("health.checking") : checkedAt ? t("health.checkedAt", { time: format.time(checkedAt) }) : null}
         </span>
         <Button variant="secondary" size="md" onClick={onRefresh} loading={checking} className={compact ? "h-9 px-3 text-[13px]" : undefined}>
           {checking ? null : <Icon name="refresh" size={16} strokeWidth={2.2} />}
-          Check again
+          {t("health.checkAgain")}
         </Button>
       </div>
     </div>

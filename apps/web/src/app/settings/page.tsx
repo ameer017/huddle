@@ -4,16 +4,22 @@ import { Card } from "@/components/ui/ui.card";
 import { EmptyState } from "@/components/ui/ui.empty-state";
 import { Icon } from "@/components/ui/ui.icon";
 import { ThemePreferenceControl } from "@/features/theme/theme.preference-control";
+import { LanguageControl } from "@/internationalization/internationalization.language-control";
+import { getInternationalization } from "@/internationalization/internationalization.server";
 
-export const metadata: Metadata = { title: "Profile" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getInternationalization();
+  return { title: t("nav.profile") };
+}
 
-export default function SettingsPage() {
+export default async function SettingsPage() {
+  const { t } = await getInternationalization();
   return (
     <div className="flex flex-col gap-7 md:max-w-xl">
-      <PageHeader title="Profile" description="Your guest identity and preferences. No account needed." />
+      <PageHeader title="profile.title" description="profile.description" />
       <Card as="section" aria-labelledby="identity" className="p-[18px] md:p-[22px]">
         <h2 id="identity" className="sr-only">
-          Guest identity
+          {t("profile.identity")}
         </h2>
         <EmptyState
           visual={
@@ -21,18 +27,27 @@ export default function SettingsPage() {
               <Icon name="profile" size={26} strokeWidth={1.8} />
             </span>
           }
-          title="Nickname and avatar come next"
-          description="Soon you'll pick a nickname and avatar when you arrive, no email or password."
+          title={t("profile.identityTitle")}
+          description={t("profile.identityDescription")}
         />
       </Card>
       <Card as="section" aria-labelledby="appearance" className="flex flex-col gap-4 p-[18px] md:p-[22px]">
         <div>
           <h2 id="appearance" className="text-lg font-extrabold text-fg">
-            Appearance
+            {t("profile.appearance")}
           </h2>
-          <p className="mt-0.5 text-sm text-muted">Saved on this device.</p>
+          <p className="mt-0.5 text-sm text-muted">{t("profile.savedOnDevice")}</p>
         </div>
         <ThemePreferenceControl labelledBy="appearance" />
+      </Card>
+      <Card as="section" aria-labelledby="language" className="flex flex-col gap-4 p-[18px] md:p-[22px]">
+        <div>
+          <h2 id="language" className="text-lg font-extrabold text-fg">
+            {t("profile.language")}
+          </h2>
+          <p className="mt-0.5 text-sm text-muted">{t("profile.savedOnDevice")}</p>
+        </div>
+        <LanguageControl labelledBy="language" />
       </Card>
     </div>
   );

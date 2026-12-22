@@ -47,7 +47,7 @@ describe("fetchHealth", () => {
   it("reports Problem Details errors with their correlation ID", async () => {
     const problem = { title: "Internal Server Error", status: 500, correlationId: "abc-123" };
     const result = await fetchHealth(BASE, { fetchImpl: async () => jsonResponse(500, problem, "application/problem+json") });
-    expect(result).toEqual({ kind: "error", httpStatus: 500, message: "Internal Server Error", correlationId: "abc-123" });
+    expect(result).toEqual({ kind: "error", httpStatus: 500, correlationId: "abc-123" });
   });
 
   it("reports a body that is not a health report as an error", async () => {

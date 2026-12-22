@@ -16,4 +16,5 @@ export function isDevStatusEnabled(
   return nodeEnv !== "production";
 }
 
-export const environmentLabel: string = process.env.NODE_ENV === "production" ? "Production build" : "Development";
+/** Which build is running, shown (translated) in the developer status panel. */
+export const environment: "development" | "production" = process.env.NODE_ENV === "production" ? "production" : "development";

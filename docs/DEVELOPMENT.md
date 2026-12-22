@@ -100,6 +100,22 @@ pnpm build
 
 Web file names follow `<domain>.<name>`: lowercase, with hyphens inside a part, for example `health.fetch.ts`, `health.dev-status-chip.tsx` and `nav.items.ts`. Tests add `.test` (`health.fetch.test.ts`). Next.js route files such as `page.tsx` and `layout.tsx` keep their required names. `pnpm test` fails if a file breaks this rule.
 
+### Adding or changing text
+
+Every word people read in the web app comes from the translation files in `apps/web/src/internationalization/messages/`. English (`messages.en.ts`) is the source; French, Portuguese, Spanish and Arabic sit next to it.
+
+1. Add the English text to `messages.en.ts` under a sensible key, for example `lobby.rooms.start`.
+2. Add the same key to `messages.fr.ts`, `messages.pt.ts`, `messages.es.ts` and `messages.ar.ts`. If you can't translate it yet, copy the English and say so in the PR so someone can fill it in.
+3. Use it with `const { t } = useInternationalization()` in client components, or `const { t } = await getInternationalization()` in server components and metadata: `t("lobby.rooms.start")`. Values go in braces: `t("health.checkedAt", { time })`.
+
+Three checks stop text from slipping through:
+
+- `pnpm typecheck` fails if a language is missing a key, has an extra one, or a key is misspelt.
+- `pnpm lint` fails if text is written straight into a component (`<p>Hello</p>`), into `aria-label`, `alt`, `title` or `placeholder`, or into a component's text props such as `title`, `description` or `label` (`<EmptyState title="Nobody here" />`). Those props take a translation key (`title="lobby.title"`) or `t(...)`. Any other prop holding words with spaces fails too; plain values like `variant="primary"` are fine.
+- `pnpm test` fails if a translation drops or renames a `{placeholder}`, or is left empty.
+
+Use `start`/`end` classes (`ps-4`, `me-2`, `text-start`, `border-e`) instead of `left`/`right`, so layouts flip correctly for Arabic.
+
 ## Stop the stack
 
 ```bash
@@ -121,4 +137,4 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm build` and `pnpm test`.
+GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`.
