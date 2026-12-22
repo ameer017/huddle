@@ -76,6 +76,37 @@ dotnet test apps/api/Huddle.sln --configuration Release
 
 Integration tests expect Compose PostgreSQL and Redis to be reachable with the values in `.env`.
 
+## Start the web app
+
+The Next.js app lives in `apps/web` and has its own `pnpm-lock.yaml`. With the API running:
+
+```bash
+cd apps/web
+cp .env.example .env.local
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:3000`. It redirects to `/lobby` (Discover).
+
+Web configuration, read from `apps/web/.env.local`:
+
+- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. The API only allows cross-origin calls from `WEB_BASE_URL` in the root `.env` (default `http://localhost:3000`), so keep the two in step.
+- `NEXT_PUBLIC_DEV_STATUS`: the developer status chip is shown in development and hidden in production builds. Set `true` or `false` to override.
+
+The developer status chip (mobile header, or the bottom of the desktop sidebar) calls `GET /health` from the browser and shows what the API reports. A 503 still shows each service's status; a timeout after 10 seconds or a refused connection shows "Can't reach the API".
+
+Web checks:
+
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+Web file names follow `<domain>.<name>`: lowercase, with hyphens inside a part, for example `health.fetch.ts`, `health.dev-status-chip.tsx` and `nav.items.ts`. Tests add `.test` (`health.fetch.test.ts`). Next.js route files such as `page.tsx` and `layout.tsx` keep their required names. `pnpm test` fails if a file breaks this rule.
+
 ## Stop the stack
 
 ```bash
@@ -97,8 +128,4 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job runs once that project exists.
-
-## Current limitation
-
-Issue #3 provides the API host and health checks. The web lobby arrives in issue #4.
+GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm build` and `pnpm test`.
