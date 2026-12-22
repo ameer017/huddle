@@ -22,9 +22,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Changed
 
 - Backend target set to the installed .NET 8 SDK 8.0.424
+- ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
+- Local mock seed data in `apps/api/mock-data.json` for development play
 
 ### Fixed
 
 - CI workflow YAML so the generated `.env` heredoc stays inside the job step
 - API correlation IDs longer than 128 characters are replaced instead of echoed
 - CI pnpm setup so the Action no longer conflicts with `packageManager` in `package.json`
+- CI backend restore, build, and test now use `apps/api/api.sln`

@@ -40,7 +40,7 @@ return Results.Ok(room);
 - Return Problem Details for API errors.
 - Use EF Core parameterized queries. Do not build SQL by string concatenation.
 - Register shared clients such as `IConnectionMultiplexer` as singletons.
-- Prefer clear module boundaries over extra projects or speculative abstractions.
+- Keep code in the layer that owns it. Prefer clear feature folders over speculative abstractions.
 
 ## Tests and docs
 

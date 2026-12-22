@@ -131,9 +131,9 @@ jobs:
       - name: Restore, build, and test
         if: steps.detect.outputs.present == 'true'
         run: |
-          dotnet restore apps/api/Huddle.sln
-          dotnet build apps/api/Huddle.sln --no-restore --configuration Release
-          dotnet test apps/api/Huddle.sln --no-build --configuration Release
+          dotnet restore apps/api/api.sln
+          dotnet build apps/api/api.sln --no-restore --configuration Release
+          dotnet test apps/api/api.sln --no-build --configuration Release
 
       - name: Stop Compose
         if: always() && steps.detect.outputs.present == 'true'
