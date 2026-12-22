@@ -118,7 +118,7 @@ Every word people read in the web app comes from the translation files in `apps/
 Three checks stop text from slipping through:
 
 - `pnpm typecheck` fails if a language is missing a key, has an extra one, or a key is misspelt.
-- `pnpm lint` fails if text is written straight into a component, or into `aria-label`, `alt`, `title` or `placeholder`.
+- `pnpm lint` fails if text is written straight into a component (`<p>Hello</p>`), into `aria-label`, `alt`, `title` or `placeholder`, or into a component's text props such as `title`, `description` or `label` (`<EmptyState title="Nobody here" />`). Those props take a translation key (`title="lobby.title"`) or `t(...)`. Any other prop holding words with spaces fails too; plain values like `variant="primary"` are fine.
 - `pnpm test` fails if a translation drops or renames a `{placeholder}`, or is left empty.
 
 Use `start`/`end` classes (`ps-4`, `me-2`, `text-start`, `border-e`) instead of `left`/`right`, so layouts flip correctly for Arabic.
@@ -144,4 +144,4 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm build` and `pnpm test`.
+GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`.

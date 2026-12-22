@@ -47,6 +47,20 @@ describe("LanguageControl", () => {
     expect(screen.getByRole("radio", { name: /Français/ })).toHaveAttribute("aria-checked", "true");
   });
 
+  it("gives each option one name for screen readers, with the translated name as its description", () => {
+    render(
+      <InternationalizationProvider locale="fr" messages={allMessages.fr}>
+        <LanguageControl labelledBy="x" />
+      </InternationalizationProvider>,
+    );
+    // In French, "Français" and "français" are the same word, so it is shown and read once.
+    const french = screen.getByRole("radio", { name: "Français" });
+    expect(french).not.toHaveAttribute("aria-describedby");
+    expect(french.textContent).toBe("Français");
+    const arabic = screen.getByRole("radio", { name: "العربية" });
+    expect(arabic).toHaveAccessibleDescription("arabe");
+  });
+
   it("saves the choice in a cookie, switches direction and re-renders", async () => {
     render(<LanguageControl labelledBy="x" />);
     await userEvent.click(screen.getByRole("radio", { name: /العربية/ }));

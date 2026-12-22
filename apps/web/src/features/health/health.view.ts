@@ -92,7 +92,7 @@ export function deriveHealthView(
       tone: "danger",
       short: t("health.short.error"),
       title: t("health.summary.error"),
-      detail: t("health.detail.error", { message: result.message ?? t("health.detail.unexpected"), code: result.httpStatus }),
+      detail: t("health.detail.error", { code: result.httpStatus }),
       rows: frame(unknownDependencies({ id: "api", name: "API", status: t("health.status.error", { code: result.httpStatus }), tone: "danger" })),
       ...(result.correlationId ? { correlationId: result.correlationId } : {}),
     };
@@ -131,6 +131,8 @@ export function deriveHealthView(
 
   const failing = entries.filter(([, entry]) => entry.status !== "Healthy").map(([id]) => known.find((r) => r.id === id)?.name ?? id);
   const services_ = formatList(failing);
+  // One/many is enough while these sentences only name services. Before a sentence shows a count,
+  // switch to Intl.PluralRules: Arabic has six plural forms.
   const one = failing.length === 1;
   const sentence =
     overall === "Degraded"

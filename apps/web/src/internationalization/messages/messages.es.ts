@@ -3,7 +3,7 @@ import type { Messages } from "./messages.en";
 /** Spanish, neutral international Spanish with "tú". */
 export const es: Messages = {
   meta: {
-    title: "Huddle · Únete. Conoce gente. Hagan algo juntos.",
+    title: "Huddle · Únete. Conoce gente. Haz algo juntos.",
     description: "Conoce gente, pasa el rato y juega en tu navegador. No necesitas cuenta.",
   },
   common: {
@@ -134,8 +134,7 @@ export const es: Messages = {
       checking: "Preguntando a {host} por su estado",
       timeout: "Sin respuesta de {host} en {seconds} s",
       network: "No se pudo conectar con {host}. ¿Está la API en marcha?",
-      error: "{message} (HTTP {code})",
-      unexpected: "Respuesta inesperada",
+      error: "Respuesta inesperada (HTTP {code})",
       empty: "{host} respondió, pero no listó servicios",
       healthy: "La API respondió desde {host}",
       degradedOne: "{services} está degradado",

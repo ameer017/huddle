@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { EmptyState } from "@/components/ui/ui.empty-state";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getInternationalization();
+  return { title: t("notFound.title") };
+}
 
 export default async function NotFound() {
   const { t } = await getInternationalization();

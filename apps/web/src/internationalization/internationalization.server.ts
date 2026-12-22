@@ -19,6 +19,6 @@ export async function getInternationalization() {
     locale,
     dir: localeInfo[locale].dir,
     messages,
-    t: createTranslator(messages, locale === defaultLocale ? undefined : allMessages[defaultLocale]),
+    t: createTranslator(messages, { locale, fallback: locale === defaultLocale ? undefined : allMessages[defaultLocale] }),
   };
 }

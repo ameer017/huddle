@@ -3,7 +3,7 @@ import type { Messages } from "./messages.en";
 /** French. Informal "tu", the usual tone for social apps. */
 export const fr: Messages = {
   meta: {
-    title: "Huddle · Viens. Rencontre des gens. Faites quelque chose ensemble.",
+    title: "Huddle · Viens. Rencontre des gens. Fais quelque chose ensemble.",
     description: "Rencontre des gens, traîne et joue ensemble dans ton navigateur. Aucun compte requis.",
   },
   common: {
@@ -134,8 +134,7 @@ export const fr: Messages = {
       checking: "Demande de l'état de santé à {host}",
       timeout: "Aucune réponse de {host} en {seconds} s",
       network: "Connexion à {host} impossible. L'API est-elle lancée ?",
-      error: "{message} (HTTP {code})",
-      unexpected: "Réponse inattendue",
+      error: "Réponse inattendue (HTTP {code})",
       empty: "{host} a répondu, mais n'a listé aucun service",
       healthy: "L'API a répondu depuis {host}",
       degradedOne: "{services} est dégradé",

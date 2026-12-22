@@ -3,7 +3,7 @@ import type { Messages } from "./messages.en";
 /** Portuguese, written in Brazilian Portuguese with "você". */
 export const pt: Messages = {
   meta: {
-    title: "Huddle · Apareça. Conheça gente. Façam algo juntos.",
+    title: "Huddle · Apareça. Conheça gente. Faça algo junto.",
     description: "Conheça pessoas, passe um tempo e jogue junto no seu navegador. Não precisa de conta.",
   },
   common: {
@@ -114,7 +114,7 @@ export const pt: Messages = {
     },
     short: {
       checking: "Verificando…",
-      offline: "API offline",
+      offline: "API fora do ar",
       error: "Erro na API",
       empty: "Sem verificações",
       healthy: "Saudável",
@@ -134,8 +134,7 @@ export const pt: Messages = {
       checking: "Perguntando a {host} como está",
       timeout: "Sem resposta de {host} em {seconds} s",
       network: "Não foi possível conectar a {host}. A API está rodando?",
-      error: "{message} (HTTP {code})",
-      unexpected: "Resposta inesperada",
+      error: "Resposta inesperada (HTTP {code})",
       empty: "{host} respondeu, mas não listou serviços",
       healthy: "A API respondeu de {host}",
       degradedOne: "{services} está degradado",

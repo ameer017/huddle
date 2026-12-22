@@ -13,7 +13,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={t("nav.label")}
-      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-nav px-2 pt-2 backdrop-blur-md pb-safe md:hidden"
+      className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-nav px-1 pt-2 backdrop-blur-md pb-safe md:hidden"
     >
       {navItems.map((item) => {
         const body = (active: boolean) => (
@@ -21,7 +21,8 @@ export function BottomNav() {
             <span className={cx("grid h-[30px] w-[52px] place-items-center rounded-full transition-colors", active && "bg-accent-soft")}>
               <Icon name={item.icon} size={22} />
             </span>
-            <span className={cx("max-w-full truncate px-0.5 text-[11px]", active ? "font-extrabold" : "font-semibold")}>{t(item.label)}</span>
+            {/* 10px with a hair of tightening so the longest label (French "Communautés") fits a 360px-wide phone. */}
+            <span className={cx("max-w-full truncate text-[10px] tracking-[-0.01em]", active ? "font-extrabold" : "font-semibold")}>{t(item.label)}</span>
           </>
         );
         const base = "flex min-h-[52px] min-w-0 flex-col items-center justify-center gap-1";

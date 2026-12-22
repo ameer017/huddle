@@ -31,7 +31,7 @@ export const ar: Messages = {
   lobby: {
     eyebrow: "أهلًا بك في Huddle",
     title: "اعثر على جماعتك.",
-    description: "ادخل مباراة، أو انضم إلى غرفة، أو شاهد من هنا. لا حاجة إلى حساب.",
+    description: "ادخل مباراة، أو انضم إلى غرفة، أو اعرف مَن الموجود هنا. لا حاجة إلى حساب.",
     quickMatch: {
       label: "مباراة سريعة",
       title: "العب مع أشخاص جدد في ثوانٍ",
@@ -63,7 +63,7 @@ export const ar: Messages = {
   activities: {
     title: "الأنشطة",
     description: "ألعاب سريعة تلعبها مع أشخاص تعرّفت عليهم للتو، أو مع أصدقاء تُحضرهم معك. تُفتح قريبًا.",
-    trivia: { title: "تحدّي المعلومات", description: "أسئلة بوقت محدد، ونتائج مباشرة، وفائز واحد." },
+    trivia: { title: "تحدّي المعلومات", description: "أسئلة بوقت محدد، ونقاط مباشرة، وفائز واحد." },
     wouldYouRather: { title: "ماذا تفضّل؟", description: "اختر جانبًا، ثم شاهد كيف انقسمت الغرفة." },
     impostor: { title: "اكشف المحتال", description: "لاعب واحد لديه الكلمة الخطأ. اكتشفه." },
   },
@@ -134,8 +134,7 @@ export const ar: Messages = {
       checking: "جارٍ سؤال {host} عن حالته",
       timeout: "لا رد من {host} خلال {seconds} ث",
       network: "تعذّر الاتصال بـ {host}. هل الـ API قيد التشغيل؟",
-      error: "{message} (HTTP {code})",
-      unexpected: "رد غير متوقع",
+      error: "رد غير متوقع (HTTP {code})",
       empty: "ردّ {host} لكنه لم يذكر أي خدمات",
       healthy: "ردّت الـ API من {host}",
       degradedOne: "{services} متراجع",

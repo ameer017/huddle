@@ -84,7 +84,8 @@ The app speaks English, French, Portuguese, Spanish and Arabic. Only the app's o
 - The language comes from the guest's choice in Profile → Language, saved in a `huddle-locale` cookie for a year. With no choice saved, the browser's preferred languages decide, falling back to English.
 - It is read on the server, so the first paint is already in the right language and `<html lang dir>` is set correctly.
 - Arabic is right to left. Layouts use logical `start`/`end` spacing so they mirror on their own. Arabic text uses IBM Plex Sans Arabic, because Manrope has no Arabic letters; it is only downloaded when Arabic is on screen. Letter-spacing is switched off in right-to-left text so the letters stay joined.
-- Times and lists use the browser's built-in `Intl` formatting for the active language.
+- Dates, times, numbers and lists use the built-in `Intl` formatting for the active language: `format.date`, `format.time`, `format.number` and `format.list` from `useInternationalization()`. Numbers passed into `t()`, such as `{seconds}`, are formatted the same way.
+- Plurals: sentences today only name things ("Redis is degraded"), so a one/many pair is enough. Before a sentence shows a count, use `Intl.PluralRules`, because Arabic has six plural forms.
 - The "huddle" wordmark and service names such as PostgreSQL and Redis stay the same in every language.
 
 ## Developer status

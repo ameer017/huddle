@@ -58,8 +58,8 @@ describe("deriveHealthView", () => {
   });
 
   it("keeps the correlation ID from an error response", () => {
-    const view = deriveHealthView({ kind: "error", httpStatus: 500, message: "Internal Server Error", correlationId: "abc-123" }, options);
-    expect(view).toMatchObject({ state: "error", correlationId: "abc-123" });
+    const view = deriveHealthView({ kind: "error", httpStatus: 500, correlationId: "abc-123" }, options);
+    expect(view).toMatchObject({ state: "error", correlationId: "abc-123", detail: "Unexpected response (HTTP 500)" });
   });
 
   it("shows an empty state when the API lists no checks", () => {

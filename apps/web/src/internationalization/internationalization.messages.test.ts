@@ -58,9 +58,27 @@ describe("translator", () => {
 
   it("falls back to English when a translation is missing", () => {
     const partial = { ...allMessages.fr, notFound: { ...allMessages.fr.notFound, back: undefined } } as unknown as Messages;
-    const t = createTranslator(partial, en);
+    const t = createTranslator(partial, { locale: "fr", fallback: en });
     expect(t("notFound.back")).toBe("Back to Discover");
     expect(t("notFound.title")).toBe("Rien ici");
+  });
+
+  it("writes numbers inside sentences the way each language does", () => {
+    expect(createTranslator(en)("health.detail.timeout", { host: "api", seconds: 1500 })).toBe("No answer from api within 1,500s");
+    expect(createTranslator(allMessages.fr, { locale: "fr" })("health.detail.timeout", { host: "api", seconds: 1500 })).toBe(
+      `Aucune réponse de api en ${new Intl.NumberFormat("fr").format(1500)} s`,
+    );
+    expect(createTranslator(allMessages.ar, { locale: "ar" })("health.status.error", { code: 503 })).toBe(
+      `خطأ ${new Intl.NumberFormat("ar").format(503)}`,
+    );
+  });
+
+  it("formats dates and numbers for each language", () => {
+    const day = new Date(Date.UTC(2026, 11, 22, 12));
+    expect(createFormatter("en").date(day)).toBe("Dec 22, 2026");
+    expect(createFormatter("fr").date(day)).toBe("22 déc. 2026");
+    expect(createFormatter("es").number(1234.5)).toBe(new Intl.NumberFormat("es").format(1234.5));
+    expect(createFormatter("pt").number(0.25, { style: "percent" })).toBe("25%");
   });
 
   it("joins lists in each language", () => {

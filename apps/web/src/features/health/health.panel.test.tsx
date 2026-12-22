@@ -36,7 +36,7 @@ describe("HealthPanel", () => {
 
   it("shows the error state with the correlation ID and lets the user retry", async () => {
     const onRefresh = vi.fn();
-    const view = deriveHealthView({ kind: "error", httpStatus: 500, message: "Internal Server Error", correlationId: "abc-123" }, options);
+    const view = deriveHealthView({ kind: "error", httpStatus: 500, correlationId: "abc-123" }, options);
     render(<HealthPanel view={view} checking={false} checkedAt={new Date()} onRefresh={onRefresh} titleId="t" />);
     expect(screen.getByText(/abc-123/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /check again/i }));

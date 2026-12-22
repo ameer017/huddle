@@ -12,7 +12,7 @@ function build(locale: Locale, messages: Messages): Internationalization {
     locale,
     dir: localeInfo[locale].dir,
     // English fills any gap, so a missing translation shows English rather than a raw key.
-    t: createTranslator(messages, locale === defaultLocale ? undefined : en),
+    t: createTranslator(messages, { locale, fallback: locale === defaultLocale ? undefined : en }),
     format: createFormatter(locale),
   };
 }
