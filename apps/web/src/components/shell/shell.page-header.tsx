@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ThemeToggle } from "@/features/theme/ThemeToggle";
+import { ThemeToggle } from "@/features/theme/theme.toggle";
 
 export function PageHeader({ eyebrow, title, description }: { eyebrow?: ReactNode; title: string; description: string }) {
   return (

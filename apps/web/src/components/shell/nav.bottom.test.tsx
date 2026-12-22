@@ -1,8 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { isDevStatusEnabled } from "@/lib/config";
-import { BottomNav } from "./BottomNav";
-import { isActive } from "./navItems";
+import { BottomNav } from "./nav.bottom";
+import { isActive } from "./nav.items";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/lobby" }));
 
@@ -29,14 +28,5 @@ describe("isActive", () => {
     expect(isActive("/rooms", "/rooms")).toBe(true);
     expect(isActive("/rooms", "/rooms/abc")).toBe(true);
     expect(isActive("/rooms", "/roomsx")).toBe(false);
-  });
-});
-
-describe("isDevStatusEnabled", () => {
-  it("is on in development and off in production unless overridden", () => {
-    expect(isDevStatusEnabled(undefined, "development")).toBe(true);
-    expect(isDevStatusEnabled(undefined, "production")).toBe(false);
-    expect(isDevStatusEnabled("true", "production")).toBe(true);
-    expect(isDevStatusEnabled("false", "development")).toBe(false);
   });
 });

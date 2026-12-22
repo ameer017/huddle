@@ -1,5 +1,5 @@
 import type { HTMLAttributes } from "react";
-import { cx } from "@/lib/cx";
+import { cx } from "@/lib/lib.cx";
 
 type CardProps = HTMLAttributes<HTMLElement> & { as?: "div" | "section" | "article" };
 

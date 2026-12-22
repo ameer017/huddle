@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { ActivitiesRail } from "@/features/lobby/ActivitiesRail";
-import { CommunitiesTeaser } from "@/features/lobby/CommunitiesTeaser";
-import { HangoutRooms } from "@/features/lobby/HangoutRooms";
-import { PeopleOnline } from "@/features/lobby/PeopleOnline";
-import { QuickMatchCard } from "@/features/lobby/QuickMatchCard";
+import { PageHeader } from "@/components/shell/shell.page-header";
+import { ActivitiesRail } from "@/features/lobby/lobby.activities-rail";
+import { CommunitiesTeaser } from "@/features/lobby/lobby.communities-teaser";
+import { HangoutRooms } from "@/features/lobby/lobby.hangout-rooms";
+import { PeopleOnline } from "@/features/lobby/lobby.people-online";
+import { QuickMatchCard } from "@/features/lobby/lobby.quick-match";
 
 export const metadata: Metadata = { title: "Discover" };
 

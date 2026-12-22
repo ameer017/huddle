@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "@/lib/cx";
+import { cx } from "@/lib/lib.cx";
 
 type Tone = "neutral" | "feature" | "plain";
 

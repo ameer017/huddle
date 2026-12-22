@@ -1,10 +1,10 @@
 "use client";
 
 import { createContext, useContext, useMemo, type ReactNode } from "react";
-import { apiBaseUrl, environmentLabel } from "@/lib/config";
-import { HEALTH_TIMEOUT_MS } from "./fetchHealth";
-import { deriveHealthView, type HealthView } from "./healthView";
-import { useApiHealth } from "./useApiHealth";
+import { apiBaseUrl, environmentLabel } from "@/lib/lib.config";
+import { HEALTH_TIMEOUT_MS } from "./health.fetch";
+import { deriveHealthView, type HealthView } from "./health.view";
+import { useApiHealth } from "./health.use-api";
 
 type DevStatus = {
   view: HealthView;

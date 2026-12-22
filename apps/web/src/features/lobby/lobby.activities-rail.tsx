@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { ActivityCard } from "@/features/activities/ActivityCard";
-import { activities } from "@/features/activities/catalog";
+import { SectionHeader } from "@/components/ui/ui.section-header";
+import { ActivityCard } from "@/features/activities/activities.card";
+import { activities } from "@/features/activities/activities.catalog";
 
 /** Horizontal rail on phones, three-column grid from md up. */
 export function ActivitiesRail() {

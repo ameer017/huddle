@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchHealth, parseHealthReport } from "./fetchHealth";
+import { fetchHealth, parseHealthReport } from "./health.fetch";
 
 const BASE = "http://localhost:5080";
 

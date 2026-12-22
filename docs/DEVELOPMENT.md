@@ -105,6 +105,8 @@ pnpm test
 pnpm build
 ```
 
+Web file names follow `<domain>.<name>`: lowercase, with hyphens inside a part, for example `health.fetch.ts`, `health.dev-status-chip.tsx` and `nav.items.ts`. Tests add `.test` (`health.fetch.test.ts`). Next.js route files such as `page.tsx` and `layout.tsx` keep their required names. `pnpm test` fails if a file breaks this rule.
+
 ## Stop the stack
 
 ```bash

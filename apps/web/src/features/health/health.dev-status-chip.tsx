@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { Icon } from "@/components/ui/Icon";
-import { StatusDot } from "@/components/ui/StatusDot";
-import { useDevStatus } from "./DevStatusProvider";
-import { HealthPanel } from "./HealthPanel";
+import { Icon } from "@/components/ui/ui.icon";
+import { StatusDot } from "@/components/ui/ui.status-dot";
+import { useDevStatus } from "./health.dev-status-provider";
+import { HealthPanel } from "./health.panel";
 
 /** Keyboard and focus handling shared by the sheet and the popover. */
 function useDisclosure() {

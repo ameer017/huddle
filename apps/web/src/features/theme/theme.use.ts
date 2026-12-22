@@ -8,7 +8,7 @@ import {
   savePreference,
   type ResolvedTheme,
   type ThemePreference,
-} from "./theme";
+} from "./theme.preference";
 
 function subscribe(onChange: () => void): () => void {
   const media = window.matchMedia("(prefers-color-scheme: dark)");

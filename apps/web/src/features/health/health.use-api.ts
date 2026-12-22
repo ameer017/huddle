@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchHealth, type HealthResult } from "./fetchHealth";
+import { fetchHealth, type HealthResult } from "./health.fetch";
 
 export type ApiHealth = {
   /** null until the first answer (or failure) arrives. */

@@ -1,8 +1,8 @@
 "use client";
 
-import { cx } from "@/lib/cx";
-import type { ThemePreference } from "./theme";
-import { useTheme } from "./useTheme";
+import { cx } from "@/lib/lib.cx";
+import type { ThemePreference } from "./theme.preference";
+import { useTheme } from "./theme.use";
 
 const options: ReadonlyArray<{ value: ThemePreference; label: string }> = [
   { value: "system", label: "System" },

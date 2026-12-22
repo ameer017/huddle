@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { HealthResult } from "./fetchHealth";
-import { deriveHealthView } from "./healthView";
+import type { HealthResult } from "./health.fetch";
+import { deriveHealthView } from "./health.view";
 
 const options = { apiBaseUrl: "http://localhost:5080", environment: "Development", timeoutSeconds: 8 };
 const row = (view: ReturnType<typeof deriveHealthView>, id: string) => view.rows.find((r) => r.id === id);

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { HangoutRooms } from "@/features/lobby/HangoutRooms";
+import { PageHeader } from "@/components/shell/shell.page-header";
+import { HangoutRooms } from "@/features/lobby/lobby.hangout-rooms";
 
 export const metadata: Metadata = { title: "Hangouts" };
 

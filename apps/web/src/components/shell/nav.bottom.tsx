@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon } from "@/components/ui/Icon";
-import { cx } from "@/lib/cx";
-import { isActive, navItems } from "./navItems";
+import { Icon } from "@/components/ui/ui.icon";
+import { cx } from "@/lib/lib.cx";
+import { isActive, navItems } from "./nav.items";
 
 export function BottomNav() {
   const pathname = usePathname();

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/PageHeader";
-import { ActivityCard } from "@/features/activities/ActivityCard";
-import { activities } from "@/features/activities/catalog";
+import { PageHeader } from "@/components/shell/shell.page-header";
+import { ActivityCard } from "@/features/activities/activities.card";
+import { activities } from "@/features/activities/activities.catalog";
 
 export const metadata: Metadata = { title: "Activities" };
 

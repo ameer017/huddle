@@ -1,6 +1,6 @@
-import { EmptyState } from "@/components/ui/EmptyState";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { lobbyPanel, lobbyPanelBody } from "./panel";
+import { EmptyState } from "@/components/ui/ui.empty-state";
+import { SectionHeader } from "@/components/ui/ui.section-header";
+import { lobbyPanel, lobbyPanelBody } from "./lobby.panel";
 
 const ghostOpacity = [1, 0.85, 0.7, 0.56, 0.44, 0.33, 0.24, 0.16];
 

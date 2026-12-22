@@ -1,11 +1,11 @@
 "use client";
 
-import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
-import { Skeleton } from "@/components/ui/Skeleton";
-import { StatusDot, toneSurface, toneText } from "@/components/ui/StatusDot";
-import { cx } from "@/lib/cx";
-import type { HealthView } from "./healthView";
+import { Button } from "@/components/ui/ui.button";
+import { Icon } from "@/components/ui/ui.icon";
+import { Skeleton } from "@/components/ui/ui.skeleton";
+import { StatusDot, toneSurface, toneText } from "@/components/ui/ui.status-dot";
+import { cx } from "@/lib/lib.cx";
+import type { HealthView } from "./health.view";
 
 function formatTime(date: Date): string {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
