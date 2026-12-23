@@ -65,7 +65,7 @@ dotnet build apps/api/api.sln --configuration Release
 dotnet test apps/api/api.sln --configuration Release
 ```
 
-The solution does not include test projects yet. When integration tests return, they must use the Compose PostgreSQL and Redis values from `.env`.
+`apps/api/Domain.Tests` holds Domain unit tests. They do not need PostgreSQL or Redis. When integration tests return, they must use the Compose PostgreSQL and Redis values from `.env`.
 
 Local mock seed data lives in `apps/api/mock-data.json`. It is for development play only. Do not load it in production, and do not treat it as live lobby presence.
 
