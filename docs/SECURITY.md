@@ -30,7 +30,7 @@ Every REST endpoint and SignalR method authenticates the guest session and autho
 ## Guest session security
 
 - Issue a cryptographically random session token.
-- Store only a hash of the token in PostgreSQL.
+- Store only a hash of the token in SQLite.
 - Place the raw token in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie.
 - Do not store session credentials in `localStorage` or `sessionStorage`.
 - Rotate or revoke the session on logout and on suspected compromise.

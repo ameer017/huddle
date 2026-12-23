@@ -19,12 +19,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Developer status chip that shows live API, PostgreSQL and Redis health from `GET /health`, with loading, empty, error and unreachable states
 - Web unit tests with Vitest and Testing Library
 - Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
+- Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
+- SQLite guest session persistence with unique public ID and token hash indexes, a session store, and Persistence tests
+- Guest session application services for create or recover, profile, age attestation, and logout
+- `GET /api/guest/session` returns the current guest public profile from the session cookie
+- `POST /api/guest/create-session` creates or recovers a guest session and sets the `huddle-guest` cookie
+- `POST /api/guest/logout` revokes the guest session and clears the `huddle-guest` cookie
+- `POST /api/guest/attest-age` records guest age attestation
+- Credentialed CORS for the configured web origin, and CSRF checks on state-changing API requests
+- Guest session middleware that resolves the `huddle-guest` cookie on REST requests
+- `Secure`, `HttpOnly`, and `SameSite=Lax` flags on the guest session cookie
+- API tests for cookie flags, expired session rejection, nickname and avatar validation, and public guest responses
 
 ### Changed
 
 - Backend target set to the installed .NET 8 SDK 8.0.424
 - ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
-- Local mock seed data in `apps/api/mock-data.json` for development play
+- Local mock seed data in `apps/api/snippet`, one `.txt` file per collection
+- Durable storage switched from PostgreSQL to SQLite; Redis remains the ephemeral store
 
 ### Fixed
 

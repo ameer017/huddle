@@ -28,7 +28,7 @@ export type HealthViewOptions = {
 /** Checks the API registers today, in display order. Product names, the same in every language. */
 const KNOWN_CHECKS: ReadonlyArray<{ id: string; name: string }> = [
   { id: "api", name: "API" },
-  { id: "postgres", name: "PostgreSQL" },
+  { id: "sqlite", name: "SQLite" },
   { id: "redis", name: "Redis" },
 ];
 
@@ -60,7 +60,7 @@ export function deriveHealthView(
   const frame = (rows: HealthRow[]) => [webRow, ...rows, realtimeRow, envRow];
   const unknownDependencies = (api: HealthRow): HealthRow[] => [
     api,
-    { id: "postgres", name: "PostgreSQL", status: t("health.status.unknown"), tone: "unknown" },
+    { id: "sqlite", name: "SQLite", status: t("health.status.unknown"), tone: "unknown" },
     { id: "redis", name: "Redis", status: t("health.status.unknown"), tone: "unknown" },
   ];
 

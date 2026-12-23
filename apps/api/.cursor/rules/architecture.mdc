@@ -17,7 +17,7 @@ Huddle is a modular monolith. Keep the four-project split:
 - Controllers and hubs authenticate, authorize, validate, then call application services.
 - Domain rules, scoring, matchmaking, and hidden-state filtering stay out of `API`.
 - Feature areas such as guests, rooms, and chat live as folders inside the layers. Do not query another feature's tables from a controller.
-- PostgreSQL is the system of record. Redis holds ephemeral state only.
+- SQLite is the system of record. Redis holds ephemeral state only.
 - Never invent lobby counts, rooms, or other product data.
 
 ## Dependencies
@@ -35,7 +35,7 @@ Use the BCL, ASP.NET Core, or an established package before writing a local subs
 
 - Time: `TimeProvider`, not a custom `IClock`
 - `.env` files: `DotNetEnv`
-- PostgreSQL and Redis health: `AspNetCore.HealthChecks.NpgSql` and `AspNetCore.HealthChecks.Redis`
+- SQLite and Redis health: an EF Core SQLite check and `AspNetCore.HealthChecks.Redis`
 - Errors: built-in Problem Details
 - Logging: built-in JSON console logging
 

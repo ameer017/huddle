@@ -1,0 +1,62 @@
+[
+  {
+    "id": "22222222-2222-4222-8222-222222222201",
+    "publicId": "rm_late-night",
+    "type": "public",
+    "activityId": null,
+    "hostGuestSessionId": "11111111-1111-4111-8111-111111111101",
+    "title": "Late night hangout",
+    "capacity": 12,
+    "status": "active",
+    "visibility": "public",
+    "createdAt": "2026-12-22T15:00:00Z",
+    "expiresAt": "2026-12-23T15:00:00Z",
+    "closedAt": null,
+    "version": 3
+  },
+  {
+    "id": "22222222-2222-4222-8222-222222222202",
+    "publicId": "rm_coffee",
+    "type": "public",
+    "activityId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    "hostGuestSessionId": "11111111-1111-4111-8111-111111111103",
+    "title": "Coffee and Would You Rather",
+    "capacity": 8,
+    "status": "active",
+    "visibility": "public",
+    "createdAt": "2026-12-22T16:00:00Z",
+    "expiresAt": "2026-12-23T16:00:00Z",
+    "closedAt": null,
+    "version": 1
+  },
+  {
+    "id": "22222222-2222-4222-8222-222222222203",
+    "publicId": "rm_friends",
+    "type": "private",
+    "activityId": null,
+    "hostGuestSessionId": "11111111-1111-4111-8111-111111111105",
+    "title": "Pax and friends",
+    "capacity": 6,
+    "status": "active",
+    "visibility": "private",
+    "createdAt": "2026-12-22T14:30:00Z",
+    "expiresAt": "2026-12-23T14:30:00Z",
+    "closedAt": null,
+    "version": 2
+  },
+  {
+    "id": "22222222-2222-4222-8222-222222222204",
+    "publicId": "rm_trivia-1",
+    "type": "matched",
+    "activityId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "hostGuestSessionId": null,
+    "title": "Trivia Battle",
+    "capacity": 4,
+    "status": "active",
+    "visibility": "private",
+    "createdAt": "2026-12-22T16:25:00Z",
+    "expiresAt": "2026-12-22T18:25:00Z",
+    "closedAt": null,
+    "version": 1
+  }
+]
