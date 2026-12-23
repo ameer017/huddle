@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDevStatusEnabled } from "./lib.config";
+import { isDevStatusEnabled } from "@/lib/lib.config";
 
 describe("isDevStatusEnabled", () => {
   it("is on in development and off in production unless overridden", () => {

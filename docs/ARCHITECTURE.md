@@ -156,7 +156,7 @@ TanStack Query conventions:
 - Each feature keeps its queries in `<feature>.queries.ts`: a key factory (`healthKeys`) and `queryOptions(...)` builders. Components use them through a small hook (`useApiHealth`), never by building keys inline.
 - Fetch functions take the `signal` TanStack Query passes in, so leaving a page or starting a newer request cancels the old one.
 - Hooks return stable values: callbacks passed down are wrapped in `useCallback`, and derived objects in `useMemo`, so memoised components don't re-render for nothing.
-- Tests wrap components in `queryWrapper()` from `lib/lib.query-test.tsx`, which gives each test its own empty cache.
+- Tests render with `renderWithProviders()` or `renderHookWithProviders()` from `tests/support/render.providers.tsx`, which give each test its own empty cache and the language provider.
 - Live updates from SignalR (chat, presence, game events) will write into the same cache with `queryClient.setQueryData`, so a screen reads one source whether the data came from REST or the hub.
 
 ### Backend responsibilities

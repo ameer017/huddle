@@ -2,10 +2,9 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BottomNav } from "@/components/shell/nav.bottom";
-import { LOCALE_COOKIE } from "./internationalization.config";
-import { LanguageControl } from "./internationalization.language-control";
-import { InternationalizationProvider } from "./internationalization.provider";
-import { allMessages } from "./internationalization.messages";
+import { LOCALE_COOKIE } from "@/internationalization/internationalization.config";
+import { LanguageControl } from "@/internationalization/internationalization.language-control";
+import { renderWithProviders } from "@tests/support/render.providers";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({ usePathname: () => "/lobby", useRouter: () => ({ refresh }) }));
@@ -19,11 +18,7 @@ afterEach(() => {
 
 describe("InternationalizationProvider", () => {
   it("renders components in the chosen language", () => {
-    render(
-      <InternationalizationProvider locale="pt" messages={allMessages.pt}>
-        <BottomNav />
-      </InternationalizationProvider>,
-    );
+    renderWithProviders(<BottomNav />, { locale: "pt" });
     expect(screen.getByRole("navigation", { name: "Navegação principal" })).toHaveTextContent("Descobrir");
     expect(screen.getByRole("link", { name: "Descobrir" })).toHaveAttribute("aria-current", "page");
   });
@@ -31,11 +26,7 @@ describe("InternationalizationProvider", () => {
 
 describe("LanguageControl", () => {
   it("lists all five languages in their own names and marks the current one", () => {
-    render(
-      <InternationalizationProvider locale="fr" messages={allMessages.fr}>
-        <LanguageControl labelledBy="x" />
-      </InternationalizationProvider>,
-    );
+    renderWithProviders(<LanguageControl labelledBy="x" />, { locale: "fr" });
     const options = screen.getAllByRole("radio");
     expect(options.map((o) => o.textContent)).toEqual([
       expect.stringContaining("English"),
@@ -48,11 +39,7 @@ describe("LanguageControl", () => {
   });
 
   it("gives each option one name for screen readers, with the translated name as its description", () => {
-    render(
-      <InternationalizationProvider locale="fr" messages={allMessages.fr}>
-        <LanguageControl labelledBy="x" />
-      </InternationalizationProvider>,
-    );
+    renderWithProviders(<LanguageControl labelledBy="x" />, { locale: "fr" });
     // In French, "Français" and "français" are the same word, so it is shown and read once.
     const french = screen.getByRole("radio", { name: "Français" });
     expect(french).not.toHaveAttribute("aria-describedby");

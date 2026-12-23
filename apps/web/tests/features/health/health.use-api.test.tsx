@@ -1,15 +1,13 @@
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createTestQueryClient, queryWrapper } from "@/lib/lib.query-test";
-import { healthKeys } from "./health.queries";
-import { useApiHealth } from "./health.use-api";
+import { healthKeys } from "@/features/health/health.queries";
+import { useApiHealth } from "@/features/health/health.use-api";
+import { TEST_API_BASE_URL as BASE, buildHealthReport } from "@tests/factories/health.factory";
+import { buildJsonResponse as respond, buildNetworkFailure } from "@tests/factories/http.factory";
+import { createTestQueryClient } from "@tests/support/query.client";
+import { renderHookWithProviders } from "@tests/support/render.providers";
 
-const BASE = "http://localhost:5080";
-const healthy = { status: "Healthy", checks: { api: { status: "Healthy" }, postgres: { status: "Healthy" }, redis: { status: "Healthy" } } };
-
-function respond(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
-}
+const healthy = buildHealthReport();
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -19,7 +17,7 @@ describe("useApiHealth", () => {
   it("is checking until the first answer, then returns the report", async () => {
     const fetchMock = vi.fn(async () => respond(200, healthy));
     vi.stubGlobal("fetch", fetchMock);
-    const { result } = renderHook(() => useApiHealth(BASE), { wrapper: queryWrapper() });
+    const { result } = renderHookWithProviders(() => useApiHealth(BASE));
 
     expect(result.current).toMatchObject({ result: null, checking: true, checkedAt: null });
     await waitFor(() => expect(result.current.checking).toBe(false));
@@ -29,16 +27,16 @@ describe("useApiHealth", () => {
   });
 
   it("keeps a 503 health body as data, not as the API being down", async () => {
-    const down = { status: "Unhealthy", checks: { api: { status: "Healthy" }, redis: { status: "Unhealthy" } } };
+    const down = buildHealthReport({ checks: { redis: "Unhealthy" } });
     vi.stubGlobal("fetch", vi.fn(async () => respond(503, down)));
-    const { result } = renderHook(() => useApiHealth(BASE), { wrapper: queryWrapper() });
+    const { result } = renderHookWithProviders(() => useApiHealth(BASE));
 
     await waitFor(() => expect(result.current.result).toEqual({ kind: "report", report: down, httpStatus: 503 }));
   });
 
   it("reports the API as unreachable when the request fails", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))));
-    const { result } = renderHook(() => useApiHealth(BASE), { wrapper: queryWrapper() });
+    vi.stubGlobal("fetch", vi.fn(buildNetworkFailure()));
+    const { result } = renderHookWithProviders(() => useApiHealth(BASE));
 
     await waitFor(() => expect(result.current.result).toEqual({ kind: "unreachable", reason: "network" }));
   });
@@ -50,7 +48,7 @@ describe("useApiHealth", () => {
       .mockImplementationOnce(async () => respond(200, healthy))
       .mockImplementationOnce(() => new Promise<Response>((resolve) => (answerSecondCheck = () => resolve(respond(200, healthy)))));
     vi.stubGlobal("fetch", fetchMock);
-    const { result } = renderHook(() => useApiHealth(BASE), { wrapper: queryWrapper() });
+    const { result } = renderHookWithProviders(() => useApiHealth(BASE));
     await waitFor(() => expect(result.current.checking).toBe(false));
     const firstRefresh = result.current.refresh;
 
@@ -67,7 +65,7 @@ describe("useApiHealth", () => {
   it("stores the answer under the shared health key", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => respond(200, healthy)));
     const client = createTestQueryClient();
-    const { result } = renderHook(() => useApiHealth(BASE), { wrapper: queryWrapper(client) });
+    const { result } = renderHookWithProviders(() => useApiHealth(BASE), { queryClient: client });
     await waitFor(() => expect(result.current.checking).toBe(false));
 
     expect(client.getQueryData(healthKeys.status(BASE))).toEqual({ kind: "report", report: healthy, httpStatus: 200 });

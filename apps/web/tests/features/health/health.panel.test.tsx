@@ -1,18 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { HealthPanel } from "./health.panel";
-import { createFormatter, createTranslator } from "@/internationalization/internationalization.translate";
-import { en } from "@/internationalization/messages/messages.en";
-import { deriveHealthView, type HealthViewOptions } from "./health.view";
+import { HealthPanel } from "@/features/health/health.panel";
+import { deriveHealthView } from "@/features/health/health.view";
+import { buildErrorResult, buildHealthReport, buildHealthResult, buildHealthViewOptions } from "@tests/factories/health.factory";
 
-const options: HealthViewOptions = {
-  apiBaseUrl: "http://localhost:5080",
-  environment: "development",
-  timeoutSeconds: 8,
-  t: createTranslator(en),
-  formatList: createFormatter("en").list,
-};
+const options = buildHealthViewOptions();
 
 describe("HealthPanel", () => {
   it("renders the loading state with no service statuses", () => {
@@ -23,10 +16,7 @@ describe("HealthPanel", () => {
   });
 
   it("renders each service from a real report", () => {
-    const view = deriveHealthView(
-      { kind: "report", httpStatus: 503, report: { status: "Unhealthy", checks: { api: { status: "Healthy" }, postgres: { status: "Healthy" }, redis: { status: "Unhealthy" } } } },
-      options,
-    );
+    const view = deriveHealthView(buildHealthResult(buildHealthReport({ checks: { redis: "Unhealthy" } })), options);
     render(<HealthPanel view={view} checking={false} checkedAt={new Date()} onRefresh={() => {}} titleId="t" />);
     const services = screen.getByRole("list", { name: "Services" });
     const redis = within(services).getByText("Redis").closest("li")!;
@@ -36,7 +26,7 @@ describe("HealthPanel", () => {
 
   it("shows the error state with the correlation ID and lets the user retry", async () => {
     const onRefresh = vi.fn();
-    const view = deriveHealthView({ kind: "error", httpStatus: 500, correlationId: "abc-123" }, options);
+    const view = deriveHealthView(buildErrorResult(500, "abc-123"), options);
     render(<HealthPanel view={view} checking={false} checkedAt={new Date()} onRefresh={onRefresh} titleId="t" />);
     expect(screen.getByText(/abc-123/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: /check again/i }));
@@ -44,7 +34,7 @@ describe("HealthPanel", () => {
   });
 
   it("shows the empty state", () => {
-    const view = deriveHealthView({ kind: "report", httpStatus: 200, report: { status: "Healthy", checks: {} } }, options);
+    const view = deriveHealthView(buildHealthResult(buildHealthReport({ only: {} })), options);
     render(<HealthPanel view={view} checking={false} checkedAt={new Date()} onRefresh={() => {}} titleId="t" />);
     expect(screen.getByRole("status")).toHaveTextContent("No checks reported");
   });

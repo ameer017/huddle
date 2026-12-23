@@ -100,6 +100,27 @@ pnpm build
 
 Web file names follow `<domain>.<name>`: lowercase, with hyphens inside a part, for example `health.fetch.ts`, `health.dev-status-chip.tsx` and `nav.items.ts`. Tests add `.test` (`health.fetch.test.ts`). Next.js route files such as `page.tsx` and `layout.tsx` keep their required names. `pnpm test` fails if a file breaks this rule.
 
+### Tests
+
+All web tests live in `apps/web/tests/`, never next to the code. The folders mirror `src/`, so the tests for `src/features/health/health.fetch.ts` are in `tests/features/health/health.fetch.test.ts`. `pnpm test` fails if a test file is added inside `src/`.
+
+```
+tests/
+  vitest.setup.ts          # runs before every test
+  factories/               # build test data
+    health.factory.ts      # buildHealthReport, buildHealthResult, buildHealthViewOptions…
+    http.factory.ts        # buildJsonResponse, buildHtmlResponse, buildNetworkFailure
+  support/                 # render helpers
+    render.providers.tsx   # renderWithProviders, renderHookWithProviders
+    query.client.tsx       # createTestQueryClient, queryWrapper
+  features/ components/ internationalization/ lib/ app/   # suites, mirroring src/
+```
+
+- Import code under test with `@/…` and test helpers with `@tests/…`.
+- Build data with a factory instead of writing objects out by hand. Start from the defaults and override only what the test is about: `buildHealthReport({ checks: { redis: "Unhealthy" } })`.
+- Factory functions are named `build<Thing>`. Add a new `<domain>.factory.ts` when a feature needs test data, for example `rooms.factory.ts`.
+- Render anything that reads data or text through `renderWithProviders(<Thing />, { locale: "fr" })`. Pass a `queryClient` when the test needs to seed or read the cache.
+
 ### Adding or changing text
 
 Every word people read in the web app comes from the translation files in `apps/web/src/internationalization/messages/`. English (`messages.en.ts`) is the source; French, Portuguese, Spanish and Arabic sit next to it.

@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { BottomNav } from "./nav.bottom";
-import { isActive } from "./nav.items";
+import { BottomNav } from "@/components/shell/nav.bottom";
+import { isActive } from "@/components/shell/nav.items";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/lobby" }));
 

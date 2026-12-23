@@ -7,12 +7,14 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@tests": fileURLToPath(new URL("./tests", import.meta.url)),
     },
   },
   test: {
     environment: "jsdom",
     globals: true,
-    setupFiles: ["./vitest.setup.ts"],
-    include: ["src/**/*.test.{ts,tsx}"],
+    setupFiles: ["./tests/vitest.setup.ts"],
+    // Every test suite lives under tests/, mirroring the src/ folder it covers.
+    include: ["tests/**/*.test.{ts,tsx}"],
   },
 });
