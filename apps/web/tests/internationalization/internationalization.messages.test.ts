@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { locales, localeInfo, negotiateLocale } from "./internationalization.config";
-import { allMessages } from "./internationalization.messages";
-import { createFormatter, createTranslator, interpolate } from "./internationalization.translate";
-import { en, type Messages } from "./messages/messages.en";
+import { locales, localeInfo, negotiateLocale } from "@/internationalization/internationalization.config";
+import { allMessages } from "@/internationalization/internationalization.messages";
+import { createFormatter, createTranslator, interpolate } from "@/internationalization/internationalization.translate";
+import { en, type Messages } from "@/internationalization/messages/messages.en";
 
 function flatten(node: unknown, prefix = ""): Record<string, string> {
   if (typeof node === "string") return { [prefix]: node };

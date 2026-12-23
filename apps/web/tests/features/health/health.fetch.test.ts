@@ -1,11 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
-import { fetchHealth, parseHealthReport } from "./health.fetch";
-
-const BASE = "http://localhost:5080";
-
-function jsonResponse(status: number, body: unknown, contentType = "application/json"): Response {
-  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": contentType } });
-}
+import { fetchHealth, parseHealthReport } from "@/features/health/health.fetch";
+import { TEST_API_BASE_URL as BASE, buildHealthReport } from "@tests/factories/health.factory";
+import { buildHtmlResponse, buildJsonResponse, buildNetworkFailure } from "@tests/factories/http.factory";
 
 describe("parseHealthReport", () => {
   it("accepts the API's report shape", () => {
@@ -25,7 +21,7 @@ describe("parseHealthReport", () => {
 
 describe("fetchHealth", () => {
   it("calls /health on the API base URL without credentials", async () => {
-    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(jsonResponse(200, { status: "Healthy", checks: {} }));
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(buildJsonResponse(200, buildHealthReport({ only: {} })));
     await fetchHealth(BASE, { fetchImpl });
     const [url, init] = fetchImpl.mock.calls[0]!;
     expect(url).toBe(`${BASE}/health`);
@@ -33,36 +29,30 @@ describe("fetchHealth", () => {
   });
 
   it("returns a healthy report on 200", async () => {
-    const body = { status: "Healthy", checks: { api: { status: "Healthy" }, sqlite: { status: "Healthy" }, redis: { status: "Healthy" } } };
-    const result = await fetchHealth(BASE, { fetchImpl: async () => jsonResponse(200, body) });
+    const body = buildHealthReport();
+    const result = await fetchHealth(BASE, { fetchImpl: async () => buildJsonResponse(200, body) });
     expect(result).toEqual({ kind: "report", report: body, httpStatus: 200 });
   });
 
   it("treats a 503 with a health body as a report, not as the API being down", async () => {
-    const body = { status: "Unhealthy", checks: { api: { status: "Healthy" }, sqlite: { status: "Healthy" }, redis: { status: "Unhealthy" } } };
-    const result = await fetchHealth(BASE, { fetchImpl: async () => jsonResponse(503, body) });
+    const body = buildHealthReport({ checks: { redis: "Unhealthy" } });
+    const result = await fetchHealth(BASE, { fetchImpl: async () => buildJsonResponse(503, body) });
     expect(result).toEqual({ kind: "report", report: body, httpStatus: 503 });
   });
 
   it("reports Problem Details errors with their correlation ID", async () => {
     const problem = { title: "Internal Server Error", status: 500, correlationId: "abc-123" };
-    const result = await fetchHealth(BASE, { fetchImpl: async () => jsonResponse(500, problem, "application/problem+json") });
+    const result = await fetchHealth(BASE, { fetchImpl: async () => buildJsonResponse(500, problem, "application/problem+json") });
     expect(result).toEqual({ kind: "error", httpStatus: 500, correlationId: "abc-123" });
   });
 
   it("reports a body that is not a health report as an error", async () => {
-    const result = await fetchHealth(BASE, {
-      fetchImpl: async () => new Response("<html>proxy error</html>", { status: 200, headers: { "Content-Type": "text/html" } }),
-    });
+    const result = await fetchHealth(BASE, { fetchImpl: async () => buildHtmlResponse(200) });
     expect(result).toMatchObject({ kind: "error", httpStatus: 200 });
   });
 
   it("reports a network failure as unreachable", async () => {
-    const result = await fetchHealth(BASE, {
-      fetchImpl: async () => {
-        throw new TypeError("Failed to fetch");
-      },
-    });
+    const result = await fetchHealth(BASE, { fetchImpl: buildNetworkFailure() });
     expect(result).toEqual({ kind: "unreachable", reason: "network" });
   });
 

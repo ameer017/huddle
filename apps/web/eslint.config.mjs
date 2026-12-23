@@ -20,7 +20,7 @@ const config = [
   {
     // Every word people read must come from the translation files, so all five languages stay complete.
     files: ["src/**/*.{ts,tsx}"],
-    ignores: ["src/**/*.test.{ts,tsx}", "src/app/apple-icon.tsx"],
+    ignores: ["src/app/apple-icon.tsx"],
     rules: {
       // Text between tags. "huddle" is the wordmark: a brand name, the same in every language.
       "react/jsx-no-literals": ["error", { noStrings: false, allowedStrings: ["huddle"], ignoreProps: true }],

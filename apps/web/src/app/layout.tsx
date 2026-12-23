@@ -5,6 +5,7 @@ import { AppShell } from "@/components/shell/shell.app";
 import { themeBootScript } from "@/features/theme/theme.preference";
 import { InternationalizationProvider } from "@/internationalization/internationalization.provider";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+import { QueryProvider } from "@/lib/lib.query-provider";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -55,9 +56,11 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           {t("common.skipToContent")}
         </a>
-        <InternationalizationProvider locale={locale} messages={messages}>
-          <AppShell>{children}</AppShell>
-        </InternationalizationProvider>
+        <QueryProvider>
+          <InternationalizationProvider locale={locale} messages={messages}>
+            <AppShell>{children}</AppShell>
+          </InternationalizationProvider>
+        </QueryProvider>
       </body>
     </html>
   );

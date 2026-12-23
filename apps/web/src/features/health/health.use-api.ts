@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { fetchHealth, type HealthResult } from "./health.fetch";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo } from "react";
+import type { HealthResult } from "./health.fetch";
+import { healthQueryOptions } from "./health.queries";
 
 export type ApiHealth = {
   /** null until the first answer (or failure) arrives. */
@@ -13,43 +15,14 @@ export type ApiHealth = {
 
 /** Asks the API for its health on mount, when the tab regains focus, and on demand. */
 export function useApiHealth(apiBaseUrl: string): ApiHealth {
-  const [result, setResult] = useState<HealthResult | null>(null);
-  const [checking, setChecking] = useState(true);
-  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
-  const inFlight = useRef<AbortController | null>(null);
+  const { data, isFetching, dataUpdatedAt, refetch } = useQuery(healthQueryOptions(apiBaseUrl));
 
+  // Stable across renders while the data is unchanged, so memoised consumers don't re-render.
+  const checkedAt = useMemo(() => (dataUpdatedAt ? new Date(dataUpdatedAt) : null), [dataUpdatedAt]);
   const refresh = useCallback(() => {
-    inFlight.current?.abort();
-    const controller = new AbortController();
-    inFlight.current = controller;
-    setChecking(true);
-    fetchHealth(apiBaseUrl, { signal: controller.signal })
-      .then((next) => {
-        if (controller.signal.aborted) return;
-        setResult(next);
-        setCheckedAt(new Date());
-        setChecking(false);
-      })
-      .catch(() => {
-        // Aborted because a newer check started or the component unmounted.
-      });
-  }, [apiBaseUrl]);
+    // A newer check replaces one still in flight.
+    void refetch({ cancelRefetch: true });
+  }, [refetch]);
 
-  useEffect(() => {
-    // Defer the first check so it runs after paint, not during the effect itself.
-    const first = setTimeout(refresh, 0);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
-    };
-    window.addEventListener("focus", refresh);
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      clearTimeout(first);
-      window.removeEventListener("focus", refresh);
-      document.removeEventListener("visibilitychange", onVisible);
-      inFlight.current?.abort();
-    };
-  }, [refresh]);
-
-  return { result, checking, checkedAt, refresh };
+  return { result: data ?? null, checking: isFetching, checkedAt, refresh };
 }

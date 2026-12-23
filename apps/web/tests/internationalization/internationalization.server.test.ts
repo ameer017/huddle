@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({
 // getLocale is wrapped in React's cache() to run once per request; load a fresh copy for each test.
 async function getLocale() {
   vi.resetModules();
-  return (await import("./internationalization.server")).getLocale();
+  return (await import("@/internationalization/internationalization.server")).getLocale();
 }
 
 beforeEach(() => {
@@ -43,7 +43,7 @@ describe("getLocale", () => {
   it("gives server components translated text for the chosen language", async () => {
     request.cookie = "fr";
     vi.resetModules();
-    const { getInternationalization } = await import("./internationalization.server");
+    const { getInternationalization } = await import("@/internationalization/internationalization.server");
     const { locale, dir, t } = await getInternationalization();
     expect({ locale, dir }).toEqual({ locale: "fr", dir: "ltr" });
     expect(t("notFound.title")).toBe("Rien ici");
