@@ -21,6 +21,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
 - Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
 - SQLite guest session persistence with unique public ID and token hash indexes, a session store, and Persistence tests
+- Guest session application services for create or recover, profile, age attestation, and logout
 
 ### Changed
 

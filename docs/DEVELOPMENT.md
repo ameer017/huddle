@@ -65,7 +65,7 @@ dotnet build apps/api/api.sln --configuration Release
 dotnet test apps/api/api.sln --configuration Release
 ```
 
-`apps/api/Domain.Tests` holds Domain unit tests. They do not need SQLite or Redis. `apps/api/Persistence.Tests` holds Persistence tests and uses a temporary SQLite file. Redis tests must use the Compose values from `.env`.
+`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` uses a temporary SQLite file. Redis tests must use the Compose values from `.env`.
 
 Local mock seed data lives in `apps/api/snippet`, one `.txt` file per collection, such as `guest-session.txt`. It is for development play only. Do not load it in production, and do not treat it as live lobby presence.
 
