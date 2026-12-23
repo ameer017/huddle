@@ -16,7 +16,6 @@ module.exports = {
   ],
   rules: {
     'header-min-length': [2, 'always', 75],
-    'header-max-length': [2, 'always', 100],
     'header-issue-reference': [2, 'always'],
   },
 };

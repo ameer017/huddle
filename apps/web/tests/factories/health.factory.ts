@@ -8,11 +8,11 @@ export const TEST_API_BASE_URL = "http://localhost:5080";
 type CheckStatuses = Record<string, HealthStatus>;
 
 /** The three services the API checks today, all healthy. Override only the ones a test cares about. */
-const allHealthy: CheckStatuses = { api: "Healthy", postgres: "Healthy", redis: "Healthy" };
+const allHealthy: CheckStatuses = { api: "Healthy", sqlite: "Healthy", redis: "Healthy" };
 
 /**
  * A /health body. The overall status follows the worst check unless a test sets it.
- * `buildHealthReport({ checks: { redis: "Unhealthy" } })` → Unhealthy, with api and postgres still Healthy.
+ * `buildHealthReport({ checks: { redis: "Unhealthy" } })` → Unhealthy, with api and sqlite still Healthy.
  * Pass `only` to replace the default checks instead of merging, e.g. `{ only: {} }` for no checks.
  */
 export function buildHealthReport({

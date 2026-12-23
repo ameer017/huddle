@@ -86,8 +86,8 @@ The app speaks English, French, Portuguese, Spanish and Arabic. Only the app's o
 - Arabic is right to left. Layouts use logical `start`/`end` spacing so they mirror on their own. Arabic text uses IBM Plex Sans Arabic, because Manrope has no Arabic letters; it is only downloaded when Arabic is on screen. Letter-spacing is switched off in right-to-left text so the letters stay joined.
 - Dates, times, numbers and lists use the built-in `Intl` formatting for the active language: `format.date`, `format.time`, `format.number` and `format.list` from `useInternationalization()`. Numbers passed into `t()`, such as `{seconds}`, are formatted the same way.
 - Plurals: sentences today only name things ("Redis is degraded"), so a one/many pair is enough. Before a sentence shows a count, use `Intl.PluralRules`, because Arabic has six plural forms.
-- The "huddle" wordmark and service names such as PostgreSQL and Redis stay the same in every language.
+- The "huddle" wordmark and service names such as SQLite and Redis stay the same in every language.
 
 ## Developer status
 
-A small "Dev" chip (mobile header) or sidebar row (desktop) opens the API, PostgreSQL and Redis health from `GET /health`. It is shown in development and hidden in production builds unless `NEXT_PUBLIC_DEV_STATUS=true`. It only ever shows what the API reported.
+A small "Dev" chip (mobile header) or sidebar row (desktop) opens the API, SQLite and Redis health from `GET /health`. It is shown in development and hidden in production builds unless `NEXT_PUBLIC_DEV_STATUS=true`. It only ever shows what the API reported.

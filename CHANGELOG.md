@@ -21,12 +21,24 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
 - TanStack Query for data from the API, with shared defaults, per-feature query keys, a test helper, and a "Frontend state management" section in `docs/ARCHITECTURE.md`
 - All web tests moved into `apps/web/tests/`, mirroring `src/`, with shared test data factories and a `renderWithProviders` helper
+- Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
+- SQLite guest session persistence with unique public ID and token hash indexes, a session store, and Persistence tests
+- Guest session application services for create or recover, profile, age attestation, and logout
+- `GET /api/guest/session` returns the current guest public profile from the session cookie
+- `POST /api/guest/create-session` creates or recovers a guest session and sets the `huddle-guest` cookie
+- `POST /api/guest/logout` revokes the guest session and clears the `huddle-guest` cookie
+- `POST /api/guest/attest-age` records guest age attestation
+- Credentialed CORS for the configured web origin, and CSRF checks on state-changing API requests
+- Guest session middleware that resolves the `huddle-guest` cookie on REST requests
+- `Secure`, `HttpOnly`, and `SameSite=Lax` flags on the guest session cookie
+- API tests for cookie flags, expired session rejection, nickname and avatar validation, and public guest responses
 
 ### Changed
 
 - Backend target set to the installed .NET 8 SDK 8.0.424
 - ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
-- Local mock seed data in `apps/api/mock-data.json` for development play
+- Local mock seed data in `apps/api/snippet`, one `.txt` file per collection
+- Durable storage switched from PostgreSQL to SQLite; Redis remains the ephemeral store
 
 ### Fixed
 
@@ -34,3 +46,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - API correlation IDs longer than 128 characters are replaced instead of echoed
 - CI pnpm setup so the Action no longer conflicts with `packageManager` in `package.json`
 - CI backend restore, build, and test now use `apps/api/api.sln`
+- `global.json` pinned back to .NET SDK 8.0.424

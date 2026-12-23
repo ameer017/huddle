@@ -58,7 +58,9 @@ TestResults/
 
 # Docker and local data
 .docker/
-postgres-data/
+*.db
+*.db-shm
+*.db-wal
 redis-data/
 docker-compose.override.yml
 

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1",
+    "slug": "trivia",
+    "name": "Trivia Battle",
+    "minPlayers": 2,
+    "maxPlayers": 8,
+    "enabled": true
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2",
+    "slug": "would-you-rather",
+    "name": "Would You Rather",
+    "minPlayers": 2,
+    "maxPlayers": 10,
+    "enabled": true
+  },
+  {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3",
+    "slug": "impostor",
+    "name": "Find the Impostor",
+    "minPlayers": 4,
+    "maxPlayers": 8,
+    "enabled": true
+  }
+]

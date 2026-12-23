@@ -17,7 +17,7 @@ describe("deriveHealthView", () => {
     expect(view.state).toBe("checking");
     expect(view.tone).toBe("unknown");
     expect(row(view, "api")).toMatchObject({ status: "Checking…", pending: true });
-    expect(row(view, "postgres")?.tone).toBe("unknown");
+    expect(row(view, "sqlite")?.tone).toBe("unknown");
   });
 
   it("maps a healthy report to green rows", () => {
@@ -35,9 +35,9 @@ describe("deriveHealthView", () => {
   });
 
   it("explains a 503 as a dependency failure", () => {
-    const view = deriveHealthView(buildHealthResult(buildHealthReport({ checks: { postgres: "Unhealthy" } })), options);
+    const view = deriveHealthView(buildHealthResult(buildHealthReport({ checks: { sqlite: "Unhealthy" } })), options);
     expect(view).toMatchObject({ state: "unhealthy", tone: "danger", title: "A service is down" });
-    expect(view.detail).toBe("The API answered 503: PostgreSQL is unhealthy");
+    expect(view.detail).toBe("The API answered 503: SQLite is unhealthy");
     expect(row(view, "api")?.tone).toBe("ok");
   });
 
@@ -46,7 +46,7 @@ describe("deriveHealthView", () => {
     expect(view).toMatchObject({ state: "unreachable", tone: "danger", title: "Can't reach the API" });
     expect(view.detail).toContain("within 8s");
     expect(row(view, "api")).toMatchObject({ status: "Unreachable", tone: "danger" });
-    expect(row(view, "postgres")).toMatchObject({ status: "Unknown", tone: "unknown" });
+    expect(row(view, "sqlite")).toMatchObject({ status: "Unknown", tone: "unknown" });
   });
 
   it("keeps the correlation ID from an error response", () => {

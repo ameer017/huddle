@@ -38,7 +38,7 @@ Because the repository contains no existing work, Phase 0 documentation can proc
 
 Huddle starts as a **modular monolith**.
 
-One deployable backend owns identity, rooms, chat, presence, matchmaking, activities, and moderation. One Next.js application owns the browser experience. PostgreSQL stores durable state. Redis stores ephemeral coordination state.
+One deployable backend owns identity, rooms, chat, presence, matchmaking, activities, and moderation. One Next.js application owns the browser experience. SQLite stores durable state. Redis stores ephemeral coordination state.
 
 This is enough for a real-time social MVP and keeps transactional boundaries understandable. Microservices, Kubernetes, and event-streaming infrastructure are out of scope until a genuine operational need appears.
 
@@ -127,7 +127,7 @@ ASP.NET Core modular monolith
   |-- SignalR hubs
   |-- background workers: queue matching, expiry, retention
   |
-  +--> PostgreSQL   durable rooms, membership, messages, reports, sessions
+  +--> SQLite       durable rooms, membership, messages, reports, sessions
   +--> Redis        presence, queues, locks, typing, SignalR backplane
 ```
 
@@ -196,7 +196,7 @@ Owns room lifecycle, membership, capacity, invitations, host controls, and room 
 
 ### Presence
 
-Owns connection tracking and online counts. Presence is derived from live connections with Redis TTLs. PostgreSQL may store last-seen timestamps, but "who is online now" is a Redis question.
+Owns connection tracking and online counts. Presence is derived from live connections with Redis TTLs. SQLite may store last-seen timestamps, but "who is online now" is a Redis question.
 
 ### Chat
 
@@ -204,7 +204,7 @@ Owns room messages, timestamps, history windows, typing indicators, and message 
 
 ### Matchmaking
 
-Owns queues, preferences, match formation, decline/abandon handling, and matched-room creation. Queue state lives in Redis. Match outcomes that must survive process restarts are written to PostgreSQL.
+Owns queues, preferences, match formation, decline/abandon handling, and matched-room creation. Queue state lives in Redis. Match outcomes that must survive process restarts are written to SQLite.
 
 ### Activities
 
@@ -320,7 +320,7 @@ Retention jobs delete expired messages. Exact windows can be tuned before Phase 
 
 ## 8. Matchmaking architecture
 
-Redis is the live queue. PostgreSQL records queue tickets and match results for recovery, audit, and debugging.
+Redis is the live queue. SQLite records queue tickets and match results for recovery, audit, and debugging.
 
 ### Quick Match
 
@@ -328,7 +328,7 @@ Redis is the live queue. PostgreSQL records queue tickets and match results for 
 2. Server rejects a second active ticket for the same guest.
 3. Ticket enters a Redis structure keyed by activity, for example `mm:quick:{activityId}`.
 4. A matcher forms a group when enough compatible waiting guests exist, or when a configured wait threshold allows a smaller valid group.
-5. Matcher acquires a lock, creates a matched room in PostgreSQL, marks tickets matched, and notifies participants over SignalR.
+5. Matcher acquires a lock, creates a matched room in SQLite, marks tickets matched, and notifies participants over SignalR.
 6. Guests enter the room. Decline or timeout returns eligible guests to a clean state and cleans the room if it never became viable.
 
 ### Custom Match
@@ -381,7 +381,7 @@ Timers are server-side. Client clocks are display-only.
 
 ## 10. Data stores
 
-### PostgreSQL
+### SQLite
 
 System of record for:
 
@@ -393,11 +393,12 @@ System of record for:
 - reports, blocks, mutes, audit events
 - later users, communities, and connections
 
-Use EF Core migrations. Prefer relational columns. Use `jsonb` only for activity payloads that genuinely vary by game and are not queried relationally.
+Use EF Core migrations. Prefer relational columns. Store activity payloads that genuinely vary by game as JSON text when they are not queried relationally.
 
 Concurrency:
 
-- room capacity and membership: transactions plus row locks or concurrency tokens
+- SQLite serializes writers. Use transactions, a busy timeout, and WAL mode.
+- room capacity and membership: transactions plus concurrency tokens
 - guest session updates: last-write with explicit expiry checks
 - activity rounds: single-writer per activity session, enforced in application logic and a session version column
 
@@ -414,11 +415,11 @@ Used for:
 
 Redis is not the system of record for rooms, membership, or moderation.
 
-If Redis is unavailable, live presence and matchmaking degrade. Durable room membership and chat history remain in PostgreSQL. The API health check reports Redis separately from PostgreSQL.
+If Redis is unavailable, live presence and matchmaking degrade. Durable room membership and chat history remain in SQLite. The API health check reports Redis separately from SQLite.
 
 ## 11. Initial database design
 
-Identifiers are UUIDs unless noted. Timestamps are `timestamptz`. Soft deletion is used only where recovery or audit requires it; otherwise rows expire or are hard-deleted by retention jobs.
+Identifiers are UUIDs unless noted. Timestamps are stored as UTC ISO-8601 text. Soft deletion is used only where recovery or audit requires it; otherwise rows expire or are hard-deleted by retention jobs.
 
 ### Identity
 
@@ -545,7 +546,7 @@ Optional interest tags for a ticket. Stored relationally as `(ticket_id, interes
 | current_round | Integer |
 | version | Concurrency token |
 | started_at, completed_at | Lifecycle |
-| public_state | `jsonb` snapshot of non-secret state if useful |
+| public_state | JSON snapshot of non-secret state if useful |
 
 **activity_participants**
 
@@ -651,7 +652,7 @@ The visual direction is warm, social, and current. It should feel like a hangout
 ## 14. Cross-cutting backend services
 
 - Structured logging with correlation IDs. No session tokens, cookies, or message bodies in logs.
-- Health checks for API, PostgreSQL, and Redis.
+- Health checks for API, SQLite, and Redis.
 - FluentValidation for request contracts.
 - ASP.NET Core rate limiting, backed by Redis in multi-instance deployments.
 - Problem Details error responses.
@@ -662,8 +663,8 @@ The visual direction is warm, social, and current. It should feel like a hangout
 
 | Environment | Purpose |
 | --- | --- |
-| Local | Docker Compose for PostgreSQL and Redis; web and API on the host or in Compose |
-| CI | Build, unit tests, integration tests against disposable PostgreSQL and Redis |
+| Local | SQLite file for durable state; Docker Compose for Redis; web and API on the host or in Compose |
+| CI | Build, unit tests, integration tests against a temporary SQLite file and disposable Redis |
 | Production | TLS reverse proxy, secrets from the environment, migrations as a release step |
 
 Secrets never enter source control. `.env.example` documents names only.
@@ -679,11 +680,11 @@ Use stable releases, then pin exact versions in Phase 1:
 | Next.js | 16.5.x stable, currently 16.5.3 |
 | React | 19.3.x stable, currently 19.3.1 |
 | Tailwind CSS | 4.3.x stable, currently 4.3.5 |
-| PostgreSQL | 18.x for a new production system; 19.0 is newly released and should be evaluated before adoption |
+| SQLite | EF Core SQLite provider on the .NET 8 line |
 | Redis | 8.12.x, currently 8.12.2 with recent security fixes |
 | Node.js | 22 LTS |
 
-PostgreSQL 18 is the conservative default because 19.0 shipped on 19 November 2026. If you prefer 19 after a short compatibility check with the Npgsql provider, that can be decided in Phase 1.
+SQLite is the durable store. Redis remains the ephemeral store.
 
 ## 17. Architectural risks
 
@@ -703,7 +704,7 @@ PostgreSQL 18 is the conservative default because 19.0 shipped on 19 November 20
 These defaults are proposed so work can start. Confirm or change them:
 
 1. Guest idle expiry of 7 days and absolute expiry of 30 days.
-2. PostgreSQL 18 rather than newly released PostgreSQL 19.
+2. SQLite for durable state, with Redis for ephemeral coordination.
 3. Cookie sessions and a same-site production origin, with credentialed CORS only for local development.
 4. Custom Match evaluates activity, group size, and language only.
 5. No direct messages in the initial release.
