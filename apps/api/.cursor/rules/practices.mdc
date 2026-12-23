@@ -45,6 +45,6 @@ return Results.Ok(room);
 ## Tests and docs
 
 - Add or update tests for the behaviour you change.
-- Integration tests that need PostgreSQL or Redis must use the Compose stack.
+- Integration tests that need Redis must use the Compose stack. SQLite tests use a temporary database file.
 - Update docs in the same change when setup, health, or public behaviour changes.
 - Do not mark mocked or partial work as complete.

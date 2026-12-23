@@ -27,5 +27,5 @@ alwaysApply: true
 
 - One public type per file, named after the type
 - Test classes: `{Type}Tests`
-- Test methods describe behaviour: `Health_reports_api_postgres_and_redis_separately`
-- Health check registration names stay lowercase: `api`, `postgres`, `redis`
+- Test methods describe behaviour: `Health_reports_api_sqlite_and_redis_separately`
+- Health check registration names stay lowercase: `api`, `sqlite`, `redis`

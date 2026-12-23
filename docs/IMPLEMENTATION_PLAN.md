@@ -30,7 +30,7 @@ Implement:
 - Git repository, `.gitignore`, and `global.json` pinning .NET SDK 8.0.424
 - `apps/web` Next.js application with strict TypeScript and Tailwind
 - `apps/api` ASP.NET Core solution with `API`, `Application`, `Domain`, and `Persistence` projects
-- Docker Compose for PostgreSQL 18 and Redis
+- SQLite for durable state and Docker Compose for Redis
 - Environment configuration through `.env.example`
 - Health checks for API, database, and Redis
 - Structured logging
@@ -39,7 +39,7 @@ Implement:
 
 Exit criteria:
 
-- `docker compose up` starts PostgreSQL and Redis
+- `docker compose up` starts Redis
 - API health endpoint reports dependency status
 - Web app loads and can reach the API
 - CI runs unit-test placeholders successfully
@@ -153,7 +153,7 @@ Prepare:
 - Production configuration
 - Container builds
 - Migration strategy
-- Redis and PostgreSQL deployment notes
+- Redis and SQLite deployment notes
 - Reverse proxy, HTTPS, and sticky sessions
 - Monitoring, logging, and backups
 - Deployment runbook

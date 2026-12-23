@@ -20,12 +20,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Web unit tests with Vitest and Testing Library
 - Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
 - Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
+- SQLite guest session persistence with unique public ID and token hash indexes, a session store, and Persistence tests
 
 ### Changed
 
 - Backend target set to the installed .NET 8 SDK 8.0.424
 - ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
-- Local mock seed data in `apps/api/mock-data.json` for development play
+- Local mock seed data in `apps/api/snippet`, one `.txt` file per collection
+- Durable storage switched from PostgreSQL to SQLite; Redis remains the ephemeral store
 
 ### Fixed
 

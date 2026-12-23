@@ -24,7 +24,7 @@ describe("HealthPanel", () => {
 
   it("renders each service from a real report", () => {
     const view = deriveHealthView(
-      { kind: "report", httpStatus: 503, report: { status: "Unhealthy", checks: { api: { status: "Healthy" }, postgres: { status: "Healthy" }, redis: { status: "Unhealthy" } } } },
+      { kind: "report", httpStatus: 503, report: { status: "Unhealthy", checks: { api: { status: "Healthy" }, sqlite: { status: "Healthy" }, redis: { status: "Unhealthy" } } } },
       options,
     );
     render(<HealthPanel view={view} checking={false} checkedAt={new Date()} onRefresh={() => {}} titleId="t" />);

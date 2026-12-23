@@ -33,13 +33,13 @@ describe("fetchHealth", () => {
   });
 
   it("returns a healthy report on 200", async () => {
-    const body = { status: "Healthy", checks: { api: { status: "Healthy" }, postgres: { status: "Healthy" }, redis: { status: "Healthy" } } };
+    const body = { status: "Healthy", checks: { api: { status: "Healthy" }, sqlite: { status: "Healthy" }, redis: { status: "Healthy" } } };
     const result = await fetchHealth(BASE, { fetchImpl: async () => jsonResponse(200, body) });
     expect(result).toEqual({ kind: "report", report: body, httpStatus: 200 });
   });
 
   it("treats a 503 with a health body as a report, not as the API being down", async () => {
-    const body = { status: "Unhealthy", checks: { api: { status: "Healthy" }, postgres: { status: "Healthy" }, redis: { status: "Unhealthy" } } };
+    const body = { status: "Unhealthy", checks: { api: { status: "Healthy" }, sqlite: { status: "Healthy" }, redis: { status: "Unhealthy" } } };
     const result = await fetchHealth(BASE, { fetchImpl: async () => jsonResponse(503, body) });
     expect(result).toEqual({ kind: "report", report: body, httpStatus: 503 });
   });

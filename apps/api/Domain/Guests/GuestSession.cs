@@ -48,6 +48,12 @@ public class GuestSession
         this.TokenHash = trimmedTokenHash;
     }
 
+    private GuestSession()
+    {
+        PublicId = null!;
+        TokenHash = null!;
+    }
+
     public bool IsActive(DateTimeOffset now)
     {
         return Status == GuestSessionStatus.Active

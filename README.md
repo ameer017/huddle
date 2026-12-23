@@ -8,7 +8,7 @@ The product is anonymous-first, mobile-first, activity-driven, and real-time. Th
 
 ## Current status
 
-Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API is a layered skeleton in `apps/api` (`API`, `Application`, `Domain`, `Persistence`). The Next.js web app in `apps/web` has the lobby shell, light and dark themes, and a developer status chip that calls the API health endpoint.
+Phase 1 is in progress. Durable state uses a local SQLite file. Redis can be started with Docker Compose. The ASP.NET Core API is a layered skeleton in `apps/api` (`API`, `Application`, `Domain`, `Persistence`). The Next.js web app in `apps/web` has the lobby shell, light and dark themes, and a developer status chip that calls the API health endpoint.
 
 ## Walking Skelethon
 ```
@@ -35,7 +35,7 @@ API  →  Application  →  Domain
 
 - Frontend: Next.js App Router, React, TypeScript, Tailwind CSS
 - Backend: ASP.NET Core, .NET 8, C#, Entity Framework Core, SignalR
-- Data: PostgreSQL for durable state, Redis for ephemeral state
+- Data: SQLite for durable state, Redis for ephemeral state
 - Local development: Docker Compose
 
 ## Local prerequisites
@@ -53,7 +53,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request.
 
 ## How to run
 
-Start PostgreSQL and Redis:
+Start Redis:
 
 ```bash
 cp .env.example .env

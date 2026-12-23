@@ -1,6 +1,6 @@
 # Local development
 
-This guide starts the Phase 1 stack: PostgreSQL, Redis, the ASP.NET Core API, and the Next.js web app.
+This guide starts the Phase 1 stack: SQLite, Redis, the ASP.NET Core API, and the Next.js web app.
 
 ## Prerequisites
 
@@ -23,7 +23,7 @@ dotnet --version
 
 The repository pins that SDK in `global.json`.
 
-## Start PostgreSQL and Redis
+## Start Redis
 
 1. Copy the example environment file:
 
@@ -39,13 +39,13 @@ cp .env.example .env
 docker compose up -d --wait
 ```
 
-4. Confirm both services are healthy:
+4. Confirm Redis is healthy:
 
 ```bash
 docker compose ps
 ```
 
-PostgreSQL is published on `localhost:5433` by default so it does not collide with a local PostgreSQL already using `5432`. Redis is published on `localhost:6379`.
+SQLite does not need Docker. The database file is `apps/api/Huddle.db`. Redis is published on `localhost:6379`.
 
 ## Start the API
 
@@ -65,9 +65,9 @@ dotnet build apps/api/api.sln --configuration Release
 dotnet test apps/api/api.sln --configuration Release
 ```
 
-`apps/api/Domain.Tests` holds Domain unit tests. They do not need PostgreSQL or Redis. When integration tests return, they must use the Compose PostgreSQL and Redis values from `.env`.
+`apps/api/Domain.Tests` holds Domain unit tests. They do not need SQLite or Redis. `apps/api/Persistence.Tests` holds Persistence tests and uses a temporary SQLite file. Redis tests must use the Compose values from `.env`.
 
-Local mock seed data lives in `apps/api/mock-data.json`. It is for development play only. Do not load it in production, and do not treat it as live lobby presence.
+Local mock seed data lives in `apps/api/snippet`, one `.txt` file per collection, such as `guest-session.txt`. It is for development play only. Do not load it in production, and do not treat it as live lobby presence.
 
 ## Start the web app
 
@@ -137,4 +137,4 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions lints commit messages, starts the same Compose stack and waits for PostgreSQL and Redis to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`.
+GitHub Actions lints commit messages, starts Redis with Compose and waits for it to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`.

@@ -51,11 +51,7 @@ jobs:
       - name: Create CI environment file
         run: |
           cat > .env <<'EOF'
-          POSTGRES_HOST=localhost
-          POSTGRES_PORT=5433
-          POSTGRES_DB=huddle
-          POSTGRES_USER=huddle
-          POSTGRES_PASSWORD=ci-postgres-password
+          SQLITE_PATH=Huddle.db
           REDIS_HOST=localhost
           REDIS_PORT=6379
           REDIS_PASSWORD=ci-redis-password
@@ -63,13 +59,13 @@ jobs:
           ASPNETCORE_URLS=http://localhost:5080
           API_BASE_URL=http://localhost:5080
           WEB_BASE_URL=http://localhost:3000
-          ConnectionStrings__Postgres=Host=localhost;Port=5433;Database=huddle;Username=huddle;Password=ci-postgres-password
+          ConnectionStrings__Sqlite=Data Source=../Huddle.db
           ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
           Logging__LogLevel__Default=Information
           Logging__LogLevel__Microsoft.AspNetCore=Warning
           EOF
 
-      - name: Start PostgreSQL and Redis
+      - name: Start Redis
         run: docker compose up -d --wait
 
       - name: Show Compose status
@@ -100,11 +96,7 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         run: |
           cat > .env <<'EOF'
-          POSTGRES_HOST=localhost
-          POSTGRES_PORT=5433
-          POSTGRES_DB=huddle
-          POSTGRES_USER=huddle
-          POSTGRES_PASSWORD=ci-postgres-password
+          SQLITE_PATH=Huddle.db
           REDIS_HOST=localhost
           REDIS_PORT=6379
           REDIS_PASSWORD=ci-redis-password
@@ -112,13 +104,13 @@ jobs:
           ASPNETCORE_URLS=http://localhost:5080
           API_BASE_URL=http://localhost:5080
           WEB_BASE_URL=http://localhost:3000
-          ConnectionStrings__Postgres=Host=localhost;Port=5433;Database=huddle;Username=huddle;Password=ci-postgres-password
+          ConnectionStrings__Sqlite=Data Source=../Huddle.db
           ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
           Logging__LogLevel__Default=Information
           Logging__LogLevel__Microsoft.AspNetCore=Warning
           EOF
 
-      - name: Start PostgreSQL and Redis
+      - name: Start Redis
         if: steps.detect.outputs.present == 'true'
         run: docker compose up -d --wait
 

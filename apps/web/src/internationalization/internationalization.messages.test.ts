@@ -82,8 +82,8 @@ describe("translator", () => {
   });
 
   it("joins lists in each language", () => {
-    expect(createFormatter("en").list(["PostgreSQL", "Redis"])).toBe("PostgreSQL and Redis");
-    expect(createFormatter("fr").list(["PostgreSQL", "Redis"])).toBe("PostgreSQL et Redis");
+    expect(createFormatter("en").list(["SQLite", "Redis"])).toBe("SQLite and Redis");
+    expect(createFormatter("fr").list(["SQLite", "Redis"])).toBe("SQLite et Redis");
   });
 
   it("marks Arabic as right to left and the rest as left to right", () => {
