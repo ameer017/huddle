@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Persistence.Tests", "Persis
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Application.Tests", "Application.Tests\Application.Tests.csproj", "{AEE32DD1-D736-4832-9CEF-1341170D5B79}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "API.Tests", "API.Tests\API.Tests.csproj", "{BA808A1D-1BC3-4292-A38B-B9E1C2FB28D7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -54,5 +56,9 @@ Global
 		{AEE32DD1-D736-4832-9CEF-1341170D5B79}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AEE32DD1-D736-4832-9CEF-1341170D5B79}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{AEE32DD1-D736-4832-9CEF-1341170D5B79}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BA808A1D-1BC3-4292-A38B-B9E1C2FB28D7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BA808A1D-1BC3-4292-A38B-B9E1C2FB28D7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BA808A1D-1BC3-4292-A38B-B9E1C2FB28D7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BA808A1D-1BC3-4292-A38B-B9E1C2FB28D7}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

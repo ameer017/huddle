@@ -22,6 +22,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
 - SQLite guest session persistence with unique public ID and token hash indexes, a session store, and Persistence tests
 - Guest session application services for create or recover, profile, age attestation, and logout
+- `GET /api/guest/session` returns the current guest public profile from the session cookie
+- `POST /api/guest/create-session` creates or recovers a guest session and sets the `huddle-guest` cookie
+- `POST /api/guest/logout` revokes the guest session and clears the `huddle-guest` cookie
+- `POST /api/guest/attest-age` records guest age attestation
+- Credentialed CORS for the configured web origin, and CSRF checks on state-changing API requests
+- Guest session middleware that resolves the `huddle-guest` cookie on REST requests
+- `Secure`, `HttpOnly`, and `SameSite=Lax` flags on the guest session cookie
 
 ### Changed
 

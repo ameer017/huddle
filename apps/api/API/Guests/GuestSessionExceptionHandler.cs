@@ -1,0 +1,39 @@
+using Application.Guests.Core;
+using Microsoft.AspNetCore.Diagnostics;
+
+namespace API.Guests;
+
+public sealed class GuestSessionExceptionHandler : IExceptionHandler
+{
+    public async ValueTask<bool> TryHandleAsync(
+        HttpContext httpContext,
+        Exception exception,
+        CancellationToken cancellationToken
+    )
+    {
+        if (exception is GuestSessionInactiveException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Guest session is not active.",
+                StatusCodes.Status401Unauthorized
+            );
+            return true;
+        }
+
+        if (exception is ArgumentException argumentException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                argumentException.Message,
+                StatusCodes.Status400BadRequest
+            );
+            return true;
+        }
+
+        return false;
+    }
+
+    private static Task WriteProblemAsync(HttpContext httpContext, string title, int statusCode) =>
+        Results.Problem(title: title, statusCode: statusCode).ExecuteAsync(httpContext);
+}

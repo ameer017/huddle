@@ -1,13 +1,32 @@
+using API.Guests;
 using Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var webOrigin =
+    builder.Configuration["WEB_BASE_URL"]
+    ?? builder.Configuration["Web:Origin"];
+
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GuestSessionExceptionHandler>();
 builder.Services.AddApplication(builder.Configuration);
 
+if (!string.IsNullOrWhiteSpace(webOrigin))
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddDefaultPolicy(policy =>
+            policy.WithOrigins(webOrigin).AllowAnyHeader().AllowAnyMethod().AllowCredentials()
+        );
+    });
+}
+
 var app = builder.Build();
+
+app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
@@ -26,8 +45,17 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+if (!string.IsNullOrWhiteSpace(webOrigin))
+{
+    app.UseCors();
+}
+
+app.UseMiddleware<GuestCsrfMiddleware>();
+app.UseMiddleware<GuestSessionMiddleware>();
 app.UseAuthorization();
 
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;
