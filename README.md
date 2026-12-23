@@ -10,6 +10,12 @@ The product is anonymous-first, mobile-first, activity-driven, and real-time. Th
 
 Phase 1 is in progress. Local PostgreSQL and Redis can be started with Docker Compose. The ASP.NET Core API is a layered skeleton in `apps/api` (`API`, `Application`, `Domain`, `Persistence`). The Next.js web app in `apps/web` has the lobby shell, light and dark themes, and a developer status chip that calls the API health endpoint.
 
+## Walking Skelethon
+```
+API  →  Application  →  Domain
+                 ↘  Persistence  →  Domain
+```
+
 ## Documentation
 
 | Document | Purpose |
