@@ -29,6 +29,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Credentialed CORS for the configured web origin, and CSRF checks on state-changing API requests
 - Guest session middleware that resolves the `huddle-guest` cookie on REST requests
 - `Secure`, `HttpOnly`, and `SameSite=Lax` flags on the guest session cookie
+- API tests for cookie flags, expired session rejection, nickname and avatar validation, and public guest responses
 
 ### Changed
 

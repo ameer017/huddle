@@ -65,7 +65,7 @@ dotnet build apps/api/api.sln --configuration Release
 dotnet test apps/api/api.sln --configuration Release
 ```
 
-`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` and `apps/api/API.Tests` use a temporary SQLite file. Redis tests must use the Compose values from `.env`.
+`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` and `apps/api/API.Tests` use a temporary SQLite file. Redis tests must use the Compose values from `.env`. API tests cover cookie flags, expired session rejection, nickname and avatar validation, and public responses that must not leak token material or internal IDs.
 
 `GET /api/guest/csrf` issues the `huddle-csrf` cookie and token. State-changing `/api` requests must send that value in the `X-CSRF-Token` header. Guest session middleware resolves the `huddle-guest` cookie on every REST request. `POST /api/guest/create-session` creates or recovers the guest session and sets the `huddle-guest` cookie as `Secure`, `HttpOnly`, and `SameSite=Lax`. `GET /api/guest/session` returns the current guest from that cookie. `PATCH /api/guest/update-profile` stores nickname and avatar. `POST /api/guest/attest-age` records age attestation. Guest responses are the public profile only: public ID, nickname, avatar, age attestation, and onboarding state. `POST /api/guest/logout` revokes the session and clears the cookie. Development CORS allows the web origin from `Web:Origin` or `WEB_BASE_URL`. Use HTTPS locally so the browser will store the Secure cookies.
 

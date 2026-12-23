@@ -124,6 +124,35 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
     }
 
     [Fact]
+    public async Task UpdateProfile_rejects_an_expired_session()
+    {
+        await using var factory = new GuestSessionApiFactory();
+        var client = await CreateReadyClientAsync(factory);
+        await client.PostAsync("/api/guest/create-session", null);
+        factory.Clock.Advance(TimeSpan.FromDays(7));
+
+        var response = await client.PatchAsync(
+            "/api/guest/update-profile",
+            JsonBody(new GuestProfileUpdate("Maple", "avatar-01"))
+        );
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task AttestAge_rejects_an_expired_session()
+    {
+        await using var factory = new GuestSessionApiFactory();
+        var client = await CreateReadyClientAsync(factory);
+        await client.PostAsync("/api/guest/create-session", null);
+        factory.Clock.Advance(TimeSpan.FromDays(7));
+
+        var response = await client.PostAsync("/api/guest/attest-age", null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
     public async Task UpdateProfile_rejects_an_invalid_nickname()
     {
         var client = await CreateReadyClientAsync();
@@ -132,6 +161,21 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         var response = await client.PatchAsync(
             "/api/guest/update-profile",
             JsonBody(new GuestProfileUpdate("ab", "avatar-01"))
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_rejects_a_blank_avatar()
+    {
+        var client = await CreateReadyClientAsync();
+        await client.PostAsync("/api/guest/create-session", null);
+
+        var response = await client.PatchAsync(
+            "/api/guest/update-profile",
+            JsonBody(new GuestProfileUpdate("Maple", "  "))
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
