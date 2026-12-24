@@ -56,8 +56,8 @@ jobs:
           REDIS_PORT=6379
           REDIS_PASSWORD=ci-redis-password
           ASPNETCORE_ENVIRONMENT=Development
-          ASPNETCORE_URLS=http://localhost:5080
-          API_BASE_URL=http://localhost:5080
+          ASPNETCORE_URLS=http://localhost:5001
+          API_BASE_URL=http://localhost:5001
           WEB_BASE_URL=http://localhost:3000
           ConnectionStrings__Sqlite=Data Source=../Huddle.db
           ConnectionStrings__Redis=localhost:6379,password=ci-redis-password
@@ -101,8 +101,8 @@ jobs:
           REDIS_PORT=6379
           REDIS_PASSWORD=ci-redis-password
           ASPNETCORE_ENVIRONMENT=Development
-          ASPNETCORE_URLS=http://localhost:5080
-          API_BASE_URL=http://localhost:5080
+          ASPNETCORE_URLS=http://localhost:5001
+          API_BASE_URL=http://localhost:5001
           WEB_BASE_URL=http://localhost:3000
           ConnectionStrings__Sqlite=Data Source=../Huddle.db
           ConnectionStrings__Redis=localhost:6379,password=ci-redis-password

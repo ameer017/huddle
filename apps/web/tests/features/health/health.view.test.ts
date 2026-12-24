@@ -24,7 +24,7 @@ describe("deriveHealthView", () => {
     const view = deriveHealthView(buildHealthResult(), options);
     expect(view).toMatchObject({ state: "healthy", tone: "ok", title: "All systems healthy" });
     expect(row(view, "redis")).toMatchObject({ status: "Healthy", tone: "ok" });
-    expect(view.detail).toContain("localhost:5080");
+    expect(view.detail).toContain("localhost:5001");
   });
 
   it("names the degraded service", () => {

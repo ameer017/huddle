@@ -87,14 +87,14 @@ Open `http://localhost:3000`: the guest entry screen. "I'm 18+, let's go" starts
 The web app needs the API running for anything past the entry screen. Start it on the port the web app expects:
 
 ```bash
-DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 WEB_BASE_URL=http://localhost:3000 dotnet run --project apps/api/API --no-launch-profile
+DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5001 WEB_BASE_URL=http://localhost:3000 dotnet run --project apps/api/API --no-launch-profile
 ```
 
 `DOTNET_ROLL_FORWARD=Major` is only needed when the .NET 8 SDK isn't installed; run it from a folder outside the repo in that case, because `global.json` pins 8.0.424. The guest cookies are `Secure`: Chromium-based browsers keep them on `http://localhost`. If another browser doesn't keep you signed in, run both apps over HTTPS.
 
 Web configuration, read from `apps/web/.env.local`:
 
-- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. Point this at the running API. The API's CORS must allow the web origin (`WEB_BASE_URL`, default `http://localhost:3000`), with credentials, or the guest cookie won't be sent.
+- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5001`. Point this at the running API. The API's CORS must allow the web origin (`WEB_BASE_URL`, default `http://localhost:3000`), with credentials, or the guest cookie won't be sent.
 - `NEXT_PUBLIC_DEV_STATUS`: the developer status chip is shown in development and hidden in production builds. Set `true` or `false` to override.
 
 Guest session in the web app:
