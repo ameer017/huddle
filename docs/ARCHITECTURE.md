@@ -234,7 +234,7 @@ Schema and module seams exist so later work does not require a rewrite. MVP UI f
 
 1. The browser requests a guest session.
 2. The server creates a `guest_sessions` row and a cryptographically random session token.
-3. The raw token is stored only in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. It is never written to `localStorage`.
+3. The raw token is stored only in a `Secure`, `HttpOnly` cookie. HTTPS responses use `SameSite=None`; HTTP responses use `SameSite=Lax`. It is never written to `localStorage`.
 4. The database stores a hash of the token, not the token itself.
 5. Subsequent REST and SignalR calls authenticate from that cookie.
 6. The server resolves the cookie to an internal guest session on every request.

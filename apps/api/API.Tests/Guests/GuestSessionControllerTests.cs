@@ -55,7 +55,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         AssertPublicBody(body);
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=none", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(ReadCookieValue(setCookie, GuestSessionCookie.Name), body);
     }
 
@@ -75,7 +75,9 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
     {
         var client = await CreateReadyClientAsync();
         var created = ReadProfile(
-            await (await client.PostAsync("/api/guest/create-session", null)).Content.ReadAsStringAsync()
+            await (
+                await client.PostAsync("/api/guest/create-session", null)
+            ).Content.ReadAsStringAsync()
         );
 
         var recoveredResponse = await client.PostAsync("/api/guest/create-session", null);
@@ -213,7 +215,9 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
             "/api/guest/update-profile",
             JsonBody(new GuestProfileUpdate("Maple", "fox"))
         );
-        var current = ReadProfile(await (await client.GetAsync("/api/guest/session")).Content.ReadAsStringAsync());
+        var current = ReadProfile(
+            await (await client.GetAsync("/api/guest/session")).Content.ReadAsStringAsync()
+        );
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
@@ -333,7 +337,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.NotNull(token);
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=none", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(ReadCookieValue(setCookie, GuestCsrf.CookieName), token.Token);
     }
 
@@ -344,7 +348,10 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
 
         var response = await client.GetAsync("/api/guest/csrf");
 
-        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal(
+            "nosniff",
+            Assert.Single(response.Headers.GetValues("X-Content-Type-Options"))
+        );
         Assert.Equal("no-referrer", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
     }
@@ -403,7 +410,10 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
     private static string ReadSetCookie(HttpResponseMessage response, string name)
     {
         Assert.True(response.Headers.TryGetValues("Set-Cookie", out var values));
-        return Assert.Single(values, value => value.StartsWith($"{name}=", StringComparison.Ordinal));
+        return Assert.Single(
+            values,
+            value => value.StartsWith($"{name}=", StringComparison.Ordinal)
+        );
     }
 
     private static string ReadCookieValue(string setCookie, string name)

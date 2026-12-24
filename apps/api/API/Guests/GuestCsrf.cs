@@ -19,15 +19,7 @@ public static class GuestCsrf
         context.Response.Cookies.Append(
             CookieName,
             token,
-            new CookieOptions
-            {
-                HttpOnly = true,
-                Secure = true,
-                SameSite = SameSiteMode.Lax,
-                Path = "/",
-                IsEssential = true,
-                MaxAge = TimeSpan.FromDays(30),
-            }
+            GuestCookie.Create(context.Request, TimeSpan.FromDays(30))
         );
         return token;
     }

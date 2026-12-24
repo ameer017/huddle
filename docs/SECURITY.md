@@ -31,8 +31,8 @@ Every REST endpoint and SignalR method authenticates the guest session and autho
 
 - Issue a cryptographically random session token.
 - Store only a hash of the token in SQLite.
-- Place the raw token in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie.
-- Place the CSRF cookie in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. The web app reads the token from `GET /api/guest/csrf` and sends it as `X-CSRF-Token`.
+- Place the raw token in a `Secure`, `HttpOnly` cookie. HTTPS responses use `SameSite=None` so a local HTTP page can call an HTTPS API; HTTP responses keep `SameSite=Lax`.
+- Place the CSRF cookie in a `Secure`, `HttpOnly` cookie with the same SameSite rule. The web app reads the token from `GET /api/guest/csrf` and sends it as `X-CSRF-Token`.
 - Do not store session credentials in `localStorage` or `sessionStorage`.
 - Rotate or revoke the session on logout and on suspected compromise.
 - Enforce idle and absolute expiry on the server.
