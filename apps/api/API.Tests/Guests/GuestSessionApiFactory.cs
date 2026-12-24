@@ -18,11 +18,16 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
     public int CreatePermitLimit { get; init; } = 10_000;
     public int WritePermitLimit { get; init; } = 10_000;
     public int CsrfPermitLimit { get; init; } = 10_000;
+    public string? RedisConnectionString { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Sqlite", $"Data Source={_databasePath}");
+        if (!string.IsNullOrWhiteSpace(RedisConnectionString))
+        {
+            builder.UseSetting("ConnectionStrings:Redis", RedisConnectionString);
+        }
         builder.UseSetting("RateLimiting:GuestCreatePermitLimit", CreatePermitLimit.ToString());
         builder.UseSetting("RateLimiting:GuestWritePermitLimit", WritePermitLimit.ToString());
         builder.UseSetting("RateLimiting:GuestCsrfPermitLimit", CsrfPermitLimit.ToString());
@@ -51,7 +56,9 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
-        foreach (var path in new[] { _databasePath, $"{_databasePath}-shm", $"{_databasePath}-wal" })
+        foreach (
+            var path in new[] { _databasePath, $"{_databasePath}-shm", $"{_databasePath}-wal" }
+        )
         {
             if (File.Exists(path))
             {

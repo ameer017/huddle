@@ -55,7 +55,7 @@ From the repository root, with Compose already healthy:
 dotnet run --project apps/api/API/API.csproj
 ```
 
-The current API skeleton listens on `http://localhost:5095` by default and opens Swagger in Development. It does not yet load the repository `.env` file, expose `/health`, or emit `X-Correlation-ID`. Those Phase 1 host behaviours will return as the layered projects are filled in. The API must not invent lobby counts, rooms, or other product data.
+The API loads the repository `.env` file when it is present, listens on the HTTPS launch profile at `https://localhost:5001` by default, and opens Swagger in Development. `GET /health` reports `api`, `sqlite`, and `redis` separately. A dependency that is down makes the overall status `Unhealthy` and the response 503. The payload never includes connection strings, passwords, or exception details. Correlation IDs are not emitted yet. The API must not invent lobby counts, rooms, or other product data.
 
 Build and test:
 
@@ -65,7 +65,7 @@ dotnet build apps/api/api.sln --configuration Release
 dotnet test apps/api/api.sln --configuration Release
 ```
 
-`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` and `apps/api/API.Tests` use a temporary SQLite file. Redis tests must use the Compose values from `.env`. API tests cover cookie flags, expired session rejection, age attestation, nickname and avatar validation, rate limits, and public responses that must not leak token material or internal IDs.
+`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` and `apps/api/API.Tests` use a temporary SQLite file. Redis tests must use the Compose values from `.env`. API tests cover cookie flags, expired session rejection, age attestation, nickname and avatar validation, rate limits, `/health`, and public responses that must not leak token material or internal IDs.
 
 `GET /api/guest/csrf` issues the `huddle-csrf` cookie and token. The CSRF cookie is `Secure` and `HttpOnly`. HTTPS responses set `SameSite=None`, and HTTP responses set `SameSite=Lax`. The web app keeps the JSON token in memory and sends it as `X-CSRF-Token`. State-changing `/api` requests must send that value in the `X-CSRF-Token` header. Guest session middleware resolves the `huddle-guest` cookie on every REST request. `POST /api/guest/create-session` creates or recovers the guest session and sets the `huddle-guest` cookie as `Secure` and `HttpOnly`, with `SameSite=None` on HTTPS and `SameSite=Lax` on HTTP. Guest writes are rate-limited per client IP: 10 session creates, 30 other writes, and 30 CSRF issues per minute. `GET /api/guest/session` returns the current guest from that cookie. `POST /api/guest/attest-age` records age attestation. `PATCH /api/guest/update-profile` stores nickname and avatar only after age attestation, and only for a catalog avatar ID such as `fox` or `mask-01`. Guest responses are the public profile only: public ID, nickname, avatar, age attestation, and onboarding state. `POST /api/guest/logout` revokes the session and clears the cookie. Development CORS allows the web origin from `Web:Origin` or `WEB_BASE_URL`. The HTTPS launch profile is enough for the API: HTTPS cookie responses use `SameSite=None`, so the HTTP page at `http://localhost:3000` can send them.
 

@@ -67,7 +67,7 @@ Start the API after Compose is healthy:
 dotnet run --project apps/api/API/API.csproj
 ```
 
-Then open `http://localhost:5095/swagger`. The current skeleton does not yet expose `/health`.
+Then open `https://localhost:5001/swagger`. `GET /health` reports API, SQLite, and Redis status.
 
 Start the web app in another terminal:
 
@@ -78,4 +78,4 @@ pnpm install
 pnpm dev
 ```
 
-Then open `http://localhost:3000`. The "Dev" chip in the header calls `GET /health`. That endpoint is not on the current API skeleton yet. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown.
+Then open `http://localhost:3000`. The "Dev" chip in the header calls `GET /health`. See [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) for ports, configuration, and shutdown.

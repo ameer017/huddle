@@ -21,7 +21,7 @@ No application scaffolding has been generated.
 
 ## Phase 1 — Foundation
 
-Status: in progress. Infrastructure, a layered API skeleton, and the web app shell are in place. The previous API health foundation was removed during the API refactor and still needs to be restored on the new projects.
+Status: in progress. Infrastructure, a layered API skeleton, and the web app shell are in place. `GET /health` reports API, SQLite, and Redis status.
 
 Goal: a runnable skeleton with no fake product behaviour.
 

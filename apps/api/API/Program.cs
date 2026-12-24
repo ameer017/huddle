@@ -1,5 +1,10 @@
+using API.Configuration;
 using API.Guests;
+using API.Health;
 using Application;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+
+LocalEnvironment.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -60,6 +65,10 @@ app.UseMiddleware<GuestCsrfMiddleware>();
 app.UseMiddleware<GuestSessionMiddleware>();
 app.UseAuthorization();
 
+app.MapHealthChecks(
+    "/health",
+    new HealthCheckOptions { ResponseWriter = HealthResponseWriter.WriteAsync }
+);
 app.MapControllers();
 
 app.Run();

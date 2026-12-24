@@ -2,7 +2,9 @@ using Domain.Guests;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Persistence.Guests;
+using StackExchange.Redis;
 
 namespace Persistence;
 
@@ -13,14 +15,27 @@ public static class DependencyInjection
         IConfiguration configuration
     )
     {
-        var connectionString = configuration.GetConnectionString("Sqlite");
-        if (string.IsNullOrWhiteSpace(connectionString))
-        {
-            throw new InvalidOperationException("Connection string 'Sqlite' is missing.");
-        }
+        var sqlite = RequireConnectionString(configuration, "Sqlite");
+        var redis = RequireConnectionString(configuration, "Redis");
 
-        services.AddDbContext<HuddleDbContext>(options => options.UseSqlite(connectionString));
+        services.AddDbContext<HuddleDbContext>(options => options.UseSqlite(sqlite));
         services.AddScoped<IGuestSessionStore, GuestSessionStore>();
+        services.AddSingleton<IConnectionMultiplexer>(_ =>
+        {
+            var redisOptions = ConfigurationOptions.Parse(redis);
+            redisOptions.AbortOnConnectFail = false;
+            redisOptions.ConnectTimeout = 3000;
+            return ConnectionMultiplexer.Connect(redisOptions);
+        });
+        services
+            .AddHealthChecks()
+            .AddCheck("api", () => HealthCheckResult.Healthy())
+            .AddDbContextCheck<HuddleDbContext>("sqlite")
+            .AddRedis(
+                serviceProvider => serviceProvider.GetRequiredService<IConnectionMultiplexer>(),
+                name: "redis"
+            );
+
         return services;
     }
 
@@ -39,5 +54,16 @@ public static class DependencyInjection
         }
 
         await DbInitializer.SeedData(context);
+    }
+
+    private static string RequireConnectionString(IConfiguration configuration, string name)
+    {
+        var value = configuration.GetConnectionString(name);
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            throw new InvalidOperationException($"Connection string '{name}' is missing.");
+        }
+
+        return value;
     }
 }
