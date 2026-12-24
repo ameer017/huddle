@@ -17,6 +17,37 @@ namespace Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
 
+            modelBuilder.Entity("Domain.Chat.Message", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("SenderGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SenderGuestSessionId");
+
+                    b.HasIndex("RoomId", "CreatedAt");
+
+                    b.ToTable("Messages", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Guests.GuestSession", b =>
                 {
                     b.Property<Guid>("Id")
@@ -206,6 +237,21 @@ namespace Persistence.Migrations
                         .HasFilter("LeftAt IS NULL");
 
                     b.ToTable("RoomParticipants", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Chat.Message", b =>
+                {
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("SenderGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Rooms.Room", b =>

@@ -9,7 +9,7 @@ export function PageHeader({ eyebrow, title, description }: { eyebrow?: MessageK
   return (
     <header className="flex flex-col gap-1.5 md:gap-1">
       {eyebrow ? <p className="text-sm font-semibold text-warm">{t(eyebrow)}</p> : null}
-      <h1 className="text-[30px] font-extrabold leading-[1.15] tracking-[-0.025em] text-fg md:text-4xl md:leading-[1.1] md:tracking-[-0.03em]">
+      <h1 className="text-[30px] font-extrabold leading-[1.15] tracking-tight text-fg md:text-4xl md:leading-[1.1] md:tracking-[-0.03em]">
         {t(title)}
       </h1>
       <p className="mt-0.5 text-[15px] leading-normal text-muted md:mt-1 md:text-base">{t(description)}</p>

@@ -1,15 +1,19 @@
+using API.Chat;
 using API.Configuration;
 using API.Guests;
 using API.Health;
 using API.RateLimiting;
 using Application;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.SignalR;
+using StackExchange.Redis;
 
 LocalEnvironment.Load();
 
 var builder = WebApplication.CreateBuilder(args);
 
 var webOrigin = builder.Configuration["WEB_BASE_URL"] ?? builder.Configuration["Web:Origin"];
+var redis = builder.Configuration.GetConnectionString("Redis");
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -18,6 +22,22 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GuestSessionExceptionHandler>();
 builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
+builder.Services.AddSingleton<RoomHubRateLimitFilter>();
+builder.Services.AddSingleton<RoomHubNotifier>();
+
+var signalR = builder.Services.AddSignalR(options =>
+{
+    options.AddFilter<RoomHubRateLimitFilter>();
+    options.MaximumReceiveMessageSize = 4 * 1024;
+});
+if (!string.IsNullOrWhiteSpace(redis))
+{
+    signalR.AddStackExchangeRedis(redis, options =>
+    {
+        options.Configuration.AbortOnConnectFail = false;
+        options.Configuration.ChannelPrefix = RedisChannel.Literal("huddle");
+    });
+}
 
 if (!string.IsNullOrWhiteSpace(webOrigin))
 {
@@ -61,7 +81,9 @@ if (!string.IsNullOrWhiteSpace(webOrigin))
     app.UseCors();
 }
 
+app.UseMiddleware<GuestHubOriginMiddleware>();
 app.UseRateLimiter();
+app.UseMiddleware<HubNegotiateRateLimitMiddleware>();
 app.UseMiddleware<GuestCsrfMiddleware>();
 app.UseMiddleware<GuestSessionMiddleware>();
 app.UseAuthorization();
@@ -71,6 +93,7 @@ app.MapHealthChecks(
     new HealthCheckOptions { ResponseWriter = HealthResponseWriter.WriteAsync }
 );
 app.MapControllers();
+app.MapHub<RoomHub>("/hubs/room");
 
 app.Run();
 

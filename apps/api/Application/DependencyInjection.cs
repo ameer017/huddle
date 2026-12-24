@@ -1,3 +1,6 @@
+using Application.Chat.Command;
+using Application.Chat.Core;
+using Application.Chat.Queries;
 using Application.Guests.Command;
 using Application.Guests.Core;
 using Application.Guests.Queries;
@@ -38,6 +41,10 @@ public static class DependencyInjection
         services.AddScoped<ListPublicRooms>();
         services.AddScoped<GetRoom>();
         services.AddScoped<ListParticipants>();
+        services.AddScoped<ChatHistory>();
+        services.AddScoped<SendRoomMessage>();
+        services.AddScoped<SetRoomTyping>();
+        services.AddScoped<GetRoomSnapshot>();
         return services;
     }
 

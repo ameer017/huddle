@@ -36,6 +36,6 @@ public sealed class GuestCsrfMiddleware
             return false;
         }
 
-        return request.Path.StartsWithSegments("/api");
+        return request.Path.StartsWithSegments("/api") || request.Path.StartsWithSegments("/hubs");
     }
 }

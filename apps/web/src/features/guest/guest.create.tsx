@@ -71,7 +71,7 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
       <GuestTopBar
         start={
           <div className="flex items-center gap-1">
-            <Link href="/" aria-label={t("guest.create.back")} className="-ms-2.5 grid size-11 place-items-center rounded-[var(--radius-control)] text-fg hover:bg-elevated">
+            <Link href="/" aria-label={t("guest.create.back")} className="-ms-2.5 grid size-11 place-items-center rounded-control text-fg hover:bg-elevated">
               <Icon name="back" size={22} strokeWidth={2} className="rtl:-scale-x-100" />
             </Link>
             <span className="text-sm font-bold text-muted">{t("guest.create.step")}</span>
@@ -80,11 +80,11 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
       />
       <form onSubmit={join} noValidate className="flex flex-1 flex-col gap-6 px-5 pb-6 pt-3">
         <div>
-          <h1 className="text-[30px] font-extrabold leading-[1.12] tracking-[-0.025em] text-fg">{t("guest.create.title")}</h1>
+          <h1 className="text-[30px] font-extrabold leading-[1.12] tracking-tight text-fg">{t("guest.create.title")}</h1>
           <p className="mt-1.5 text-[15px] leading-relaxed text-muted">{t("guest.create.description")}</p>
         </div>
 
-        <div className="flex items-center gap-4 rounded-[var(--radius-feature)] border border-line bg-surface p-4" aria-live="polite">
+        <div className="flex items-center gap-4 rounded-feature border border-line bg-surface p-4" aria-live="polite">
           <GuestAvatar avatarId={avatar} nickname={nickname} size={64} decorative />
           <div className="min-w-0">
             <p className="truncate text-xl font-extrabold tracking-[-0.015em] text-fg">{shownName}</p>
@@ -99,7 +99,7 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
             <span id="avatar-label" className="text-sm font-bold text-fg">
               {t("guest.fields.avatar")}
             </span>
-            <button type="button" onClick={shuffle} className="inline-flex h-11 items-center gap-1.5 rounded-[var(--radius-control)] px-2 text-sm font-bold text-accent hover:bg-accent-soft">
+            <button type="button" onClick={shuffle} className="inline-flex h-11 items-center gap-1.5 rounded-control px-2 text-sm font-bold text-accent hover:bg-accent-soft">
               <Icon name="shuffle" size={17} strokeWidth={2} />
               {t("guest.create.shuffle")}
             </button>
@@ -108,12 +108,12 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
         </div>
 
         {ageRequired ? (
-          <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+          <p role="alert" className="rounded-card bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
             {t("guest.fields.ageRequired")}
           </p>
         ) : null}
         {saveFailed ? (
-          <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+          <p role="alert" className="rounded-card bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
             {isGuestApiError(save.error, "invalid") ? t("guest.fields.nicknameError") : t("guest.create.saveError")}
           </p>
         ) : null}
