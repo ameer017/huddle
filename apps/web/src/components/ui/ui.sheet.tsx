@@ -15,9 +15,11 @@ type SheetProps = {
   children: ReactNode;
 };
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 /**
  * A bottom sheet on phones and a centred dialog on wider screens.
- * Escape and the backdrop close it; focus moves to the element marked data-autofocus, and back to where it was on close.
+ * Escape and the backdrop close it; Tab stays inside it; focus moves to the element marked data-autofocus, and back to where it was on close.
  */
 export function Sheet({ open, onClose, labelledBy, describedBy, role = "dialog", className, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
@@ -28,7 +30,29 @@ export function Sheet({ open, onClose, labelledBy, describedBy, role = "dialog",
     const target = panel.current?.querySelector<HTMLElement>("[data-autofocus]") ?? panel.current;
     target?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") {
+        onClose();
+        return;
+      }
+      if (event.key !== "Tab" || !panel.current) return;
+      // Keep Tab inside the sheet: from the last control back to the first, and the other way with Shift.
+      const focusable = Array.from(panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((element) => !element.closest("[hidden], [inert]"));
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const current = document.activeElement;
+      if (!first || !last) {
+        event.preventDefault();
+        panel.current.focus();
+      } else if (event.shiftKey && (current === first || current === panel.current)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault();
+        first.focus();
+      } else if (!panel.current.contains(current)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     return () => {

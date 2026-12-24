@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
+import { Button } from "@/components/ui/ui.button";
 import { Icon } from "@/components/ui/ui.icon";
 import { SectionHeader } from "@/components/ui/ui.section-header";
 import { Skeleton } from "@/components/ui/ui.skeleton";
 import { DoorTile } from "@/features/rooms/rooms.door";
-import { roomPath } from "@/features/rooms/rooms.hangouts";
+import { roomPath } from "@/features/rooms/rooms.paths";
 import { SeatDots } from "@/features/rooms/rooms.seats";
 import { usePublicRooms } from "@/features/rooms/rooms.use-rooms";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
@@ -13,7 +14,7 @@ import { lobbyPanel, lobbyPanelBody } from "./lobby.panel";
 
 const linkStyle = "inline-flex min-h-11 items-center gap-1 text-sm font-extrabold text-accent hover:underline";
 
-/** The lobby's peek at Hangouts: up to three open rooms from the API, or a way to start one. */
+/** The lobby's peek at Hangouts: up to three open rooms from the API, a way to start one, or a retry if they couldn't load. */
 export function HangoutRooms() {
   const { t } = useInternationalization();
   const rooms = usePublicRooms();
@@ -34,6 +35,21 @@ export function HangoutRooms() {
         <div aria-hidden="true" className="flex flex-col gap-2.5">
           <Skeleton className="h-14 w-full rounded-[var(--radius-card)]" />
           <Skeleton className="h-14 w-full rounded-[var(--radius-card)]" />
+        </div>
+      ) : rooms.isError && top.length === 0 ? (
+        <div role="alert" className={`${lobbyPanelBody} items-center px-[18px] py-[22px] text-center md:items-start md:p-0 md:text-start`}>
+          <div className="flex flex-col items-center gap-3 md:flex-row md:items-start md:gap-4">
+            <span className="grid size-14 shrink-0 place-items-center rounded-[18px] bg-danger-soft text-danger-fg md:size-[52px] md:rounded-2xl">
+              <Icon name="refresh" size={26} strokeWidth={2} />
+            </span>
+            <div>
+              <p className="text-[15px] font-bold text-fg">{t("rooms.errorTitle")}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{t("rooms.errorDescription")}</p>
+            </div>
+          </div>
+          <Button variant="secondary" loading={rooms.isFetching} onClick={() => void rooms.refetch()}>
+            {t("rooms.room.retry")}
+          </Button>
         </div>
       ) : top.length > 0 ? (
         <ul className="flex flex-col gap-2">
@@ -60,8 +76,8 @@ export function HangoutRooms() {
               <Icon name="door" size={28} strokeWidth={1.8} />
             </span>
             <div>
-              <p className="text-[15px] font-bold text-fg">{t(rooms.isError ? "rooms.errorTitle" : "lobby.rooms.emptyTitle")}</p>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{t(rooms.isError ? "rooms.errorDescription" : "lobby.rooms.emptyDescription")}</p>
+              <p className="text-[15px] font-bold text-fg">{t("lobby.rooms.emptyTitle")}</p>
+              <p className="mt-1 text-sm leading-relaxed text-muted">{t("lobby.rooms.emptyDescription")}</p>
             </div>
           </div>
           <Link href="/rooms" className="inline-flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] border border-line bg-elevated px-4 text-sm font-bold text-fg hover:border-line-strong">

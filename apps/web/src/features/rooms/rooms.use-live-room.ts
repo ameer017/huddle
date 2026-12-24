@@ -2,12 +2,12 @@
 
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCsrfToken } from "@/features/guest/guest.api";
+import { getCsrfToken, resetCsrfToken } from "@/features/guest/guest.api";
 import { guestKeys } from "@/features/guest/guest.queries";
 import { apiBaseUrl } from "@/lib/lib.config";
 import { joinPublicRoom, MESSAGE_MAX, parseRoomSnapshot, RoomApiError, isRoomApiError, type RoomErrorKind, type RoomSnapshot } from "./rooms.api";
-import { createSignalRConnection, hubErrorKind, type RoomConnection, type RoomConnectionFactory } from "./rooms.hub";
-import { addMessage, applyPresence, applyTyping, fromSnapshot, removeTyping, type LiveRoom } from "./rooms.live-state";
+import { createSignalRConnection, hubErrorKind, isStaleTokenError, type RoomConnection, type RoomConnectionFactory } from "./rooms.hub";
+import { addMessage, addNotice, applyPresence, applyTyping, fromSnapshot, readPresenceEvent, removeTyping, type LiveRoom } from "./rooms.live-state";
 import { roomKeys } from "./rooms.queries";
 
 /**
@@ -16,7 +16,7 @@ import { roomKeys } from "./rooms.queries";
  * - live: connected
  * - reconnecting: the connection dropped and is coming back; sending waits
  * - offline: it gave up; "Try again" starts over
- * - closed: the host closed the room, or it expired
+ * - closed: the host closed the room, or it expired (also while you're in it)
  * - failed: the room can't be opened (see `failure`)
  */
 export type LiveRoomStatus = "joining" | "live" | "reconnecting" | "offline" | "closed" | "failed";
@@ -27,6 +27,12 @@ export const TYPING_TTL_MS = 8_000;
 const TYPING_REPEAT_MS = 4_000;
 /** Typing counts as stopped after this long without a key press. */
 const TYPING_IDLE_MS = 2_500;
+/** "Headed out" waits this long, so a quick reconnect doesn't show as leaving and coming back. */
+export const LEFT_NOTICE_DELAY_MS = 5_000;
+/** After someone leaves, ask for the room again this soon (several leaving at once make one request). */
+export const SNAPSHOT_REFRESH_MS = 800;
+/** setTimeout can't wait longer than about 24.8 days. */
+const MAX_TIMER_MS = 2_147_483_647;
 
 async function joinRoom(connection: RoomConnection, publicId: string): Promise<RoomSnapshot> {
   const snapshot = parseRoomSnapshot(await connection.invoke("JoinRoom", publicId));
@@ -55,8 +61,20 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
     let connection: RoomConnection | null = null;
     const timers = typingTimers.current;
     const liveKey = roomKeys.live(baseUrl, publicId);
-    const put = (snapshot: RoomSnapshot) => queryClient.setQueryData<LiveRoom>(liveKey, (previous) => fromSnapshot(snapshot, previous));
-    const change = (fn: (room: LiveRoom) => LiveRoom) => queryClient.setQueryData<LiveRoom>(liveKey, (current) => (current ? fn(current) : current));
+    const leftNotices = new Map<string, ReturnType<typeof setTimeout>>();
+    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
+
+    // Events that arrive before the room has loaded wait here, then play over the snapshot in order.
+    let waiting: ((room: LiveRoom) => LiveRoom)[] | null = [];
+    const change = (fn: (room: LiveRoom) => LiveRoom) => {
+      if (waiting) waiting.push(fn);
+      else queryClient.setQueryData<LiveRoom>(liveKey, (current) => (current ? fn(current) : current));
+    };
+    const put = (snapshot: RoomSnapshot) => {
+      const queued = waiting ?? [];
+      waiting = null;
+      queryClient.setQueryData<LiveRoom>(liveKey, (previous) => queued.reduce((room, fn) => fn(room), fromSnapshot(snapshot, previous)));
+    };
 
     const fail = (kind: RoomErrorKind) => {
       if (!active) return;
@@ -68,59 +86,116 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
       setStatus(kind === "unavailable" ? "closed" : kind === "unreachable" ? "offline" : "failed");
     };
 
+    // "left" doesn't say whether someone dropped off or really left, so ask the API for the room again.
+    const refreshSoon = () => {
+      clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        const current = connection;
+        if (!active || !current) return;
+        current
+          .invoke("GetSnapshot", publicId)
+          .then((raw) => {
+            const snapshot = parseRoomSnapshot(raw);
+            if (active && snapshot) put(snapshot);
+          })
+          .catch(() => undefined);
+      }, SNAPSHOT_REFRESH_MS);
+    };
+
+    const onPresence = (raw: unknown) => {
+      const event = readPresenceEvent(raw);
+      if (!event) return;
+      const { guest, state } = event;
+      const id = guest.publicId;
+      const at = new Date();
+      if (state === "left") {
+        change((current) => applyPresence(current, raw, at, { notice: false }));
+        // A reconnect looks like leaving and joining again; only say "headed out" if they stay gone.
+        clearTimeout(leftNotices.get(id));
+        leftNotices.set(
+          id,
+          setTimeout(() => {
+            leftNotices.delete(id);
+            change((current) => addNotice(current, "left", guest, at.toISOString()));
+          }, LEFT_NOTICE_DELAY_MS),
+        );
+        refreshSoon();
+        return;
+      }
+      const cameBack = leftNotices.has(id);
+      clearTimeout(leftNotices.get(id));
+      leftNotices.delete(id);
+      change((current) => applyPresence(current, raw, at, { notice: !cameBack }));
+    };
+
+    async function rejoin(target: RoomConnection) {
+      waiting = waiting ?? [];
+      const snapshot = await joinRoom(target, publicId);
+      if (!active) return;
+      put(snapshot);
+      setStatus(snapshot.room.status === "active" ? "live" : "closed");
+    }
+
+    async function startConnection(): Promise<RoomConnection> {
+      // An API restart makes the saved anti-forgery token stale; get a fresh one and try once more.
+      for (let tries = 0; ; tries++) {
+        const csrf = await getCsrfToken(baseUrl);
+        if (!active) throw new RoomApiError("server");
+        const next = connect(baseUrl, csrf);
+        try {
+          wire(next);
+          await next.start();
+          return next;
+        } catch (error) {
+          if (tries === 0 && isStaleTokenError(error)) {
+            resetCsrfToken();
+            continue;
+          }
+          throw error;
+        }
+      }
+    }
+
+    function wire(target: RoomConnection) {
+      connection = target;
+      connectionRef.current = target;
+      target.on("MessageReceived", (message) => change((current) => addMessage(current, message)));
+      target.on("PresenceChanged", onPresence);
+      target.on("TypingChanged", (event) => {
+        change((current) => applyTyping(current, event));
+        const id = typeof event === "object" && event !== null ? (event as { publicId?: unknown }).publicId : undefined;
+        if (typeof id !== "string") return;
+        clearTimeout(timers.get(id));
+        timers.set(id, setTimeout(() => change((current) => removeTyping(current, id)), TYPING_TTL_MS));
+      });
+      target.on("RoomClosed", () => active && setStatus("closed"));
+      target.onReconnecting(() => active && setStatus("reconnecting"));
+      target.onReconnected(() => {
+        // A new connection has to join the room again; the fresh snapshot fills in anything missed.
+        if (active && connection === target) void rejoin(target).catch((error) => fail(hubErrorKind(error)));
+      });
+      target.onClose(() => {
+        if (!active || connection !== target) return;
+        setStatus("offline");
+        // The server drops the connection when the guest session is gone; check it.
+        void queryClient.invalidateQueries({ queryKey: guestKeys.all });
+      });
+    }
+
     async function open() {
       setStatus("joining");
       setFailure(null);
       try {
-        const csrf = await getCsrfToken(baseUrl);
+        const live = await startConnection();
         if (!active) return;
-        connection = connect(baseUrl, csrf);
-        connectionRef.current = connection;
-
-        connection.on("MessageReceived", (message) => change((current) => addMessage(current, message)));
-        connection.on("PresenceChanged", (event) => change((current) => applyPresence(current, event)));
-        connection.on("TypingChanged", (event) => {
-          change((current) => applyTyping(current, event));
-          const id = typeof event === "object" && event !== null ? (event as { publicId?: unknown }).publicId : undefined;
-          if (typeof id !== "string") return;
-          clearTimeout(timers.get(id));
-          timers.set(id, setTimeout(() => change((current) => removeTyping(current, id)), TYPING_TTL_MS));
-        });
-        connection.on("RoomClosed", () => active && setStatus("closed"));
-        connection.onReconnecting(() => active && setStatus("reconnecting"));
-        connection.onReconnected(() => {
-          // A new connection has to join the room again; the fresh snapshot fills in anything missed.
-          if (!active || !connection) return;
-          joinRoom(connection, publicId)
-            .then((snapshot) => {
-              if (!active) return;
-              put(snapshot);
-              setStatus("live");
-            })
-            .catch((error) => fail(hubErrorKind(error)));
-        });
-        connection.onClose(() => {
-          if (!active) return;
-          setStatus("offline");
-          // The server drops the connection when the guest session is gone; check it.
-          void queryClient.invalidateQueries({ queryKey: guestKeys.all });
-        });
-
-        await connection.start();
-        if (!active) return;
-
-        let snapshot: RoomSnapshot;
         try {
-          snapshot = await joinRoom(connection, publicId);
+          await rejoin(live);
         } catch (error) {
           // Not a member yet: a public room can be joined from its link. A private one needs an invite.
           if (hubErrorKind(error) !== "notFound") throw error;
           await joinPublicRoom(baseUrl, publicId);
-          snapshot = await joinRoom(connection, publicId);
+          await rejoin(live);
         }
-        if (!active) return;
-        put(snapshot);
-        setStatus(snapshot.room.status === "active" ? "live" : "closed");
       } catch (error) {
         fail(isRoomApiError(error) ? error.kind : error instanceof Error && /fetch|network|connect/i.test(error.message) ? "unreachable" : hubErrorKind(error));
       }
@@ -131,12 +206,28 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
       active = false;
       for (const timer of timers.values()) clearTimeout(timer);
       timers.clear();
+      for (const timer of leftNotices.values()) clearTimeout(timer);
+      clearTimeout(refreshTimer);
       connectionRef.current = null;
       void connection?.stop().catch(() => undefined);
     };
   }, [baseUrl, publicId, connect, queryClient, attempt]);
 
-  const retry = useCallback(() => setAttempt((count) => count + 1), []);
+  // Rooms close on their own after 24 hours: switch to "this room has closed" when that time comes.
+  const expiresAt = room?.room.expiresAt;
+  useEffect(() => {
+    if (!expiresAt || (status !== "live" && status !== "reconnecting")) return;
+    const left = Date.parse(expiresAt) - Date.now();
+    if (Number.isNaN(left)) return;
+    const timer = setTimeout(() => setStatus("closed"), Math.max(0, Math.min(left, MAX_TIMER_MS)));
+    return () => clearTimeout(timer);
+  }, [expiresAt, status]);
+
+  const retry = useCallback(() => {
+    // Start over with a fresh anti-forgery token too: the old one may be from before an API restart.
+    resetCsrfToken();
+    setAttempt((count) => count + 1);
+  }, []);
 
   /** Sends a message. Resolves false (and leaves the draft alone) if it didn't go through. */
   const send = useCallback(

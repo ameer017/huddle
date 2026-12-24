@@ -13,9 +13,9 @@ import { isRoomApiError, type CreatedRoom, type RoomSummary } from "./rooms.api"
 import { RoomCard } from "./rooms.card";
 import { CreateRoomSheet } from "./rooms.create-sheet";
 import { InviteTicket } from "./rooms.invite-ticket";
+import { roomPath } from "./rooms.paths";
 import { useJoinPublicRoom, usePublicRooms } from "./rooms.use-rooms";
 
-export const roomPath = (publicId: string) => `/rooms/${encodeURIComponent(publicId)}`;
 
 /** An open door with two avatars peeking through: what Hangouts shows when no room is open. */
 function EmptyDoorway() {
@@ -85,7 +85,12 @@ export function HangoutsScreen() {
     [router],
   );
 
-  const closeInvite = useCallback(() => setInvite(null), []);
+  // Private rooms aren't listed and the invite only comes once, so closing the ticket takes the host into the room.
+  const inviteRoomId = invite?.publicId;
+  const closeInvite = useCallback(() => {
+    setInvite(null);
+    if (inviteRoomId) router.push(roomPath(inviteRoomId));
+  }, [inviteRoomId, router]);
   const closeCreate = useCallback(() => setCreating(false), []);
 
   const joinError = join.isError
@@ -177,7 +182,7 @@ export function HangoutsScreen() {
             </div>
             <InviteTicket token={invite.invitationToken} roomTitle={invite.title} />
             <p className="text-[13px] leading-relaxed text-muted">{t("rooms.invite.note")}</p>
-            <Button variant="ghost" size="lg" onClick={() => router.push(roomPath(invite.publicId))}>
+            <Button variant="ghost" size="lg" onClick={closeInvite}>
               {t("rooms.invite.go")}
             </Button>
           </div>

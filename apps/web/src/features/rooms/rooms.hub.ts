@@ -51,8 +51,15 @@ const hubErrors: [RegExp, RoomErrorKind][] = [
   [/Room access is denied/i, "forbidden"],
   [/Guest session is not active|Onboarding is required|Age attestation is required/i, "unauthorized"],
   [/Too many requests/i, "rateLimited"],
-  [/Message|body/i, "invalid"],
+  // The API's own wording when a message is empty, too long, or has characters it refuses.
+  [/(^|HubException: )Message (is required|must be|contains invalid)/i, "invalid"],
 ];
+
+/** The handshake was turned away for its anti-forgery token, usually because the API restarted since we got it. */
+export function isStaleTokenError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  return /CSRF|anti-?forgery|negotiat\w*[^]*?(400|Bad Request)/i.test(message);
+}
 
 export function hubErrorKind(error: unknown): RoomErrorKind {
   const message = error instanceof Error ? error.message : String(error ?? "");

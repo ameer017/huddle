@@ -147,6 +147,7 @@ Each kind of state has one home, so nobody has to guess where something lives:
 | Data from the API | TanStack Query (`@tanstack/react-query`) | API health, open public rooms (`rooms.queries.ts`) |
 | A live room | TanStack Query cache, filled from the SignalR hub with `setQueryData` (`rooms.use-live-room.ts`) | Messages, who's here, who's typing; replaced by a fresh snapshot after every reconnect |
 | A private room's invite | Memory only, for the tab that made the room (`rooms.invites.ts`) | The invite link on the ticket; never in web storage or a cookie |
+| An invite opened before onboarding | The address (`?invite=` on `/` and `/welcome`) | Opened as soon as the guest is ready; survives a refresh, never in web storage |
 | The guest | TanStack Query (`guest.queries.ts`), from the API's `HttpOnly` cookie | Nickname and avatar in the lobby, header and Profile; the anti-forgery token stays in memory |
 | Settings saved on the device | `localStorage` or a cookie, read with a small hook | Theme (`theme.use.ts`), language (`huddle-locale` cookie) |
 | What one screen is doing | `useState` / `useReducer` in that component | The activity picked in Quick Match, an open sheet |

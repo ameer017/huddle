@@ -5,7 +5,7 @@ import { resetCsrfToken } from "@/features/guest/guest.api";
 import { guestKeys } from "@/features/guest/guest.queries";
 import { RoomScreen } from "@/features/rooms/rooms.view";
 import { buildGuestProfile, GUEST_API } from "@tests/factories/guest.factory";
-import { buildChatMessage, buildFakeConnection, buildFakeRoomsApi, buildPresenceGuest, buildRoomSnapshot } from "@tests/factories/rooms.factory";
+import { buildChatMessage, buildFakeConnection, buildFakeRoomsApi, buildParticipant, buildPresenceGuest, buildRoomSnapshot, buildRoomSummary } from "@tests/factories/rooms.factory";
 import { createTestQueryClient } from "@tests/support/query.client";
 import { renderWithProviders } from "@tests/support/render.providers";
 
@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => 
 
 beforeEach(() => vi.stubGlobal("fetch", buildFakeRoomsApi()));
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   router.push.mockReset();
   resetCsrfToken();
@@ -22,9 +23,12 @@ afterEach(() => {
 function renderRoom(fake = buildFakeConnection()) {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(guestKeys.session(GUEST_API), buildGuestProfile());
-  renderWithProviders(<RoomScreen publicId="room_late" connect={fake.connect} />, { queryClient });
-  return fake;
+  const view = renderWithProviders(<RoomScreen publicId="room_late" connect={fake.connect} />, { queryClient });
+  return Object.assign(fake, { unmount: view.unmount });
 }
+
+const leaveCalls = () => vi.mocked(fetch).mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/rooms/room_late/leave");
+const owlLeft = { ...buildPresenceGuest(), state: "left" };
 
 describe("RoomScreen", () => {
   it("joins over the live connection and shows the conversation", async () => {
@@ -117,6 +121,93 @@ describe("RoomScreen", () => {
     renderRoom(buildFakeConnection({ snapshot: buildRoomSnapshot({ messages: [], presence: [me] }) }));
     await user.click(await screen.findByRole("button", { name: "Tea or coffee?" }));
     expect(screen.getByLabelText("Message")).toHaveValue("Tea or coffee?");
+  });
+
+  it("gives the seat back when the guest goes Back instead of pressing Leave", async () => {
+    const fake = renderRoom();
+    await screen.findByText("Hey!");
+    fake.unmount();
+    await waitFor(() => expect(leaveCalls()).toHaveLength(1));
+  });
+
+  it("doesn't leave twice after pressing Leave", async () => {
+    const user = userEvent.setup();
+    const fake = renderRoom();
+    await screen.findByText("Hey!");
+    await user.click(screen.getAllByRole("button", { name: /Leave/ })[0]!);
+    fake.unmount();
+    await waitFor(() => expect(leaveCalls()).toHaveLength(1));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(leaveCalls()).toHaveLength(1);
+  });
+
+  it("doesn't try to leave a room that has closed", async () => {
+    const fake = renderRoom();
+    await screen.findByText("Hey!");
+    act(() => fake.emit("RoomClosed", "room_late"));
+    await screen.findByRole("heading", { name: "This room has closed" });
+    fake.unmount();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(leaveCalls()).toHaveLength(0);
+  });
+
+  it("frees the seat when someone leaves, by asking the API for the room again", async () => {
+    const me = { publicId: "gst_test", nickname: "Calm Otter", avatarId: "fox" };
+    const after = buildRoomSnapshot({ room: buildRoomSummary({ occupancy: 1 }), participants: [buildParticipant({ ...me, role: "member" })], presence: [me] });
+    const fake = renderRoom(buildFakeConnection({ handlers: { GetSnapshot: () => after } }));
+    expect((await screen.findAllByRole("img", { name: "Seats taken: 2 of 12" })).length).toBeGreaterThan(0);
+    act(() => fake.emit("PresenceChanged", owlLeft));
+    await waitFor(() => expect(fake.invoke).toHaveBeenCalledWith("GetSnapshot", "room_late"), { timeout: 2000 });
+    expect((await screen.findAllByRole("img", { name: "Seats taken: 1 of 12" })).length).toBeGreaterThan(0);
+  });
+
+  it("only says someone headed out if they stay gone, so a quick reconnect shows nothing", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const fake = renderRoom();
+    await screen.findByText("Hey!");
+    act(() => fake.emit("PresenceChanged", owlLeft));
+    act(() => fake.emit("PresenceChanged", { ...buildPresenceGuest(), state: "joined" }));
+    act(() => vi.advanceTimersByTime(6000));
+    expect(screen.queryByText("Night Owl headed out")).not.toBeInTheDocument();
+    expect(screen.queryByText("Night Owl pulled up a chair")).not.toBeInTheDocument();
+
+    act(() => fake.emit("PresenceChanged", owlLeft));
+    expect(screen.queryByText("Night Owl headed out")).not.toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(6000));
+    expect(await screen.findByText("Night Owl headed out")).toBeInTheDocument();
+  });
+
+  it("keeps messages that arrive while the room is still loading", async () => {
+    const holder: { emit?: (event: string, ...args: unknown[]) => void } = {};
+    const fake = buildFakeConnection({
+      handlers: {
+        JoinRoom: () => {
+          holder.emit?.("MessageReceived", buildChatMessage({ body: "Just in time", createdAt: "2026-12-24T20:30:00Z" }));
+          return buildRoomSnapshot();
+        },
+      },
+    });
+    holder.emit = fake.emit;
+    renderRoom(fake);
+    expect(await screen.findByText("Just in time")).toBeInTheDocument();
+    expect(screen.getByText("Hey!")).toBeInTheDocument();
+  });
+
+  it("gets a fresh anti-forgery token and tries once more when the handshake is turned away", async () => {
+    const fake = buildFakeConnection();
+    vi.mocked(fake.connection.start).mockRejectedValueOnce(new Error("Failed to complete negotiation with the server: Error: Bad Request: Status code '400'"));
+    renderRoom(fake);
+    expect(await screen.findByText("Hey!")).toBeInTheDocument();
+    expect(fake.connect).toHaveBeenCalledTimes(2);
+    const csrfCalls = vi.mocked(fetch).mock.calls.filter(([input]) => new URL(String(input)).pathname === "/api/guest/csrf");
+    expect(csrfCalls).toHaveLength(2);
+  });
+
+  it("shows the closed screen when the room's time runs out while you're in it", async () => {
+    const soon = buildRoomSnapshot({ room: buildRoomSummary({ occupancy: 2, expiresAt: new Date(Date.now() + 300).toISOString() }) });
+    renderRoom(buildFakeConnection({ snapshot: soon }));
+    await screen.findByText("Hey!");
+    expect(await screen.findByRole("heading", { name: "This room has closed" }, { timeout: 2000 })).toBeInTheDocument();
   });
 
   it("goes back to Hangouts straight away and leaves through the API", async () => {

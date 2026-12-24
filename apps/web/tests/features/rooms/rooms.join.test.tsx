@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfToken } from "@/features/guest/guest.api";
 import { guestKeys } from "@/features/guest/guest.queries";
-import { resetInvites, takePendingInvitePath } from "@/features/rooms/rooms.invites";
+import { resetInvites } from "@/features/rooms/rooms.invites";
 import { JoinInviteScreen } from "@/features/rooms/rooms.join";
 import { buildFakeGuestApi, buildGuestProfile, CSRF_TOKEN, GUEST_API } from "@tests/factories/guest.factory";
 import { buildJsonResponse } from "@tests/factories/http.factory";
@@ -59,13 +59,17 @@ describe("JoinInviteScreen", () => {
     expect(await screen.findByRole("heading", { name: "Every seat is taken" })).toBeInTheDocument();
   });
 
-  it("keeps the invite for after onboarding when there's no guest yet", async () => {
+  it("takes the invite to the front door in the address when there's no guest yet, so a refresh keeps it", async () => {
     vi.stubGlobal("fetch", buildFakeGuestApi().fetch);
     const queryClient = createTestQueryClient();
     queryClient.setQueryData(guestKeys.session(GUEST_API), null);
     renderWithProviders(<JoinInviteScreen token="tok_secret" />, { queryClient });
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
-    expect(takePendingInvitePath("/lobby")).toBe("/join/tok_secret");
-    expect(takePendingInvitePath("/lobby")).toBe("/lobby");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/?invite=tok_secret"));
+  });
+
+  it("sends a guest who still needs a name to the welcome screen with the invite", async () => {
+    vi.stubGlobal("fetch", buildFakeGuestApi().fetch);
+    renderJoin(buildGuestProfile({ nickname: null, avatarId: null, hasCompletedOnboarding: false }));
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/welcome?invite=tok_secret"));
   });
 });

@@ -8,7 +8,7 @@ import { AvatarCluster, GuestBrand, GuestFrame, GuestTopBar } from "./guest.fram
 import { useGuestRoute } from "./guest.route";
 import { RestoringScreen } from "./guest.status-screens";
 import { useStartGuest } from "./guest.use-session";
-import { takePendingInvitePath } from "@/features/rooms/rooms.invites";
+import { nextWithInvite } from "@/features/rooms/rooms.invites";
 
 /** The front door: who Huddle is for, the 18+ notice, and one button in. */
 export function EntryScreen() {
@@ -20,7 +20,7 @@ export function EntryScreen() {
   const { mutate } = start;
   const begin = useCallback(() => {
     mutate(undefined, {
-      onSuccess: (guest) => router.push(guest.hasCompletedOnboarding && guest.ageAttested ? takePendingInvitePath("/lobby") : "/welcome"),
+      onSuccess: (guest) => router.push(nextWithInvite(guest.hasCompletedOnboarding && guest.ageAttested ? "/lobby" : "/welcome")),
     });
   }, [mutate, router]);
 

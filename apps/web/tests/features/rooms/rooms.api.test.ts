@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfToken } from "@/features/guest/guest.api";
 import { createRoom, joinInvitation, leaveRoom, listPublicRooms, RoomApiError } from "@/features/rooms/rooms.api";
-import { hubErrorKind } from "@/features/rooms/rooms.hub";
+import { hubErrorKind, isStaleTokenError } from "@/features/rooms/rooms.hub";
 import { CSRF_TOKEN, GUEST_API } from "@tests/factories/guest.factory";
 import { buildJsonResponse, buildNetworkFailure } from "@tests/factories/http.factory";
 import { buildRoomSummary } from "@tests/factories/rooms.factory";
@@ -87,8 +87,20 @@ describe("hubErrorKind", () => {
     ["HubException: Room is not available.", "unavailable"],
     ["HubException: Guest session is not active.", "unauthorized"],
     ["HubException: Too many requests.", "rateLimited"],
+    ["HubException: Message must be 1 to 500 characters.", "invalid"],
+    ["HubException: Message contains invalid characters.", "invalid"],
+    ["Message channel closed unexpectedly", "server"],
+    ["Request body was too large", "server"],
     ["Something else", "server"],
   ] as const)("reads %s as %s", (message, kind) => {
     expect(hubErrorKind(new Error(message))).toBe(kind);
+  });
+});
+
+describe("isStaleTokenError", () => {
+  it("spots a handshake turned away for its anti-forgery token", () => {
+    expect(isStaleTokenError(new Error("Failed to complete negotiation with the server: Error: Bad Request: Status code '400'"))).toBe(true);
+    expect(isStaleTokenError(new Error("CSRF token is missing or invalid."))).toBe(true);
+    expect(isStaleTokenError(new Error("Failed to fetch"))).toBe(false);
   });
 });

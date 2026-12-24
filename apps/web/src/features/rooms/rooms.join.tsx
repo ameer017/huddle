@@ -6,15 +6,15 @@ import { GuestBrand, GuestFrame, GuestTopBar } from "@/features/guest/guest.fram
 import { RestoringScreen } from "@/features/guest/guest.status-screens";
 import { useGuestSession } from "@/features/guest/guest.use-session";
 import { isRoomApiError } from "./rooms.api";
-import { roomPath } from "./rooms.hangouts";
-import { holdPendingInvite } from "./rooms.invites";
+import { roomPath } from "./rooms.paths";
+import { withInvite } from "./rooms.invites";
 import { OpeningDoor, RoomMessage } from "./rooms.status-screens";
 import { useJoinInvitation } from "./rooms.use-rooms";
 
 /**
  * Opening an invite link. A guest who's ready joins straight away and lands in the room
  * (the address changes, so the invite doesn't stay in the address bar or history).
- * Anyone without a guest yet makes one first; the invite waits in memory and is used right after.
+ * Anyone without a guest yet makes one first; the invite rides along in the address and is used right after.
  */
 export function JoinInviteScreen({ token }: { token: string }) {
   const router = useRouter();
@@ -32,8 +32,8 @@ export function JoinInviteScreen({ token }: { token: string }) {
   useEffect(() => {
     if (session.data === undefined) return;
     if (!ready) {
-      holdPendingInvite(token);
-      router.replace(guest?.ageAttested ? "/welcome" : "/");
+      // Make a guest first; the invite rides along in the address so a refresh on the way keeps it.
+      router.replace(withInvite(guest?.ageAttested ? "/welcome" : "/", token));
       return;
     }
     if (started.current) return;

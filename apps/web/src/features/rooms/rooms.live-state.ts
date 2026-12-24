@@ -21,28 +21,43 @@ export function addMessage(room: LiveRoom, raw: unknown): LiveRoom {
   return { ...room, messages: [...room.messages, message], typing };
 }
 
+/** Reads a PresenceChanged event: who, and whether they joined or left. */
+export function readPresenceEvent(raw: unknown): { guest: PresenceGuest; state: "joined" | "left" } | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const guest = parsePresenceGuest(raw);
+  const state = (raw as Record<string, unknown>).state;
+  if (!guest || (state !== "joined" && state !== "left")) return null;
+  return { guest, state };
+}
+
+export function addNotice(room: LiveRoom, kind: RoomNotice["kind"], guest: PresenceGuest, at: string): LiveRoom {
+  return { ...room, notices: [...room.notices, { id: `${kind}-${guest.publicId}-${at}`, kind, guest, at }] };
+}
+
 /**
  * Someone joined or left the room's live connection.
  * "joined" also adds a newcomer to the member list (and a seat), so the list stays right without asking the API again.
+ * "left" can mean a dropped connection or really leaving (the API sends the same event), so it only marks them away;
+ * the screen asks the API for the room again to get the seats right.
+ * Pass `notice: false` to change the lists without writing a line in the feed.
  */
-export function applyPresence(room: LiveRoom, raw: unknown, now: Date = new Date()): LiveRoom {
-  if (typeof raw !== "object" || raw === null) return room;
-  const guest = parsePresenceGuest(raw);
-  const state = (raw as Record<string, unknown>).state;
-  if (!guest || (state !== "joined" && state !== "left")) return room;
-
+export function applyPresence(room: LiveRoom, raw: unknown, now: Date = new Date(), { notice = true }: { notice?: boolean } = {}): LiveRoom {
+  const event = readPresenceEvent(raw);
+  if (!event) return room;
+  const { guest, state } = event;
   const at = now.toISOString();
-  const notice: RoomNotice = { id: `${state}-${guest.publicId}-${at}`, kind: state, guest, at };
   const others = room.presence.filter((person) => person.publicId !== guest.publicId);
 
+  let next: LiveRoom;
   if (state === "left") {
-    return { ...room, presence: others, typing: room.typing.filter((person) => person.publicId !== guest.publicId), notices: [...room.notices, notice] };
+    next = { ...room, presence: others, typing: room.typing.filter((person) => person.publicId !== guest.publicId) };
+  } else {
+    const isMember = room.participants.some((person) => person.publicId === guest.publicId);
+    const participants = isMember ? room.participants : [...room.participants, { ...guest, role: "member" as const, joinedAt: at }];
+    const occupancy = isMember ? room.room.occupancy : Math.min(room.room.capacity, room.room.occupancy + 1);
+    next = { ...room, room: { ...room.room, occupancy }, participants, presence: [...others, guest] };
   }
-
-  const isMember = room.participants.some((person) => person.publicId === guest.publicId);
-  const participants = isMember ? room.participants : [...room.participants, { ...guest, role: "member" as const, joinedAt: at }];
-  const occupancy = isMember ? room.room.occupancy : Math.min(room.room.capacity, room.room.occupancy + 1);
-  return { ...room, room: { ...room.room, occupancy }, participants, presence: [...others, guest], notices: [...room.notices, notice] };
+  return notice ? addNotice(next, state, guest, at) : next;
 }
 
 export function applyTyping(room: LiveRoom, raw: unknown): LiveRoom {

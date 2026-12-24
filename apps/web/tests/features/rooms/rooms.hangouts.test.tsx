@@ -93,6 +93,10 @@ describe("HangoutsScreen", () => {
     expect(JSON.stringify({ ...localStorage })).not.toContain("tok_secret");
     expect(JSON.stringify({ ...sessionStorage })).not.toContain("tok_secret");
     expect(document.cookie).not.toContain("tok_secret");
+
+    // Closing the ticket doesn't strand the host outside a room nobody can find: it takes them in.
+    await user.keyboard("{Escape}");
+    expect(router.push).toHaveBeenCalledWith("/rooms/room_secret");
   });
 
   it("asks for a name before opening a room", async () => {

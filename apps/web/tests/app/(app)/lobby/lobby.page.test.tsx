@@ -29,6 +29,19 @@ describe("Lobby", () => {
     expect(await screen.findByText("No rooms are open right now")).toBeInTheDocument();
   });
 
+  it("says so when rooms can't load, with Try again, instead of the empty state", async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    const rooms = buildFakeRoomsApi({ rooms: [buildRoomSummary()] });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (fail && new URL(String(input)).pathname === "/api/rooms" ? new Response("{}", { status: 500 }) : rooms(input, init))));
+    await render();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load rooms");
+    expect(screen.queryByText("No rooms are open right now")).not.toBeInTheDocument();
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: /Late night chat/ })).toBeInTheDocument();
+  });
+
   it("shows real open rooms from the API, with their seats", async () => {
     vi.stubGlobal("fetch", buildFakeRoomsApi({ rooms: [buildRoomSummary()] }));
     await render();

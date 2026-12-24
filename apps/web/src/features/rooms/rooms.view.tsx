@@ -20,7 +20,7 @@ import { OpeningDoor, RoomMessage } from "./rooms.status-screens";
 import { SeatDots } from "./rooms.seats";
 import type { RoomConnectionFactory } from "./rooms.hub";
 import { useLiveRoom, type LiveRoomStatus } from "./rooms.use-live-room";
-import { useLeaveRoom } from "./rooms.use-rooms";
+import { useLeaveOnExit, useLeaveRoom } from "./rooms.use-rooms";
 
 const icebreakers = ["rooms.room.ice1", "rooms.room.ice2", "rooms.room.ice3", "rooms.room.ice4"] as const satisfies readonly MessageKey[];
 
@@ -153,14 +153,16 @@ export function RoomScreen({ publicId, connect }: { publicId: string; /** Tests 
   const [draft, setDraft] = useState("");
   const myId = guest?.publicId;
 
+  const { room, status, failure, retry, send, typing, stopTyping } = live;
+  const markLeft = useLeaveOnExit(publicId, status === "closed" || status === "failed");
+
   const closeSheet = useCallback(() => setSheet(null), []);
   const onLeave = useCallback(() => {
     // Head back straight away; the leave request finishes in the background (the API answers either way).
+    markLeft();
     leave.mutate(publicId);
     router.push("/rooms");
-  }, [leave, publicId, router]);
-
-  const { room, status, failure, retry, send, typing, stopTyping } = live;
+  }, [leave, publicId, router, markLeft]);
 
   if (status === "closed") {
     return <RoomMessage avatarId="moon" title="rooms.room.closedTitle" description="rooms.room.closedDescription" />;
