@@ -15,6 +15,7 @@ import { isValidNickname, randomNickname } from "./guest.nickname";
 import { useGuestRoute } from "./guest.route";
 import { RestoringScreen, UnreachableScreen } from "./guest.status-screens";
 import { useSaveGuestProfile } from "./guest.use-session";
+import { takePendingInvitePath } from "@/features/rooms/rooms.invites";
 
 /** Step 2: pick a nickname and an avatar. Saving them completes onboarding. */
 export function CreateGuestScreen() {
@@ -52,7 +53,7 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
       event.preventDefault();
       setTried(true);
       if (isPending || !isValidNickname(nickname)) return;
-      mutate({ nickname: nickname.trim(), avatarId: avatar }, { onSuccess: () => router.push("/lobby?joined=1") });
+      mutate({ nickname: nickname.trim(), avatarId: avatar }, { onSuccess: () => router.push(takePendingInvitePath("/lobby?joined=1")) });
     },
     [nickname, avatar, isPending, mutate, router],
   );

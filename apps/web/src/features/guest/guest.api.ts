@@ -38,9 +38,10 @@ export function isGuestApiError(error: unknown, kind?: GuestErrorKind): error is
 export const GUEST_TIMEOUT_MS = 10_000;
 const CSRF_HEADER = "X-CSRF-Token";
 
-type Options = { fetchImpl?: typeof fetch; timeoutMs?: number; signal?: AbortSignal };
+export type ApiOptions = { fetchImpl?: typeof fetch; timeoutMs?: number; signal?: AbortSignal };
+type Options = ApiOptions;
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
@@ -66,7 +67,7 @@ export function parseGuestProfile(body: unknown): GuestProfile | null {
   };
 }
 
-async function readJson(response: Response): Promise<unknown> {
+export async function readJson(response: Response): Promise<unknown> {
   try {
     return await response.json();
   } catch {
@@ -78,7 +79,7 @@ async function readJson(response: Response): Promise<unknown> {
  * One request to the guest API. The session itself lives in an HttpOnly cookie the browser sends
  * (credentials: "include"); the web app never sees or stores it.
  */
-async function send(url: string, init: RequestInit, { fetchImpl = fetch, timeoutMs = GUEST_TIMEOUT_MS, signal }: Options): Promise<Response> {
+export async function send(url: string, init: RequestInit, { fetchImpl = fetch, timeoutMs = GUEST_TIMEOUT_MS, signal }: Options): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const forwardAbort = () => controller.abort();
@@ -126,7 +127,7 @@ export async function fetchCsrfToken(baseUrl: string, options: Options = {}): Pr
   return body.token;
 }
 
-function getCsrfToken(baseUrl: string, options: Options): Promise<string> {
+export function getCsrfToken(baseUrl: string, options: Options = {}): Promise<string> {
   if (!csrfToken) {
     csrfToken = fetchCsrfToken(baseUrl, options);
     csrfToken.catch(() => resetCsrfToken());
@@ -140,7 +141,7 @@ function isCsrfRejection(status: number, body: unknown): boolean {
 }
 
 /** POST or PATCH with the anti-forgery header. A stale token is fetched again once, then the request is retried. */
-async function sendProtected(baseUrl: string, path: string, init: RequestInit, options: Options): Promise<{ response: Response; body: unknown }> {
+export async function sendProtected(baseUrl: string, path: string, init: RequestInit, options: Options): Promise<{ response: Response; body: unknown }> {
   for (let attempt = 0; ; attempt++) {
     const token = await getCsrfToken(baseUrl, options);
     const response = await send(`${baseUrl}${path}`, { ...init, headers: { ...init.headers, [CSRF_HEADER]: token } }, options);

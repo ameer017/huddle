@@ -1,0 +1,102 @@
+import { vi } from "vitest";
+import type { ChatMessage, PresenceGuest, RoomParticipant, RoomSnapshot, RoomSummary } from "@/features/rooms/rooms.api";
+import type { RoomConnection } from "@/features/rooms/rooms.hub";
+import { fromSnapshot, type LiveRoom } from "@/features/rooms/rooms.live-state";
+import { buildJsonResponse } from "./http.factory";
+import { CSRF_TOKEN } from "./guest.factory";
+
+/** An open public room with three people in it. */
+export function buildRoomSummary(overrides: Partial<RoomSummary> = {}): RoomSummary {
+  return {
+    publicId: "room_late",
+    title: "Late night chat",
+    type: "public",
+    capacity: 12,
+    occupancy: 3,
+    status: "active",
+    expiresAt: new Date(Date.now() + 18 * 60 * 60 * 1000).toISOString(),
+    ...overrides,
+  };
+}
+
+export function buildPresenceGuest(overrides: Partial<PresenceGuest> = {}): PresenceGuest {
+  return { publicId: "gst_owl", nickname: "Night Owl", avatarId: "owl", ...overrides };
+}
+
+export function buildParticipant(overrides: Partial<RoomParticipant> = {}): RoomParticipant {
+  return { publicId: "gst_owl", nickname: "Night Owl", avatarId: "owl", role: "member", joinedAt: "2026-12-24T20:00:00Z", ...overrides };
+}
+
+export function buildChatMessage(overrides: Partial<ChatMessage> = {}): ChatMessage {
+  return { senderPublicId: "gst_owl", nickname: "Night Owl", avatarId: "owl", body: "Hey!", createdAt: "2026-12-24T20:05:00Z", ...overrides };
+}
+
+/** You (gst_test, the guest factory's default) and Night Owl, the host, both connected. */
+export function buildRoomSnapshot(overrides: Partial<RoomSnapshot> = {}): RoomSnapshot {
+  const me = { publicId: "gst_test", nickname: "Calm Otter", avatarId: "fox" };
+  const owl = buildPresenceGuest();
+  return {
+    room: buildRoomSummary({ occupancy: 2 }),
+    participants: [buildParticipant({ role: "host" }), buildParticipant({ ...me, joinedAt: "2026-12-24T20:01:00Z" })],
+    messages: [buildChatMessage()],
+    presence: [owl, me],
+    typing: [],
+    ...overrides,
+  };
+}
+
+export function buildLiveRoom(overrides: Partial<RoomSnapshot> = {}): LiveRoom {
+  return fromSnapshot(buildRoomSnapshot(overrides));
+}
+
+/**
+ * A stand-in for the chat connection. `emit` plays a server event, `drop` and `restore` play a dropped and
+ * recovered connection, and `invoke` answers from `handlers` (JoinRoom returns the snapshot by default).
+ */
+export function buildFakeConnection({ snapshot = buildRoomSnapshot(), handlers = {} as Record<string, (...args: unknown[]) => unknown> } = {}) {
+  const events = new Map<string, (...args: unknown[]) => void>();
+  const lifecycle: { reconnecting?: () => void; reconnected?: () => void; close?: (error?: Error) => void } = {};
+  const invoke = vi.fn(async (method: string, ...args: unknown[]) => {
+    const handler = handlers[method];
+    if (handler) return handler(...args);
+    if (method === "JoinRoom" || method === "GetSnapshot") return snapshot;
+    if (method === "SendMessage") return buildChatMessage({ senderPublicId: "gst_test", nickname: "Calm Otter", avatarId: "fox", body: String(args[1]), createdAt: new Date().toISOString() });
+    return undefined;
+  });
+  const connection: RoomConnection = {
+    start: vi.fn(async () => undefined),
+    stop: vi.fn(async () => undefined),
+    invoke,
+    on: (event, handler) => void events.set(event, handler),
+    off: (event) => void events.delete(event),
+    onReconnecting: (handler) => void (lifecycle.reconnecting = handler),
+    onReconnected: (handler) => void (lifecycle.reconnected = handler),
+    onClose: (handler) => void (lifecycle.close = handler),
+  };
+  return {
+    connection,
+    invoke,
+    connect: vi.fn(() => connection),
+    emit: (event: string, ...args: unknown[]) => events.get(event)?.(...args),
+    drop: () => lifecycle.reconnecting?.(),
+    restore: () => lifecycle.reconnected?.(),
+    lose: () => lifecycle.close?.(new Error("Connection lost")),
+  };
+}
+
+/** A fetch for the room endpoints. Only what the room tests need: the CSRF token, joining and leaving. */
+export function buildFakeRoomsApi({ rooms = [buildRoomSummary()] as RoomSummary[], joinStatus = 200 } = {}) {
+  return vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
+    const url = new URL(String(input));
+    const method = init.method ?? "GET";
+    if (url.pathname === "/api/guest/csrf") return buildJsonResponse(200, { token: CSRF_TOKEN });
+    if (method === "GET" && url.pathname === "/api/rooms") return buildJsonResponse(200, rooms);
+    if (method === "POST" && /\/join$/.test(url.pathname)) {
+      if (joinStatus === 409) return buildJsonResponse(409, { title: "Room is full.", status: 409 });
+      if (joinStatus === 404) return buildJsonResponse(404, { title: "Room was not found.", status: 404 });
+      return buildJsonResponse(200, rooms[0] ?? buildRoomSummary());
+    }
+    if (method === "POST" && /\/leave$/.test(url.pathname)) return new Response(null, { status: 204 });
+    return buildJsonResponse(404, { title: "Not found", status: 404 });
+  });
+}

@@ -41,6 +41,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Room SignalR hub with cookie authentication, persisted chat, Redis presence and typing, reconnect snapshots, and membership checks
 - Authorization tests that a non-member cannot read or send room messages, reconnect restores server membership, and message length is enforced
 - Shared IP rate limiter for SignalR hub negotiate, chat sends, and typing
+- Web Hangouts lists real open public rooms with seats and time left, with loading, empty and error states; the lobby shows up to three of them
+- "Start a room" sheet for public and private rooms, with a random name, seat picker, and an invite ticket for private rooms that is kept in memory only
+- Live room screen over SignalR: chat, who's here and away, typing, arrivals and departures, icebreakers for the first one in, host close for private rooms, and Leave
+- Room reconnects on its own after a dropped connection, pauses sending meanwhile, and reloads the room afterwards; "Try again" once it gives up
+- `/join/[token]` invite links, with the token sent in the request body and removed from the address once joined; guests without a session make one first and are taken to the invite after
 
 ### Changed
 

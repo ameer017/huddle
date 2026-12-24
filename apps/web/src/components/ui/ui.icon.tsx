@@ -24,6 +24,14 @@ const paths = {
   shuffle: "M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5",
   lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
   logout: "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 16l4-4-4-4M19 12H9",
+  plus: "M12 5v14M5 12h14",
+  minus: "M5 12h14",
+  send: "M4 12 20 4l-7 16-2.5-6.5z",
+  copy: "M9 9h10v11H9zM5 15V4h10",
+  share: "M12 3v12M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6",
+  users: "M9 4.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM2.5 19.5a6.5 6.5 0 0 1 13 0M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.6a6.5 6.5 0 0 1 3.5 5.9",
+  door: "M6 21V8a6 6 0 0 1 12 0v13M3 21h18M14 13h.01",
+  info: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v5M12 8h.01",
 } as const;
 
 export type IconName = keyof typeof paths;

@@ -108,6 +108,13 @@ Guest session in the web app:
 - The anti-forgery token from `GET /api/guest/csrf` is kept in memory only and sent as `X-CSRF-Token` on every POST and PATCH. Nothing about the session goes in `localStorage` or `sessionStorage`; a test checks this.
 - The API stores age attestation and onboarding separately, so the web app keeps the order: the entry button starts the session and records 18+, and only then can a nickname and avatar be saved. If a save is refused with 403 because age was never attested, the guest is sent back to the entry screen.
 
+Rooms in the web app:
+
+- `/rooms` (Hangouts) lists open public rooms from `GET /api/rooms` and checks again every 30 seconds. "Start a room" makes a public or private room; a private room shows its invite as a ticket straight away, because the API only returns the invite once.
+- `/rooms/[publicId]` is the live room. It opens the SignalR hub at `/hubs/room` (the guest cookie goes along; the anti-forgery header is sent on the opening handshake), calls `JoinRoom`, and keeps messages, presence and typing in the TanStack Query cache. Opening a public room's link joins it first. After a dropped connection it reconnects on its own (straight away, then after 2, 5, 10, 15 and 30 seconds), joins again and loads a fresh snapshot; after that it shows "Lost the connection" with Try again.
+- `/join/[token]` is a private invite link. The token goes to `POST /api/invitations/join` in the body, then the page moves to the room so the invite leaves the address bar. Someone without a guest yet makes one first and is taken to the invite after.
+- To try it, open the app in two different browsers (or a normal and a private window), make a guest in each, and open the same room. The API's `WEB_BASE_URL` must be the web app's exact origin, or the hub refuses the connection.
+
 The developer status chip (mobile header, or the bottom of the desktop sidebar) calls `GET /health` from the browser and shows what the API reports. A 503 still shows each service's status; a timeout after 10 seconds or a refused connection shows "Can't reach the API".
 
 Web checks:
