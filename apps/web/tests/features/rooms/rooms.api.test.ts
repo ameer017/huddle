@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfToken } from "@/features/guest/guest.api";
-import { createRoom, joinInvitation, leaveRoom, listPublicRooms, RoomApiError } from "@/features/rooms/rooms.api";
+import { createRoom, joinInvitation, leaveRoom, listMyRooms, listPublicRooms, reissueInvitation, RoomApiError } from "@/features/rooms/rooms.api";
 import { hubErrorKind, isStaleTokenError } from "@/features/rooms/rooms.hub";
 import { CSRF_TOKEN, GUEST_API } from "@tests/factories/guest.factory";
 import { buildJsonResponse, buildNetworkFailure } from "@tests/factories/http.factory";
@@ -31,6 +31,29 @@ describe("listPublicRooms", () => {
 
   it("says unreachable when the API doesn't answer", async () => {
     await expect(listPublicRooms(GUEST_API, { fetchImpl: buildNetworkFailure() })).rejects.toMatchObject({ kind: "unreachable" });
+  });
+});
+
+describe("listMyRooms", () => {
+  it("asks for the rooms this guest already belongs to", async () => {
+    const room = buildRoomSummary({ type: "private" });
+    const fetchImpl = fetchAnswering((url) => {
+      expect(url.pathname).toBe("/api/rooms/mine");
+      return buildJsonResponse(200, [room]);
+    });
+    await expect(listMyRooms(GUEST_API, { fetchImpl })).resolves.toEqual([room]);
+  });
+});
+
+describe("reissueInvitation", () => {
+  it("posts to the room's invitations endpoint and keeps the new token", async () => {
+    const fetchImpl = fetchAnswering(() => buildJsonResponse(200, { ...buildRoomSummary({ type: "private" }), invitationToken: "tok_new" }));
+    const room = await reissueInvitation(GUEST_API, "room_late", { fetchImpl });
+    expect(room.invitationToken).toBe("tok_new");
+    const [input, init] = fetchImpl.mock.calls.at(-1)!;
+    expect(String(input)).toBe(`${GUEST_API}/api/rooms/room_late/invitations`);
+    expect(init?.method).toBe("POST");
+    expect(new Headers(init?.headers).get("X-CSRF-Token")).toBe(CSRF_TOKEN);
   });
 });
 

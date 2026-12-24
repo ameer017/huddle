@@ -7,7 +7,7 @@ import { HangoutsScreen } from "@/features/rooms/rooms.hangouts";
 import { inviteToken, resetInvites } from "@/features/rooms/rooms.invites";
 import { buildGuestProfile, CSRF_TOKEN, GUEST_API } from "@tests/factories/guest.factory";
 import { buildJsonResponse, buildNetworkFailure } from "@tests/factories/http.factory";
-import { buildFakeRoomsApi, buildRoomSummary } from "@tests/factories/rooms.factory";
+import { buildRoomsApiFactory, buildRoomSummary } from "@tests/factories/rooms.factory";
 import { createTestQueryClient } from "@tests/support/query.client";
 import { renderWithProviders } from "@tests/support/render.providers";
 
@@ -35,7 +35,7 @@ function renderHangouts() {
 describe("HangoutsScreen", () => {
   it("lists open rooms with their seats and lets a guest join", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", buildFakeRoomsApi({ rooms: [buildRoomSummary(), buildRoomSummary({ publicId: "room_books", title: "Book nerds unite", capacity: 8, occupancy: 8 })] }));
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [buildRoomSummary(), buildRoomSummary({ publicId: "room_books", title: "Book nerds unite", capacity: 8, occupancy: 8 })] }));
     renderHangouts();
 
     const late = (await screen.findByRole("heading", { name: "Late night chat" })).closest("li")!;
@@ -49,7 +49,7 @@ describe("HangoutsScreen", () => {
   });
 
   it("shows an empty state, never made-up rooms", async () => {
-    vi.stubGlobal("fetch", buildFakeRoomsApi({ rooms: [] }));
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [] }));
     renderHangouts();
     expect(await screen.findByText("No rooms open yet")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Join" })).not.toBeInTheDocument();
@@ -61,9 +61,34 @@ describe("HangoutsScreen", () => {
     renderHangouts();
     // The list tries once more before it gives up, so this takes about a second.
     expect(await screen.findByText("Couldn't load rooms", undefined, { timeout: 3_000 })).toBeInTheDocument();
-    vi.stubGlobal("fetch", buildFakeRoomsApi());
-    await user.click(screen.getByRole("button", { name: "Try again" }));
+    vi.stubGlobal("fetch", buildRoomsApiFactory());
+    await user.click(screen.getAllByRole("button", { name: "Try again" }).at(-1)!);
     expect(await screen.findByRole("heading", { name: "Late night chat" })).toBeInTheDocument();
+  });
+
+  it("lists rooms the guest is already in, including private ones, and opens them without joining again", async () => {
+    const user = userEvent.setup();
+    const fetchImpl = buildRoomsApiFactory({
+      rooms: [buildRoomSummary(), buildRoomSummary({ publicId: "room_books", title: "Book nerds unite" })],
+      mine: [
+        buildRoomSummary({ publicId: "room_secret", title: "Puzzle club", type: "private", capacity: 8, occupancy: 2 }),
+        buildRoomSummary(),
+      ],
+    });
+    vi.stubGlobal("fetch", fetchImpl);
+    renderHangouts();
+
+    const yours = await screen.findByRole("heading", { name: "Your rooms" });
+    const section = yours.closest("section")!;
+    expect(within(section).getByRole("heading", { name: /Puzzle club/ })).toBeInTheDocument();
+    expect(within(section).getByText("Private")).toBeInTheDocument();
+    expect(within(section).getByRole("heading", { name: "Late night chat" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Open now" }).closest("section")).not.toHaveTextContent("Late night chat");
+    expect(screen.getByRole("heading", { name: "Book nerds unite" })).toBeInTheDocument();
+
+    await user.click(within(section).getAllByRole("button", { name: "Open" })[0]!);
+    expect(router.push).toHaveBeenCalledWith("/rooms/room_secret");
+    expect(fetchImpl.mock.calls.some(([input, init]) => (init?.method ?? "GET") === "POST" && String(input).includes("/join"))).toBe(false);
   });
 
   it("makes a private room and hands out its invite, kept in memory only", async () => {
@@ -101,7 +126,7 @@ describe("HangoutsScreen", () => {
 
   it("asks for a name before opening a room", async () => {
     const user = userEvent.setup();
-    vi.stubGlobal("fetch", buildFakeRoomsApi({ rooms: [] }));
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [] }));
     renderHangouts();
     await user.click((await screen.findAllByRole("button", { name: "Start a room" }))[0]!);
     const sheet = await screen.findByRole("dialog", { name: "Start a room" });

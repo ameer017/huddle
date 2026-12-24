@@ -3,23 +3,42 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef } from "react";
 import { apiBaseUrl } from "@/lib/lib.config";
-import { closeRoom, createRoom, joinInvitation, joinPublicRoom, leaveRoom, type CreateRoomInput } from "./rooms.api";
+import { closeRoom, createRoom, joinInvitation, joinPublicRoom, leaveRoom, reissueInvitation, type CreateRoomInput } from "./rooms.api";
 import { rememberInvite } from "./rooms.invites";
 import { roomPath } from "./rooms.paths";
-import { publicRoomsQueryOptions, roomKeys } from "./rooms.queries";
+import { myRoomsQueryOptions, publicRoomsQueryOptions, roomKeys } from "./rooms.queries";
+
+function invalidateRoomLists(queryClient: ReturnType<typeof useQueryClient>, baseUrl: string) {
+  void queryClient.invalidateQueries({ queryKey: roomKeys.publicList(baseUrl) });
+  void queryClient.invalidateQueries({ queryKey: roomKeys.mine(baseUrl) });
+}
 
 export function usePublicRooms(baseUrl: string = apiBaseUrl) {
   return useQuery(publicRoomsQueryOptions(baseUrl));
 }
 
-/** Opens a room. A private room's invite is kept in this tab's memory, since the API only gives it out once. */
+export function useMyRooms(baseUrl: string = apiBaseUrl) {
+  return useQuery(myRoomsQueryOptions(baseUrl));
+}
+
+/** Opens a room. A private room's invite is kept in this tab's memory until the host reissues it or the tab is closed. */
 export function useCreateRoom(baseUrl: string = apiBaseUrl) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: CreateRoomInput) => createRoom(baseUrl, input),
     onSuccess: (room) => {
       if (room.invitationToken) rememberInvite(room.publicId, room.invitationToken);
-      if (room.type === "public") void queryClient.invalidateQueries({ queryKey: roomKeys.publicList(baseUrl) });
+      invalidateRoomLists(queryClient, baseUrl);
+    },
+  });
+}
+
+/** Host-only: mint a new private invite and keep it in this tab's memory. */
+export function useReissueInvitation(baseUrl: string = apiBaseUrl) {
+  return useMutation({
+    mutationFn: (publicId: string) => reissueInvitation(baseUrl, publicId),
+    onSuccess: (room) => {
+      if (room.invitationToken) rememberInvite(room.publicId, room.invitationToken);
     },
   });
 }
@@ -36,7 +55,7 @@ export function useLeaveRoom(baseUrl: string = apiBaseUrl) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (publicId: string) => leaveRoom(baseUrl, publicId),
-    onSettled: () => void queryClient.invalidateQueries({ queryKey: roomKeys.publicList(baseUrl) }),
+    onSettled: () => invalidateRoomLists(queryClient, baseUrl),
   });
 }
 
@@ -68,7 +87,7 @@ export function useLeaveOnExit(publicId: string, skip: boolean, baseUrl: string 
         done.current = true;
         void leaveRoom(baseUrl, publicId)
           .catch(() => undefined)
-          .finally(() => void queryClient.invalidateQueries({ queryKey: roomKeys.publicList(baseUrl) }));
+          .finally(() => invalidateRoomLists(queryClient, baseUrl));
       }, 0);
     };
   }, [publicId, baseUrl, queryClient]);

@@ -3,21 +3,23 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { resetCsrfToken } from "@/features/guest/guest.api";
 import { guestKeys } from "@/features/guest/guest.queries";
+import { inviteToken, resetInvites } from "@/features/rooms/rooms.invites";
 import { RoomScreen } from "@/features/rooms/rooms.view";
 import { buildGuestProfile, GUEST_API } from "@tests/factories/guest.factory";
-import { buildChatMessage, buildFakeConnection, buildFakeRoomsApi, buildParticipant, buildPresenceGuest, buildRoomSnapshot, buildRoomSummary } from "@tests/factories/rooms.factory";
+import { buildChatMessage, buildFakeConnection, buildRoomsApiFactory, buildParticipant, buildPresenceGuest, buildRoomSnapshot, buildRoomSummary } from "@tests/factories/rooms.factory";
 import { createTestQueryClient } from "@tests/support/query.client";
 import { renderWithProviders } from "@tests/support/render.providers";
 
 const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/rooms/room_late" }));
 
-beforeEach(() => vi.stubGlobal("fetch", buildFakeRoomsApi()));
+beforeEach(() => vi.stubGlobal("fetch", buildRoomsApiFactory()));
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   router.push.mockReset();
   resetCsrfToken();
+  resetInvites();
 });
 
 function renderRoom(fake = buildFakeConnection()) {
@@ -103,7 +105,7 @@ describe("RoomScreen", () => {
   });
 
   it("says the room isn't here when it's private and the guest has no invite", async () => {
-    vi.stubGlobal("fetch", buildFakeRoomsApi({ joinStatus: 404 }));
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ joinStatus: 404 }));
     renderRoom(buildFakeConnection({ handlers: { JoinRoom: () => Promise.reject(new Error("HubException: Room was not found.")) } }));
     expect(await screen.findByRole("heading", { name: "This room isn't here" })).toBeInTheDocument();
   });
@@ -208,6 +210,29 @@ describe("RoomScreen", () => {
     renderRoom(buildFakeConnection({ snapshot: soon }));
     await screen.findByText("Hey!");
     expect(await screen.findByRole("heading", { name: "This room has closed" }, { timeout: 2000 })).toBeInTheDocument();
+  });
+
+  it("lets the private-room host mint a new invite when this tab no longer has one", async () => {
+    const user = userEvent.setup();
+    const me = { publicId: "gst_test", nickname: "Calm Otter", avatarId: "fox" };
+    const secret = buildRoomSummary({ publicId: "room_late", title: "Puzzle club", type: "private", capacity: 8, occupancy: 1 });
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [secret], mine: [secret], invitationToken: "tok_new" }));
+    renderRoom(
+      buildFakeConnection({
+        snapshot: buildRoomSnapshot({
+          room: secret,
+          participants: [buildParticipant({ ...me, role: "host" })],
+          presence: [me],
+          messages: [],
+        }),
+      }),
+    );
+    await user.click(await screen.findByRole("button", { name: "Room details" }));
+    expect(await screen.findByText("This tab no longer has the invite link. Make a new one to share; the old link will stop working.")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Make a new invite" }));
+    await user.click(screen.getByRole("button", { name: "Yes, make a new one" }));
+    expect(await screen.findByDisplayValue(/\/join\/tok_new$/)).toBeInTheDocument();
+    expect(inviteToken("room_late")).toBe("tok_new");
   });
 
   it("goes back to Hangouts straight away and leaves through the API", async () => {

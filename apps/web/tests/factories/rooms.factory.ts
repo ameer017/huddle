@@ -84,19 +84,31 @@ export function buildFakeConnection({ snapshot = buildRoomSnapshot(), handlers =
   };
 }
 
-/** A fetch for the room endpoints. Only what the room tests need: the CSRF token, joining and leaving. */
-export function buildFakeRoomsApi({ rooms = [buildRoomSummary()] as RoomSummary[], joinStatus = 200 } = {}) {
+/** A fetch for the room endpoints. Only what the room tests need: the CSRF token, lists, joining, leaving and reissuing. */
+export function buildRoomsApiFactory({
+  rooms = [buildRoomSummary()] as RoomSummary[],
+  mine = [] as RoomSummary[],
+  joinStatus = 200,
+  invitationToken = "tok_reissued",
+} = {}) {
   return vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
     const method = init.method ?? "GET";
     if (url.pathname === "/api/guest/csrf") return buildJsonResponse(200, { token: CSRF_TOKEN });
     if (method === "GET" && url.pathname === "/api/rooms") return buildJsonResponse(200, rooms);
+    if (method === "GET" && url.pathname === "/api/rooms/mine") return buildJsonResponse(200, mine);
     if (method === "POST" && /\/join$/.test(url.pathname)) {
       if (joinStatus === 409) return buildJsonResponse(409, { title: "Room is full.", status: 409 });
       if (joinStatus === 404) return buildJsonResponse(404, { title: "Room was not found.", status: 404 });
-      return buildJsonResponse(200, rooms[0] ?? buildRoomSummary());
+      return buildJsonResponse(200, rooms[0] ?? mine[0] ?? buildRoomSummary());
     }
     if (method === "POST" && /\/leave$/.test(url.pathname)) return new Response(null, { status: 204 });
+    if (method === "POST" && /\/close$/.test(url.pathname)) return new Response(null, { status: 204 });
+    if (method === "POST" && /\/invitations$/.test(url.pathname)) {
+      const publicId = url.pathname.split("/")[3] ?? "room_late";
+      const room = [...mine, ...rooms].find((item) => item.publicId === publicId) ?? buildRoomSummary({ publicId, type: "private" });
+      return buildJsonResponse(200, { ...room, invitationToken });
+    }
     return buildJsonResponse(404, { title: "Not found", status: 404 });
   });
 }

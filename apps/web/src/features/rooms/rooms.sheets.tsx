@@ -14,7 +14,7 @@ import { InviteTicket } from "./rooms.invite-ticket";
 import { inviteToken } from "./rooms.invites";
 import { SeatDots } from "./rooms.seats";
 import { timeLeft } from "./rooms.time";
-import { useCloseRoom } from "./rooms.use-rooms";
+import { useCloseRoom, useReissueInvitation } from "./rooms.use-rooms";
 
 /**
  * Who's in the room: everyone with a seat, connected people first with a green dot ("Here"),
@@ -32,7 +32,7 @@ export function PeopleList({ room, myId }: { room: LiveRoom; myId: string | unde
           <li key={person.publicId} className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
             <span className="relative">
               <GuestAvatar avatarId={person.avatarId} nickname={person.nickname} size={40} decorative className={cx(!here && "opacity-60")} />
-              <span className="absolute -bottom-0.5 -end-0.5 rounded-full bg-surface p-[3px]">
+              <span className="absolute -bottom-0.5 -inset-e-0.5 rounded-full bg-surface p-0.75">
                 <StatusDot tone={here ? "ok" : "unknown"} size="sm" />
               </span>
             </span>
@@ -73,19 +73,24 @@ export function PeopleSheet({ open, onClose, room, myId }: { open: boolean; onCl
   );
 }
 
-/** Room details: name, type and time left; for a private room the invite (if this tab still has it); for its host, "Close the room for everyone". */
+/** Room details: name, type and time left; for a private room the invite (or a new one, if you're the host); for its host, "Close the room for everyone". */
 export function InfoSheet({ open, onClose, room, isHost, onClosed }: { open: boolean; onClose: () => void; room: LiveRoom; isHost: boolean; onClosed: () => void }) {
   const { t, format } = useInternationalization();
   const titleId = useId();
   const close = useCloseRoom();
+  const reissue = useReissueInvitation();
   const [confirming, setConfirming] = useState(false);
+  const [reissuing, setReissuing] = useState(false);
   const { room: summary } = room;
   const isPrivate = summary.type === "private";
-  const token = isPrivate ? inviteToken(summary.publicId) : null;
+  const [issued, setIssued] = useState<string | null>(null);
+  const token = isPrivate ? (issued ?? inviteToken(summary.publicId)) : null;
 
   const dismiss = () => {
     setConfirming(false);
+    setReissuing(false);
     close.reset();
+    reissue.reset();
     onClose();
   };
 
@@ -108,15 +113,51 @@ export function InfoSheet({ open, onClose, room, isHost, onClosed }: { open: boo
           token ? (
             <InviteTicket token={token} roomTitle={summary.title} />
           ) : (
-            <p className="rounded-[var(--radius-card)] bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t("rooms.room.inviteGone")}</p>
+            <p className="rounded-card bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t(isHost ? "rooms.room.inviteGoneHost" : "rooms.room.inviteGone")}</p>
           )
         ) : (
-          <p className="rounded-[var(--radius-card)] bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t("rooms.room.publicNote")}</p>
+          <p className="rounded-card bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t("rooms.room.publicNote")}</p>
         )}
 
         {isPrivate && isHost ? (
+          reissuing ? (
+            <div role="group" className="flex flex-col gap-2.5 rounded-card border border-line bg-elevated p-3.5">
+              <p className="text-sm font-semibold leading-relaxed text-fg">{t("rooms.room.reissueConfirm")}</p>
+              {reissue.isError ? (
+                <p role="alert" className="text-sm font-bold text-danger-fg">
+                  {t("rooms.room.reissueError")}
+                </p>
+              ) : null}
+              <div className="flex gap-2">
+                <Button
+                  loading={reissue.isPending}
+                  onClick={() =>
+                    reissue.mutate(summary.publicId, {
+                      onSuccess: (created) => {
+                        if (created.invitationToken) setIssued(created.invitationToken);
+                        setReissuing(false);
+                      },
+                    })
+                  }
+                  className="flex-1"
+                >
+                  {t("rooms.room.reissueYes")}
+                </Button>
+                <Button variant="secondary" onClick={() => setReissuing(false)} className="flex-1">
+                  {t("rooms.create.cancel")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button variant="secondary" size="lg" onClick={() => setReissuing(true)}>
+              {t("rooms.room.reissueInvite")}
+            </Button>
+          )
+        ) : null}
+
+        {isPrivate && isHost ? (
           confirming ? (
-            <div role="group" className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border border-danger/40 bg-danger-soft p-3.5">
+            <div role="group" className="flex flex-col gap-2.5 rounded-card border border-danger/40 bg-danger-soft p-3.5">
               <p className="text-sm font-semibold leading-relaxed text-danger-fg">{t("rooms.room.closeConfirm")}</p>
               {close.isError ? (
                 <p role="alert" className="text-sm font-bold text-danger-fg">

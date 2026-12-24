@@ -2,7 +2,8 @@ import { joinPath } from "./rooms.paths";
 
 /**
  * Invite links. A private room's invite is kept in this tab's memory only (never in localStorage,
- * sessionStorage or a cookie); the API returns it once, when the room is made, so a refresh loses it.
+ * sessionStorage or a cookie). The API returns it when the room is made and when the host reissues
+ * one; a refresh loses whatever this tab was holding.
  */
 const invites = new Map<string, string>();
 

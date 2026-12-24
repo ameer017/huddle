@@ -20,7 +20,7 @@ export type RoomSummary = {
   expiresAt: string;
 };
 
-/** What creating a room returns. A private room's invite token comes back this once and never again. */
+/** What creating a room, or reissuing a private invite, returns. The raw token comes back this once. */
 export type CreatedRoom = RoomSummary & { invitationToken: string | null };
 
 export type RoomParticipant = { publicId: string; nickname: string; avatarId: string; role: "host" | "member"; joinedAt: string };
@@ -149,16 +149,29 @@ function summaryFrom(response: Response, body: unknown): RoomSummary {
   return room;
 }
 
+async function listRooms(baseUrl: string, path: string, options: ApiOptions): Promise<RoomSummary[]> {
+  const response = await send(`${baseUrl}${path}`, { method: "GET" }, options);
+  const body = await readJson(response);
+  if (!response.ok) throw failure(response.status, body);
+  const rooms = parseList(body, parseRoomSummary);
+  if (!rooms) throw new RoomApiError("server", response.status);
+  return rooms;
+}
+
+function createdFrom(response: Response, body: unknown): CreatedRoom {
+  const room = summaryFrom(response, body);
+  const token = isRecord(body) && str(body.invitationToken) && body.invitationToken !== "" ? body.invitationToken : null;
+  return { ...room, invitationToken: token };
+}
+
 /** Active public rooms. Private rooms never show up here. */
 export function listPublicRooms(baseUrl: string, options: ApiOptions = {}): Promise<RoomSummary[]> {
-  return guard(async () => {
-    const response = await send(`${baseUrl}/api/rooms`, { method: "GET" }, options);
-    const body = await readJson(response);
-    if (!response.ok) throw failure(response.status, body);
-    const rooms = parseList(body, parseRoomSummary);
-    if (!rooms) throw new RoomApiError("server", response.status);
-    return rooms;
-  });
+  return guard(() => listRooms(baseUrl, "/api/rooms", options));
+}
+
+/** Active rooms this guest already belongs to, including private ones. */
+export function listMyRooms(baseUrl: string, options: ApiOptions = {}): Promise<RoomSummary[]> {
+  return guard(() => listRooms(baseUrl, "/api/rooms/mine", options));
 }
 
 export function createRoom(baseUrl: string, input: CreateRoomInput, options: ApiOptions = {}): Promise<CreatedRoom> {
@@ -169,9 +182,15 @@ export function createRoom(baseUrl: string, input: CreateRoomInput, options: Api
       { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) },
       options,
     );
-    const room = summaryFrom(response, body);
-    const token = isRecord(body) && str(body.invitationToken) && body.invitationToken !== "" ? body.invitationToken : null;
-    return { ...room, invitationToken: token };
+    return createdFrom(response, body);
+  });
+}
+
+/** The private-room host mints a new invite. The previous token stops working. */
+export function reissueInvitation(baseUrl: string, publicId: string, options: ApiOptions = {}): Promise<CreatedRoom> {
+  return guard(async () => {
+    const { response, body } = await sendProtected(baseUrl, `/api/rooms/${encodeURIComponent(publicId)}/invitations`, { method: "POST" }, options);
+    return createdFrom(response, body);
   });
 }
 

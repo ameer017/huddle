@@ -50,6 +50,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `/join/[token]` invite links, with the token sent in the request body and removed from the address once joined; guests without a session make one first and are taken to the invite after
 - `GET /api/rooms/mine` lists rooms the guest already belongs to, including private rooms
 - `POST /api/rooms/{publicId}/invitations` lets a private-room host mint a new invite and revoke the previous token
+- Hangouts lists rooms the guest is already in, including private rooms, and opens them without joining again
+- The private-room host can mint a new invite from Room details when this tab no longer has the link
 
 ### Changed
 
