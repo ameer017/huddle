@@ -58,6 +58,20 @@ public sealed class GuestSessionLookup
         throw new GuestSessionInactiveException();
     }
 
+    public async Task<GuestSession> RequireOnboardedAsync(
+        string? rawToken,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var session = await RequireActiveAsync(rawToken, cancellationToken);
+        if (!ToProfile(session).HasCompletedOnboarding)
+        {
+            throw new GuestOnboardingRequiredException();
+        }
+
+        return session;
+    }
+
     public static GuestProfile ToProfile(GuestSession session) =>
         new(
             session.PublicId,

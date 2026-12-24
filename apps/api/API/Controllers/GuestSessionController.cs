@@ -1,4 +1,5 @@
 using API.Guests;
+using API.RateLimiting;
 using Application.Guests.Command;
 using Application.Guests.Core;
 using Microsoft.AspNetCore.Mvc;
@@ -28,7 +29,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpGet("csrf")]
-    [EnableRateLimiting(GuestRateLimiting.CsrfPolicy)]
+    [EnableRateLimiting(ApiRateLimiting.GuestCsrfPolicy)]
     public ActionResult<GuestCsrfToken> GetCsrf()
     {
         return Ok(new GuestCsrfToken(GuestCsrf.Issue(HttpContext)));
@@ -47,7 +48,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPost("create-session")]
-    [EnableRateLimiting(GuestRateLimiting.CreatePolicy)]
+    [EnableRateLimiting(ApiRateLimiting.GuestCreatePolicy)]
     public async Task<ActionResult<GuestProfile>> CreateSession(CancellationToken cancellationToken)
     {
         var issued = await _createGuestSession.ExecuteAsync(
@@ -64,7 +65,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPatch("update-profile")]
-    [EnableRateLimiting(GuestRateLimiting.WritePolicy)]
+    [EnableRateLimiting(ApiRateLimiting.GuestWritePolicy)]
     public async Task<ActionResult<GuestProfile>> UpdateProfile(
         [FromBody] GuestProfileUpdate update,
         CancellationToken token
@@ -79,7 +80,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPost("attest-age")]
-    [EnableRateLimiting(GuestRateLimiting.WritePolicy)]
+    [EnableRateLimiting(ApiRateLimiting.GuestWritePolicy)]
     public async Task<ActionResult<GuestProfile>> AttestAge(CancellationToken cancellationToken)
     {
         var profile = await _attestAge.ExecuteAsync(
@@ -90,7 +91,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPost("logout")]
-    [EnableRateLimiting(GuestRateLimiting.WritePolicy)]
+    [EnableRateLimiting(ApiRateLimiting.GuestWritePolicy)]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         await _logout.ExecuteAsync(GuestSessionContext.GetToken(HttpContext), cancellationToken);

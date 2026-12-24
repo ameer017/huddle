@@ -30,6 +30,11 @@ public class GuestSessionStore : IGuestSessionStore
             cancellationToken
         );
 
+    public Task<GuestSession?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    ) => _context.GuestSessions.FirstOrDefaultAsync(session => session.Id == id, cancellationToken);
+
     public async Task AddAsync(
         GuestSession session,
         CancellationToken cancellationToken = default

@@ -1,4 +1,5 @@
 using Application.Guests.Core;
+using Application.Rooms.Core;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace API.Guests;
@@ -27,6 +28,52 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
                 httpContext,
                 "Age attestation is required.",
                 StatusCodes.Status403Forbidden
+            );
+            return true;
+        }
+
+        if (exception is GuestOnboardingRequiredException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Onboarding is required.",
+                StatusCodes.Status403Forbidden
+            );
+            return true;
+        }
+
+        if (exception is RoomNotFoundException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Room was not found.",
+                StatusCodes.Status404NotFound
+            );
+            return true;
+        }
+
+        if (exception is RoomAccessDeniedException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Room access is denied.",
+                StatusCodes.Status403Forbidden
+            );
+            return true;
+        }
+
+        if (exception is RoomFullException)
+        {
+            await WriteProblemAsync(httpContext, "Room is full.", StatusCodes.Status409Conflict);
+            return true;
+        }
+
+        if (exception is RoomNotJoinableException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Room is not available.",
+                StatusCodes.Status409Conflict
             );
             return true;
         }

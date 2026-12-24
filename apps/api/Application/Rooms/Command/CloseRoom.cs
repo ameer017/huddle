@@ -1,0 +1,70 @@
+using Application.Guests.Core;
+using Application.Rooms.Core;
+using Domain.Rooms;
+
+namespace Application.Rooms.Command;
+
+public sealed class CloseRoom
+{
+    private readonly IRoomStore _rooms;
+    private readonly GuestSessionLookup _sessions;
+    private readonly RoomAccess _access;
+    private readonly TimeProvider _clock;
+
+    public CloseRoom(
+        IRoomStore rooms,
+        GuestSessionLookup sessions,
+        RoomAccess access,
+        TimeProvider clock
+    )
+    {
+        _rooms = rooms;
+        _sessions = sessions;
+        _access = access;
+        _clock = clock;
+    }
+
+    public async Task ExecuteAsync(
+        string? rawToken,
+        string publicId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var guest = await _sessions.RequireOnboardedAsync(rawToken, cancellationToken);
+
+        await _rooms.ExecuteInTransactionAsync(
+            async ct =>
+            {
+                var (room, membership) = await _access.RequireMembershipAsync(publicId, guest, ct);
+                if (room.Type != RoomType.Private)
+                {
+                    throw new RoomAccessDeniedException();
+                }
+
+                if (membership.Role != RoomRole.Host || room.HostGuestSessionId != guest.Id)
+                {
+                    throw new RoomAccessDeniedException();
+                }
+
+                var now = _clock.GetUtcNow();
+                try
+                {
+                    room.Close(now);
+                }
+                catch (InvalidOperationException)
+                {
+                    throw new RoomNotJoinableException();
+                }
+
+                var invitations = await _rooms.ListInvitationsAsync(room.Id, ct);
+                foreach (var invitation in invitations)
+                {
+                    invitation.Revoke(now);
+                }
+
+                await _rooms.SaveChangesAsync(ct);
+            },
+            cancellationToken
+        );
+    }
+}

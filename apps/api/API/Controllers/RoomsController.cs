@@ -1,0 +1,134 @@
+using API.Guests;
+using API.RateLimiting;
+using Application.Rooms.Command;
+using Application.Rooms.Core;
+using Application.Rooms.Queries;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+
+namespace API.Controllers;
+
+[Route("api/rooms")]
+public class RoomsController : BaseApiController
+{
+    private readonly ListPublicRooms _listPublicRooms;
+    private readonly CreateRoom _createRoom;
+    private readonly GetRoom _getRoom;
+    private readonly ListParticipants _listParticipants;
+    private readonly JoinPublicRoom _joinPublicRoom;
+    private readonly LeaveRoom _leaveRoom;
+    private readonly CloseRoom _closeRoom;
+
+    public RoomsController(
+        ListPublicRooms listPublicRooms,
+        CreateRoom createRoom,
+        GetRoom getRoom,
+        ListParticipants listParticipants,
+        JoinPublicRoom joinPublicRoom,
+        LeaveRoom leaveRoom,
+        CloseRoom closeRoom
+    )
+    {
+        _listPublicRooms = listPublicRooms;
+        _createRoom = createRoom;
+        _getRoom = getRoom;
+        _listParticipants = listParticipants;
+        _joinPublicRoom = joinPublicRoom;
+        _leaveRoom = leaveRoom;
+        _closeRoom = closeRoom;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IReadOnlyList<RoomSummary>>> List(
+        CancellationToken cancellationToken
+    )
+    {
+        var rooms = await _listPublicRooms.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            cancellationToken
+        );
+        return Ok(rooms);
+    }
+
+    [HttpPost]
+    [EnableRateLimiting(ApiRateLimiting.RoomWritePolicy)]
+    public async Task<ActionResult<CreatedRoom>> Create(
+        [FromBody] CreateRoomRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var created = await _createRoom.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            request,
+            cancellationToken
+        );
+        return Ok(created);
+    }
+
+    [HttpGet("{publicId}")]
+    public async Task<ActionResult<RoomSummary>> Get(
+        string publicId,
+        CancellationToken cancellationToken
+    )
+    {
+        var room = await _getRoom.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            cancellationToken
+        );
+        return Ok(room);
+    }
+
+    [HttpGet("{publicId}/participants")]
+    public async Task<ActionResult<IReadOnlyList<RoomParticipantView>>> Participants(
+        string publicId,
+        CancellationToken cancellationToken
+    )
+    {
+        var participants = await _listParticipants.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            cancellationToken
+        );
+        return Ok(participants);
+    }
+
+    [HttpPost("{publicId}/join")]
+    [EnableRateLimiting(ApiRateLimiting.RoomJoinPolicy)]
+    public async Task<ActionResult<RoomSummary>> Join(
+        string publicId,
+        CancellationToken cancellationToken
+    )
+    {
+        var room = await _joinPublicRoom.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            cancellationToken
+        );
+        return Ok(room);
+    }
+
+    [HttpPost("{publicId}/leave")]
+    [EnableRateLimiting(ApiRateLimiting.RoomWritePolicy)]
+    public async Task<IActionResult> Leave(string publicId, CancellationToken cancellationToken)
+    {
+        await _leaveRoom.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            cancellationToken
+        );
+        return NoContent();
+    }
+
+    [HttpPost("{publicId}/close")]
+    [EnableRateLimiting(ApiRateLimiting.RoomWritePolicy)]
+    public async Task<IActionResult> Close(string publicId, CancellationToken cancellationToken)
+    {
+        await _closeRoom.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            cancellationToken
+        );
+        return NoContent();
+    }
+}

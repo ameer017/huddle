@@ -1,6 +1,9 @@
 using Application.Guests.Command;
 using Application.Guests.Core;
 using Application.Guests.Queries;
+using Application.Rooms.Command;
+using Application.Rooms.Core;
+using Application.Rooms.Queries;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -18,12 +21,23 @@ public static class DependencyInjection
         services.AddPersistence(configuration);
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<IGuestTokenService, GuestTokenService>();
+        services.AddSingleton<IRoomTokenService, RoomTokenService>();
         services.AddScoped<GuestSessionLookup>();
         services.AddScoped<CreateSession>();
         services.AddScoped<UpdateProfile>();
         services.AddScoped<AttestAge>();
         services.AddScoped<Logout>();
         services.AddScoped<GetCurrent>();
+        services.AddScoped<RoomAccess>();
+        services.AddScoped<RoomMembership>();
+        services.AddScoped<CreateRoom>();
+        services.AddScoped<JoinPublicRoom>();
+        services.AddScoped<JoinInvitation>();
+        services.AddScoped<LeaveRoom>();
+        services.AddScoped<CloseRoom>();
+        services.AddScoped<ListPublicRooms>();
+        services.AddScoped<GetRoom>();
+        services.AddScoped<ListParticipants>();
         return services;
     }
 

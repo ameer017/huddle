@@ -1,6 +1,7 @@
 using API.Configuration;
 using API.Guests;
 using API.Health;
+using API.RateLimiting;
 using Application;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 
@@ -15,7 +16,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GuestSessionExceptionHandler>();
-builder.Services.AddGuestRateLimiting(builder.Configuration);
+builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 
 if (!string.IsNullOrWhiteSpace(webOrigin))
