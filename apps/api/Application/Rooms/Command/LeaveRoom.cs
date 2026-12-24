@@ -1,4 +1,5 @@
 using Application.Guests.Core;
+using Application.Matchmaking.Command;
 using Application.Rooms.Core;
 using Domain.Rooms;
 
@@ -9,18 +10,21 @@ public sealed class LeaveRoom
     private readonly IRoomStore _rooms;
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
+    private readonly DeclineMatch _decline;
     private readonly TimeProvider _clock;
 
     public LeaveRoom(
         IRoomStore rooms,
         GuestSessionLookup sessions,
         RoomAccess access,
+        DeclineMatch decline,
         TimeProvider clock
     )
     {
         _rooms = rooms;
         _sessions = sessions;
         _access = access;
+        _decline = decline;
         _clock = clock;
     }
 
@@ -31,6 +35,12 @@ public sealed class LeaveRoom
     )
     {
         var guest = await _sessions.RequireOnboardedAsync(rawToken, cancellationToken);
+        var (current, _) = await _access.RequireMembershipAsync(publicId, guest, cancellationToken);
+        if (current.IsMatched)
+        {
+            await _decline.ExecuteAsync(rawToken, cancellationToken);
+            return;
+        }
 
         await _rooms.ExecuteInTransactionAsync(
             async ct =>

@@ -106,6 +106,135 @@ namespace Persistence.Migrations
                     b.ToTable("GuestSessions");
                 });
 
+            modelBuilder.Entity("Domain.Matchmaking.Activity", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("Enabled")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MaxPlayers")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("MinPlayers")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("Activities", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = new Guid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"),
+                            Enabled = true,
+                            MaxPlayers = 8,
+                            MinPlayers = 2,
+                            Name = "Trivia Battle",
+                            Slug = "trivia"
+                        },
+                        new
+                        {
+                            Id = new Guid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2"),
+                            Enabled = true,
+                            MaxPlayers = 8,
+                            MinPlayers = 2,
+                            Name = "Would You Rather",
+                            Slug = "would-you-rather"
+                        },
+                        new
+                        {
+                            Id = new Guid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"),
+                            Enabled = true,
+                            MaxPlayers = 8,
+                            MinPlayers = 4,
+                            Name = "Find the Impostor",
+                            Slug = "impostor"
+                        });
+                });
+
+            modelBuilder.Entity("Domain.Matchmaking.MatchmakingPreference", b =>
+                {
+                    b.Property<Guid>("TicketId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("InterestKey")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("TicketId", "InterestKey");
+
+                    b.ToTable("MatchmakingPreferences", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Matchmaking.MatchmakingTicket", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ActivityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Language")
+                        .HasMaxLength(8)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("MatchedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Mode")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PreferredGroupSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid?>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActivityId");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("GuestSessionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_MatchmakingTickets_GuestSessionId_Open")
+                        .HasFilter("Status IN (0, 1)");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("GuestSessionId", "Status");
+
+                    b.ToTable("MatchmakingTickets", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Rooms.Room", b =>
                 {
                     b.Property<Guid>("Id")
@@ -254,8 +383,42 @@ namespace Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domain.Matchmaking.MatchmakingPreference", b =>
+                {
+                    b.HasOne("Domain.Matchmaking.MatchmakingTicket", null)
+                        .WithMany()
+                        .HasForeignKey("TicketId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Matchmaking.MatchmakingTicket", b =>
+                {
+                    b.HasOne("Domain.Matchmaking.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("GuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Domain.Rooms.Room", b =>
                 {
+                    b.HasOne("Domain.Matchmaking.Activity", null)
+                        .WithMany()
+                        .HasForeignKey("ActivityId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("Domain.Guests.GuestSession", null)
                         .WithMany()
                         .HasForeignKey("HostGuestSessionId")

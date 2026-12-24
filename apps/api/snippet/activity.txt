@@ -12,7 +12,7 @@
     "slug": "would-you-rather",
     "name": "Would You Rather",
     "minPlayers": 2,
-    "maxPlayers": 10,
+    "maxPlayers": 8,
     "enabled": true
   },
   {

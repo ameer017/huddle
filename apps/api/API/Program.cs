@@ -2,8 +2,10 @@ using API.Chat;
 using API.Configuration;
 using API.Guests;
 using API.Health;
+using API.Matchmaking;
 using API.RateLimiting;
 using Application;
+using Application.Matchmaking.Core;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.SignalR;
 using StackExchange.Redis;
@@ -24,6 +26,8 @@ builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddSingleton<RoomHubRateLimitFilter>();
 builder.Services.AddSingleton<RoomHubNotifier>();
+builder.Services.AddSingleton<IMatchNotifier, LobbyHubNotifier>();
+builder.Services.AddHostedService<MatchmakingWorker>();
 
 var signalR = builder.Services.AddSignalR(options =>
 {
@@ -94,6 +98,7 @@ app.MapHealthChecks(
 );
 app.MapControllers();
 app.MapHub<RoomHub>("/hubs/room");
+app.MapHub<LobbyHub>("/hubs/lobby");
 
 app.Run();
 

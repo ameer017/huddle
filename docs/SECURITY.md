@@ -70,7 +70,7 @@ Proposed initial limits, to be confirmed in implementation:
 
 Anonymous identity is cheap to recreate. Controls therefore focus on rate, room safety, and reporting rather than on pretending guests are durable accounts.
 
-- Rate-limit session creation, room joins, messages, typing, matchmaking, reports, and activity submissions. Chat sends are limited to 30 per minute per IP, and typing to 60 per minute per IP.
+- Rate-limit session creation, room joins, messages, typing, matchmaking, reports, and activity submissions. Chat sends are limited to 30 per minute per IP, typing to 60 per minute per IP, and matchmaking writes to 30 per minute per IP.
 - Use Redis counters so limits survive multiple API instances.
 - Add slow-mode or temporary send blocks after flooding.
 - Allow guests to leave, mute, block, and report.
