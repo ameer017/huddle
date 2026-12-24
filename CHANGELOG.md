@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Design system tokens for light and dark themes, theme preference saved on the device, and `docs/DESIGN.md`
 - Developer status chip that shows live API, PostgreSQL and Redis health from `GET /health`, with loading, empty, error and unreachable states
 - Web unit tests with Vitest and Testing Library
-- Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
+- Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language menu in the sidebar, server-side language detection, and checks that stop untranslated text from being added
 - TanStack Query for data from the API, with shared defaults, per-feature query keys, a test helper, and a "Frontend state management" section in `docs/ARCHITECTURE.md`
 - All web tests moved into `apps/web/tests/`, mirroring `src/`, with shared test data factories and a `renderWithProviders` helper
 - Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
@@ -53,3 +53,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI backend restore, build, and test now use `apps/api/api.sln`
 - `global.json` pinned back to .NET SDK 8.0.424
 - Guest onboarding now requires age attestation, and the API accepts only the 36 catalog avatar IDs
+- A profile save refused for missing age attestation now sends the guest back to the entry screen
+- Guest CSRF cookie is HttpOnly, guest writes are rate-limited, and validation errors no longer include parameter names

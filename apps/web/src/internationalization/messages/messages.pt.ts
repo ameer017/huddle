@@ -24,9 +24,7 @@ export const pt: Messages = {
   theme: {
     switchToLight: "Mudar para o tema claro",
     switchToDark: "Mudar para o tema escuro",
-    system: "Sistema",
-    light: "Claro",
-    dark: "Escuro",
+    switchToSystem: "Mudar para o tema do sistema",
   },
   lobby: {
     title: "Encontre sua galera.",
@@ -72,10 +70,8 @@ export const pt: Messages = {
   },
   profile: {
     title: "Perfil",
-    description: "Sua identidade de convidado e suas preferências. Não precisa de conta.",
-    appearance: "Aparência",
+    description: "Sua identidade de convidado. Não precisa de conta.",
     language: "Idioma",
-    savedOnDevice: "Salvo neste dispositivo.",
   },
   guest: {
     entry: {
@@ -127,6 +123,7 @@ export const pt: Messages = {
       randomNickname: "Apelido aleatório",
       nicknameHelp: "De 3 a 20 caracteres",
       nicknameError: "Use de 3 a 20 caracteres",
+      ageRequired: "Confirme que você tem 18 anos ou mais para continuar.",
       count: "{count}/{max}",
       avatar: "Avatar",
       avatarSets: "Conjuntos de avatares",

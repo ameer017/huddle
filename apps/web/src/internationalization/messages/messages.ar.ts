@@ -24,9 +24,7 @@ export const ar: Messages = {
   theme: {
     switchToLight: "التبديل إلى المظهر الفاتح",
     switchToDark: "التبديل إلى المظهر الداكن",
-    system: "النظام",
-    light: "فاتح",
-    dark: "داكن",
+    switchToSystem: "التبديل إلى مظهر النظام",
   },
   lobby: {
     title: "اعثر على جماعتك.",
@@ -72,10 +70,8 @@ export const ar: Messages = {
   },
   profile: {
     title: "الملف الشخصي",
-    description: "هويتك كضيف وتفضيلاتك. لا حاجة إلى حساب.",
-    appearance: "المظهر",
+    description: "هويتك كضيف. لا حاجة إلى حساب.",
     language: "اللغة",
-    savedOnDevice: "محفوظ على هذا الجهاز.",
   },
   guest: {
     entry: {
@@ -127,6 +123,7 @@ export const ar: Messages = {
       randomNickname: "اسم مستعار عشوائي",
       nicknameHelp: "من 3 إلى 20 حرفًا",
       nicknameError: "استخدم من 3 إلى 20 حرفًا",
+      ageRequired: "أكّد أن عمرك 18 عامًا أو أكثر للمتابعة.",
       count: "{count}/{max}",
       avatar: "الصورة الرمزية",
       avatarSets: "مجموعات الصور الرمزية",

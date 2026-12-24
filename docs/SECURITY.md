@@ -32,6 +32,7 @@ Every REST endpoint and SignalR method authenticates the guest session and autho
 - Issue a cryptographically random session token.
 - Store only a hash of the token in SQLite.
 - Place the raw token in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie.
+- Place the CSRF cookie in a `Secure`, `HttpOnly`, `SameSite=Lax` cookie. The web app reads the token from `GET /api/guest/csrf` and sends it as `X-CSRF-Token`.
 - Do not store session credentials in `localStorage` or `sessionStorage`.
 - Rotate or revoke the session on logout and on suspected compromise.
 - Enforce idle and absolute expiry on the server.
@@ -77,7 +78,7 @@ Anonymous identity is cheap to recreate. Controls therefore focus on rate, room 
 - Record audit events for kicks, bans, report status changes, and invitation revocation.
 - Do not provide unrestricted stranger direct messages in the initial release.
 
-Session-creation friction can start as IP- and cookie-based rate limits. Stronger bot controls can be added if abuse appears.
+Session-creation friction starts as IP-based rate limits on guest CSRF issue, session creation, and other guest writes. Stronger bot controls can be added if abuse appears. Redis counters should replace the in-memory limiter before the API runs as more than one instance.
 
 ## CSRF, CORS, and cookies
 

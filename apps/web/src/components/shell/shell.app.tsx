@@ -3,6 +3,7 @@ import { DevStatusChip, DevStatusSidebarChip } from "@/features/health/health.de
 import { DevStatusProvider } from "@/features/health/health.dev-status-provider";
 import { GuestHeaderAvatar, GuestSidebarCard } from "@/features/guest/guest.header-avatar";
 import { ThemeToggle } from "@/features/theme/theme.toggle";
+import { LanguageMenu } from "@/internationalization/internationalization.language-control";
 import { isDevStatusEnabled } from "@/lib/lib.config";
 import { BottomNav } from "./nav.bottom";
 import { Logo } from "./shell.logo";
@@ -15,6 +16,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <SideNav
         footer={
           <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-0.5">
+              <LanguageMenu placement="up" />
+              <ThemeToggle />
+            </div>
             <GuestSidebarCard />
             {devStatus ? <DevStatusSidebarChip /> : null}
           </div>
@@ -25,6 +30,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <Logo />
           <div className="flex items-center gap-0.5">
             {devStatus ? <DevStatusChip /> : null}
+            <LanguageMenu compact />
             <ThemeToggle />
             <GuestHeaderAvatar />
           </div>

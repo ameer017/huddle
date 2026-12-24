@@ -15,10 +15,18 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
 
     public AdjustableTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
+    public int CreatePermitLimit { get; init; } = 10_000;
+    public int WritePermitLimit { get; init; } = 10_000;
+    public int CsrfPermitLimit { get; init; } = 10_000;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
         builder.UseSetting("ConnectionStrings:Sqlite", $"Data Source={_databasePath}");
+        builder.UseSetting("RateLimiting:GuestCreatePermitLimit", CreatePermitLimit.ToString());
+        builder.UseSetting("RateLimiting:GuestWritePermitLimit", WritePermitLimit.ToString());
+        builder.UseSetting("RateLimiting:GuestCsrfPermitLimit", CsrfPermitLimit.ToString());
+        builder.UseSetting("RateLimiting:WindowSeconds", "60");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<TimeProvider>();

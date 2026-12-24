@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/ui.button";
 import { Card } from "@/components/ui/ui.card";
@@ -22,6 +23,7 @@ export function GuestIdentitySettings() {
 
 function IdentityForm({ guest }: { guest: GuestProfile }) {
   const { t } = useInternationalization();
+  const router = useRouter();
   const save = useSaveGuestProfile();
   const savedName = guest.nickname ?? "";
   const savedAvatar: AvatarId = isAvatarId(guest.avatarId) ? guest.avatarId : "fox";
@@ -44,7 +46,12 @@ function IdentityForm({ guest }: { guest: GuestProfile }) {
     [canSave, isPending, mutate, nickname, avatar],
   );
 
-  const saveFailed = save.isError && !isGuestApiError(save.error, "unauthorized");
+  const ageRequired = isGuestApiError(save.error, "forbidden");
+  const saveFailed = save.isError && !isGuestApiError(save.error, "unauthorized") && !ageRequired;
+
+  useEffect(() => {
+    if (ageRequired) router.replace("/");
+  }, [ageRequired, router]);
 
   return (
     <>
@@ -73,6 +80,11 @@ function IdentityForm({ guest }: { guest: GuestProfile }) {
             </span>
             <AvatarPicker value={avatar} onChange={setAvatar} layout="row" labelledBy="profile-avatar" />
           </div>
+          {ageRequired ? (
+            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+              {t("guest.fields.ageRequired")}
+            </p>
+          ) : null}
           {saveFailed ? (
             <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
               {isGuestApiError(save.error, "invalid") ? t("guest.fields.nicknameError") : t("guest.profile.saveError")}

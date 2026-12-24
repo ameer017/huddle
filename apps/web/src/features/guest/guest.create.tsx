@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/ui.button";
 import { Icon } from "@/components/ui/ui.icon";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
@@ -20,7 +20,10 @@ import { useSaveGuestProfile } from "./guest.use-session";
 export function CreateGuestScreen() {
   const save = useSaveGuestProfile();
   // Once saved, this screen opens the lobby itself (with the "You're in" note), so the route waits.
-  const route = useGuestRoute("attested", { hold: save.isPending || save.isSuccess });
+  // A 403 stays here long enough to explain that age must be confirmed, then the form sends the guest to entry.
+  const route = useGuestRoute("attested", {
+    hold: save.isPending || save.isSuccess || isGuestApiError(save.error, "forbidden"),
+  });
   if (route.status === "unreachable") return <UnreachableScreen onRetry={route.retry} retrying={route.retrying} />;
   if (route.status !== "ready" || !route.guest) return <RestoringScreen />;
   return <CreateGuestForm save={save} initialNickname={route.guest.nickname} initialAvatar={route.guest.avatarId} />;
@@ -54,9 +57,14 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
     [nickname, avatar, isPending, mutate, router],
   );
 
-  // A 401 is handled by the route (the session ended); anything else stays here with a way to retry.
-  const saveFailed = save.isError && !isGuestApiError(save.error, "unauthorized");
+  const ageRequired = isGuestApiError(save.error, "forbidden");
+  // A 401 is handled by the route (the session ended). A 403 means age was skipped, so go back to entry.
+  const saveFailed = save.isError && !isGuestApiError(save.error, "unauthorized") && !ageRequired;
   const shownName = nickname.trim() || t("guest.create.namePlaceholder");
+
+  useEffect(() => {
+    if (ageRequired) router.replace("/");
+  }, [ageRequired, router]);
 
   return (
     <GuestFrame>
@@ -99,6 +107,11 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
           <AvatarPicker value={avatar} onChange={setAvatar} layout="grid" labelledBy="avatar-label" />
         </div>
 
+        {ageRequired ? (
+          <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+            {t("guest.fields.ageRequired")}
+          </p>
+        ) : null}
         {saveFailed ? (
           <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
             {isGuestApiError(save.error, "invalid") ? t("guest.fields.nicknameError") : t("guest.create.saveError")}

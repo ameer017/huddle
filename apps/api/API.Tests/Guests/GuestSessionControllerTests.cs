@@ -198,6 +198,9 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        var problem = await response.Content.ReadAsStringAsync();
+        Assert.Contains("Avatar is not allowed.", problem);
+        Assert.DoesNotContain("Parameter", problem, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -312,6 +315,52 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         var response = await client.SendAsync(request);
 
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
+    public async Task GetCsrf_sets_an_httponly_cookie_and_returns_the_token()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/api/guest/csrf");
+        var setCookie = ReadSetCookie(response, GuestCsrf.CookieName);
+        var token = JsonSerializer.Deserialize<GuestCsrfToken>(
+            await response.Content.ReadAsStringAsync(),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(token);
+        Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(ReadCookieValue(setCookie, GuestCsrf.CookieName), token.Token);
+    }
+
+    [Fact]
+    public async Task Responses_include_security_headers()
+    {
+        var client = _factory.CreateClient();
+
+        var response = await client.GetAsync("/api/guest/csrf");
+
+        Assert.Equal("nosniff", Assert.Single(response.Headers.GetValues("X-Content-Type-Options")));
+        Assert.Equal("no-referrer", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
+        Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+    }
+
+    [Fact]
+    public async Task CreateSession_rate_limits_repeated_creates_from_the_same_client()
+    {
+        await using var factory = new GuestSessionApiFactory { CreatePermitLimit = 1 };
+        var client = await CreateReadyClientAsync(factory);
+
+        var first = await client.PostAsync("/api/guest/create-session", null);
+        var second = await client.PostAsync("/api/guest/create-session", null);
+
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, second.StatusCode);
+        Assert.Equal("application/problem+json", second.Content.Headers.ContentType?.MediaType);
     }
 
     private async Task<HttpClient> CreateReadyClientAsync(GuestSessionApiFactory? factory = null)

@@ -50,14 +50,22 @@ export function useStartGuest(baseUrl: string = apiBaseUrl) {
   });
 }
 
-/** Saves nickname and avatar. A 401 means the session ended meanwhile, so the cache is told there is none. */
+/**
+ * Saves nickname and avatar.
+ * A 401 means the session ended meanwhile, so the cache is told there is none.
+ * A 403 means age was never attested, so the session is fetched again and the route can send the guest back to entry.
+ */
 export function useSaveGuestProfile(baseUrl: string = apiBaseUrl) {
+  const queryClient = useQueryClient();
   const setSession = useSetSession(baseUrl);
   return useMutation({
     mutationFn: (update: GuestProfileUpdate) => updateGuestProfile(baseUrl, update),
     onSuccess: setSession,
     onError: (error) => {
       if (isGuestApiError(error, "unauthorized")) setSession(null);
+      if (isGuestApiError(error, "forbidden")) {
+        void queryClient.invalidateQueries({ queryKey: guestKeys.session(baseUrl) });
+      }
     },
   });
 }

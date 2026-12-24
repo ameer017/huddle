@@ -91,6 +91,13 @@ describe("writes", () => {
     expect(isGuestApiError(error, "unauthorized")).toBe(true);
   });
 
+  it("report a missing age attestation as forbidden", async () => {
+    const api = buildFakeGuestApi({ guest: buildGuestProfile({ nickname: null, avatarId: null, ageAttested: false, hasCompletedOnboarding: false }) });
+    const error = await updateGuestProfile(GUEST_API, { nickname: "Calm Otter", avatarId: "fox" }, { fetchImpl: api.fetch }).catch((caught: unknown) => caught);
+    expect(isGuestApiError(error, "forbidden")).toBe(true);
+    expect(api.state.guest).toMatchObject({ ageAttested: false, hasCompletedOnboarding: false, nickname: null });
+  });
+
   it("count ending a session that's already gone as done", async () => {
     const api = buildFakeGuestApi();
     await expect(endGuestSession(GUEST_API, { fetchImpl: api.fetch })).resolves.toBeUndefined();

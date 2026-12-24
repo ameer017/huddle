@@ -24,9 +24,7 @@ export const fr: Messages = {
   theme: {
     switchToLight: "Passer au thème clair",
     switchToDark: "Passer au thème sombre",
-    system: "Système",
-    light: "Clair",
-    dark: "Sombre",
+    switchToSystem: "Passer au thème du système",
   },
   lobby: {
     title: "Trouve ta bande.",
@@ -72,10 +70,8 @@ export const fr: Messages = {
   },
   profile: {
     title: "Profil",
-    description: "Ton identité d'invité et tes préférences. Aucun compte requis.",
-    appearance: "Apparence",
+    description: "Ton identité d'invité. Aucun compte requis.",
     language: "Langue",
-    savedOnDevice: "Enregistré sur cet appareil.",
   },
   guest: {
     entry: {
@@ -127,6 +123,7 @@ export const fr: Messages = {
       randomNickname: "Pseudo au hasard",
       nicknameHelp: "De 3 à 20 caractères",
       nicknameError: "Utilise de 3 à 20 caractères",
+      ageRequired: "Confirme que tu as 18 ans ou plus pour continuer.",
       count: "{count}/{max}",
       avatar: "Avatar",
       avatarSets: "Séries d'avatars",

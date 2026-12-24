@@ -13,10 +13,11 @@ export type GuestProfileUpdate = { nickname: string; avatarId: string };
  * Why a guest request failed.
  * - unauthorized: the session is missing, expired or ended (HTTP 401)
  * - invalid: the API refused what we sent (HTTP 400), e.g. a nickname it doesn't accept
+ * - forbidden: the session is active but age has not been attested (HTTP 403)
  * - unreachable: no answer at all (network down, API not running, or timed out)
  * - server: any other answer
  */
-export type GuestErrorKind = "unauthorized" | "invalid" | "unreachable" | "server";
+export type GuestErrorKind = "unauthorized" | "invalid" | "forbidden" | "unreachable" | "server";
 
 export class GuestApiError extends Error {
   readonly kind: GuestErrorKind;
@@ -102,6 +103,7 @@ async function send(url: string, init: RequestInit, { fetchImpl = fetch, timeout
 function failure(status: number): GuestApiError {
   if (status === 401) return new GuestApiError("unauthorized", status);
   if (status === 400) return new GuestApiError("invalid", status);
+  if (status === 403) return new GuestApiError("forbidden", status);
   return new GuestApiError("server", status);
 }
 

@@ -87,7 +87,7 @@ Five destinations, always in this order: Discover, Activities, Hangouts, Communi
 
 ## Theme
 
-`<html data-theme="light|dark">` is set before first paint by a small inline script. The choice is stored in `localStorage` under `huddle-theme`; with no stored choice the app follows the system setting. Users change it with the header toggle or in Profile → Appearance.
+`<html data-theme="light|dark">` is set before first paint by a small inline script. The choice is stored in `localStorage` under `huddle-theme`; with no stored choice the app follows the system setting. The appearance icon shows the current choice and cycles system, light, then dark. Language is a menu in the sidebar on desktop, and in the header on phones and guest screens.
 
 ## Languages
 

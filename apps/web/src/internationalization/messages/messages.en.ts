@@ -25,9 +25,7 @@ export const en = {
   theme: {
     switchToLight: "Switch to light theme",
     switchToDark: "Switch to dark theme",
-    system: "System",
-    light: "Light",
-    dark: "Dark",
+    switchToSystem: "Switch to system theme",
   },
   lobby: {
     title: "Find your people.",
@@ -73,10 +71,8 @@ export const en = {
   },
   profile: {
     title: "Profile",
-    description: "Your guest identity and preferences. No account needed.",
-    appearance: "Appearance",
+    description: "Your guest identity. No account needed.",
     language: "Language",
-    savedOnDevice: "Saved on this device.",
   },
   guest: {
     entry: {
@@ -128,6 +124,7 @@ export const en = {
       randomNickname: "Random nickname",
       nicknameHelp: "3 to 20 characters",
       nicknameError: "Use 3 to 20 characters",
+      ageRequired: "Confirm you're 18 or older to continue.",
       count: "{count}/{max}",
       avatar: "Avatar",
       avatarSets: "Avatar sets",

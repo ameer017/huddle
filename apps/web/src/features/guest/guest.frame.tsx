@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { LogoMark } from "@/components/shell/shell.logo";
 import { ThemeToggle } from "@/features/theme/theme.toggle";
+import { LanguageMenu } from "@/internationalization/internationalization.language-control";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { cx } from "@/lib/lib.cx";
 import { GuestAvatar } from "./guest.avatar";
@@ -97,12 +98,15 @@ export function GuestFrame({ children }: { children: ReactNode }) {
   );
 }
 
-/** Top row of a guest screen: something on the start side (logo or back), the theme toggle on the end side. */
+/** Top row of a guest screen: something on the start side (logo or back), language and appearance on the end side. */
 export function GuestTopBar({ start }: { start: ReactNode }) {
   return (
     <div className="flex items-center justify-between pb-1 ps-5 pe-3 pt-[max(env(safe-area-inset-top),14px)] md:pt-4">
       {start}
-      <ThemeToggle />
+      <div className="flex items-center gap-0.5">
+        <LanguageMenu compact />
+        <ThemeToggle />
+      </div>
     </div>
   );
 }

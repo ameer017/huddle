@@ -150,6 +150,19 @@ describe("Make your guest", () => {
     renderWithProviders(<CreateGuestScreen />);
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
   });
+
+  it("sends the guest back to entry when save is refused for missing age attestation", async () => {
+    const api = useFakeApi({ guest: buildAttestedGuest() });
+    renderWithProviders(<CreateGuestScreen />);
+    await screen.findByRole("textbox", { name: "Nickname" });
+    api.state.guest = buildAttestedGuest({ ageAttested: false });
+
+    await userEvent.click(screen.getByRole("button", { name: "Join the lobby" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Confirm you're 18 or older to continue.");
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(screen.queryByText("Couldn't save your guest. Try again.")).not.toBeInTheDocument();
+  });
 });
 
 describe("GuestGate", () => {
