@@ -1,7 +1,9 @@
 using Application.Guests.Core;
+using Application.Matchmaking.Core;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Application.Rooms.Queries;
+using Application.Tests.Matchmaking;
 using Domain.Guests;
 using Domain.Rooms;
 
@@ -230,7 +232,12 @@ public class RoomServiceTests
             new ListPublicRooms(rooms, lookup, clock),
             new ListMyRooms(rooms, lookup, clock),
             new ReissueInvitation(rooms, lookup, access, roomTokens, clock),
-            new GetRoom(rooms, lookup, access)
+            new GetRoom(
+                rooms,
+                lookup,
+                access,
+                new AcceptMatch(new UnusedMatchmakingStore(), new UnusedMatchLobby(), new MatchmakingSettings())
+            )
         );
     }
 

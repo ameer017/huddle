@@ -12,6 +12,7 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
         Path.GetTempPath(),
         $"huddle-api-{Guid.NewGuid():N}.db"
     );
+    private readonly string _redisPrefix = $"mm{Guid.NewGuid():N}";
 
     public AdjustableTimeProvider Clock { get; } = new(DateTimeOffset.UtcNow);
 
@@ -23,6 +24,11 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
     public int ChatSendPermitLimit { get; init; } = 10_000;
     public int ChatTypingPermitLimit { get; init; } = 10_000;
     public int HubConnectPermitLimit { get; init; } = 10_000;
+    public int MatchmakingPermitLimit { get; init; } = 10_000;
+    public int SmallerGroupWaitSeconds { get; init; } = 0;
+    public int DisconnectGraceSeconds { get; init; } = 5;
+    public int AcceptWindowSeconds { get; init; } = 30;
+    public int WorkerIntervalMs { get; init; } = 200;
     public string? RedisConnectionString { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -41,7 +47,17 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
         builder.UseSetting("RateLimiting:ChatSendPermitLimit", ChatSendPermitLimit.ToString());
         builder.UseSetting("RateLimiting:ChatTypingPermitLimit", ChatTypingPermitLimit.ToString());
         builder.UseSetting("RateLimiting:HubConnectPermitLimit", HubConnectPermitLimit.ToString());
+        builder.UseSetting(
+            "RateLimiting:MatchmakingPermitLimit",
+            MatchmakingPermitLimit.ToString()
+        );
         builder.UseSetting("RateLimiting:WindowSeconds", "60");
+        builder.UseSetting("Matchmaking:SmallerGroupWaitSeconds", SmallerGroupWaitSeconds.ToString());
+        builder.UseSetting("Matchmaking:DisconnectGraceSeconds", DisconnectGraceSeconds.ToString());
+        builder.UseSetting("Matchmaking:AcceptWindowSeconds", AcceptWindowSeconds.ToString());
+        builder.UseSetting("Matchmaking:WorkerIntervalMs", WorkerIntervalMs.ToString());
+        builder.UseSetting("Matchmaking:WorkerEnabled", "true");
+        builder.UseSetting("Matchmaking:RedisPrefix", _redisPrefix);
         builder.UseSetting("Web:Origin", "http://localhost:3000");
         builder.ConfigureTestServices(services =>
         {

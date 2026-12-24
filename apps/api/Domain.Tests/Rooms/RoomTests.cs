@@ -144,7 +144,51 @@ public class RoomTests
 
         var error = Assert.Throws<InvalidOperationException>(() => room.Close(Now));
 
-        Assert.Equal("Only private rooms can be closed.", error.Message);
+        Assert.Equal("Only private or matched rooms can be closed.", error.Message);
+    }
+
+    [Fact]
+    public void CreateMatched_creates_a_private_matched_room_without_a_host()
+    {
+        var activityId = Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1");
+        var room = Room.CreateMatched(Now, RoomId, "rm_trivia-1", activityId, "Trivia Battle", 4);
+
+        Assert.Equal(RoomType.Matched, room.Type);
+        Assert.Equal(RoomVisibility.Private, room.Visibility);
+        Assert.Equal(activityId, room.ActivityId);
+        Assert.Null(room.HostGuestSessionId);
+        Assert.Equal(4, room.Capacity);
+        Assert.True(room.IsPrivate);
+        Assert.True(room.IsMatched);
+        Assert.True(room.IsActive(Now));
+    }
+
+    [Fact]
+    public void CreateMatched_rejects_an_empty_activity()
+    {
+        var error = Assert.Throws<ArgumentException>(() =>
+            Room.CreateMatched(Now, RoomId, "rm_trivia-1", Guid.Empty, "Trivia Battle", 4)
+        );
+
+        Assert.Equal("activityId", error.ParamName);
+    }
+
+    [Fact]
+    public void Close_marks_a_matched_room_closed()
+    {
+        var room = Room.CreateMatched(
+            Now,
+            RoomId,
+            "rm_trivia-1",
+            Guid.Parse("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1"),
+            "Trivia Battle",
+            4
+        );
+
+        room.Close(Now);
+
+        Assert.Equal(RoomStatus.Closed, room.Status);
+        Assert.Equal(Now, room.ClosedAt);
     }
 
     private static Room CreatePublic() =>

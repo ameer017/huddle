@@ -61,6 +61,48 @@ public class Room
         Version = 1;
     }
 
+    public static Room CreateMatched(
+        DateTimeOffset now,
+        Guid id,
+        string publicId,
+        Guid activityId,
+        string title,
+        int capacity
+    )
+    {
+        if (id == Guid.Empty)
+        {
+            throw new ArgumentException("Id is empty.", nameof(id));
+        }
+
+        if (string.IsNullOrWhiteSpace(publicId))
+        {
+            throw new ArgumentException("Public Id is required.", nameof(publicId));
+        }
+
+        if (activityId == Guid.Empty)
+        {
+            throw new ArgumentException("Activity is required.", nameof(activityId));
+        }
+
+        return new Room
+        {
+            Id = id,
+            PublicId = publicId.Trim(),
+            Type = RoomType.Matched,
+            ActivityId = activityId,
+            HostGuestSessionId = null,
+            Title = NormalizeTitle(title),
+            Capacity = NormalizeCapacity(capacity),
+            Status = RoomStatus.Active,
+            Visibility = RoomVisibility.Private,
+            CreatedAt = now,
+            ExpiresAt = now.Add(RoomLimits.Lifetime),
+            ClosedAt = null,
+            Version = 1,
+        };
+    }
+
     private Room()
     {
         PublicId = null!;
@@ -68,6 +110,8 @@ public class Room
     }
 
     public bool IsPrivate => Type == RoomType.Private || Visibility == RoomVisibility.Private;
+
+    public bool IsMatched => Type == RoomType.Matched;
 
     public bool IsActive(DateTimeOffset now)
     {
@@ -102,9 +146,9 @@ public class Room
     {
         RefreshStatus(now);
 
-        if (Type != RoomType.Private)
+        if (Type != RoomType.Private && Type != RoomType.Matched)
         {
-            throw new InvalidOperationException("Only private rooms can be closed.");
+            throw new InvalidOperationException("Only private or matched rooms can be closed.");
         }
 
         if (Status == RoomStatus.Closed)

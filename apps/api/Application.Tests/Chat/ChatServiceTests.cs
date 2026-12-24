@@ -2,6 +2,8 @@ using Application.Chat.Command;
 using Application.Chat.Core;
 using Application.Chat.Queries;
 using Application.Guests.Core;
+using Application.Matchmaking.Core;
+using Application.Tests.Matchmaking;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Domain.Chat;
@@ -87,7 +89,16 @@ public class ChatServiceTests
             new Application.Guests.Command.UpdateProfile(guests, lookup, clock),
             new CreateRoom(rooms, lookup, roomTokens, clock),
             new SendRoomMessage(messages, lookup, access, history, clock),
-            new GetRoomSnapshot(rooms, guests, presence, lookup, access, history, clock)
+            new GetRoomSnapshot(
+                rooms,
+                guests,
+                presence,
+                lookup,
+                access,
+                history,
+                new AcceptMatch(new UnusedMatchmakingStore(), new UnusedMatchLobby(), new MatchmakingSettings()),
+                clock
+            )
         );
     }
 

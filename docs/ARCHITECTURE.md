@@ -293,7 +293,8 @@ A participant record tracks role (`host`, `member`), join time, leave time, and 
 
 Hubs:
 
-- `LobbyHub` — homepage presence and room-list updates (later)
+- `LobbyHub` at `/hubs/lobby` — matchmaking wait state, `MatchFound`, and `TicketChanged`
+- `LobbyHub` homepage presence and room-list updates (later)
 - `RoomHub` at `/hubs/room` — membership, chat, typing, notifications
 - `ActivityHub` — game actions and filtered game state (later)
 
@@ -355,7 +356,7 @@ Interests can be stored as optional preference tags. The first matcher will not 
 | --- | --- |
 | Duplicate enqueue | Return the existing active ticket |
 | Leave queue | Remove ticket atomically and notify the client |
-| Disconnect | Keep the ticket for a short grace period, then expire it |
+| Disconnect | Keep the ticket for a short grace period, then expire it. A REST-only queue uses the same grace unless the guest keeps reading the current ticket |
 | Queue expiry | Ticket TTL plus a cleanup worker |
 | Concurrent matchers | Redis lock or single-flight match per queue key |
 | Decline / abandon | Mark ticket declined, do not start the activity short-handed unless the activity allows it |
@@ -535,7 +536,7 @@ Seeded catalogue: Trivia Battle, Would You Rather, Find the Impostor. Includes s
 | room_id | Nullable FK after match |
 | created_at, expires_at, matched_at | Lifecycle |
 
-Partial unique index: one `queued` ticket per guest.
+Partial unique index: one open ticket per guest (`queued` or `matched`).
 
 **matchmaking_preferences**
 
@@ -623,7 +624,9 @@ REST examples:
 - `POST /api/invitations/join`
 - `POST /api/matchmaking/quick`
 - `POST /api/matchmaking/custom`
+- `GET /api/matchmaking/tickets/current`
 - `DELETE /api/matchmaking/tickets/current`
+- `POST /api/matchmaking/tickets/current/decline`
 - `POST /api/reports`
 - `POST /api/blocks`
 
@@ -633,7 +636,7 @@ SignalR examples:
 - `SendMessage`
 - `StartTyping` / `StopTyping`
 - submit activity action
-- server events: `PresenceChanged`, `MessageReceived`, `TypingChanged`, `RoomClosed`, match found, activity state, moderation notice
+- server events: `PresenceChanged`, `MessageReceived`, `TypingChanged`, `RoomClosed`, `MatchFound`, `TicketChanged`, activity state, moderation notice
 
 Exact contracts will be written at the start of each implementation phase.
 

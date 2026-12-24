@@ -1,5 +1,6 @@
 using Application.Chat.Core;
 using Application.Guests.Core;
+using Application.Matchmaking.Core;
 using Application.Rooms.Core;
 using Domain.Chat;
 using Domain.Guests;
@@ -15,6 +16,7 @@ public sealed class GetRoomSnapshot
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
     private readonly ChatHistory _history;
+    private readonly AcceptMatch _accept;
     private readonly TimeProvider _clock;
 
     public GetRoomSnapshot(
@@ -24,6 +26,7 @@ public sealed class GetRoomSnapshot
         GuestSessionLookup sessions,
         RoomAccess access,
         ChatHistory history,
+        AcceptMatch accept,
         TimeProvider clock
     )
     {
@@ -33,6 +36,7 @@ public sealed class GetRoomSnapshot
         _sessions = sessions;
         _access = access;
         _history = history;
+        _accept = accept;
         _clock = clock;
     }
 
@@ -44,6 +48,7 @@ public sealed class GetRoomSnapshot
     {
         var guest = await _sessions.RequireOnboardedAsync(rawToken, cancellationToken);
         var (room, _) = await _access.RequireMembershipAsync(publicId, guest, cancellationToken);
+        await _accept.ForRoomAsync(guest.Id, room, cancellationToken);
         var now = _clock.GetUtcNow();
         if (!room.IsActive(now))
         {

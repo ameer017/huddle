@@ -81,12 +81,12 @@ function IdentityForm({ guest }: { guest: GuestProfile }) {
             <AvatarPicker value={avatar} onChange={setAvatar} layout="row" labelledBy="profile-avatar" />
           </div>
           {ageRequired ? (
-            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+            <p role="alert" className="rounded-card bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
               {t("guest.fields.ageRequired")}
             </p>
           ) : null}
           {saveFailed ? (
-            <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+            <p role="alert" className="rounded-card bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
               {isGuestApiError(save.error, "invalid") ? t("guest.fields.nicknameError") : t("guest.profile.saveError")}
             </p>
           ) : null}
@@ -136,7 +136,7 @@ export function GuestSessionSettings() {
   }, [open, close]);
 
   return (
-    <Card as="section" aria-labelledby="privacy" className="flex flex-col gap-4 p-[18px] md:p-[22px]">
+    <Card as="section" aria-labelledby="privacy" className="flex flex-col gap-4 p-4.5 md:p-5.5">
       <div>
         <h2 id="privacy" className="text-lg font-extrabold text-fg">
           {t("guest.profile.privacy")}
@@ -157,9 +157,9 @@ export function GuestSessionSettings() {
             aria-modal="true"
             aria-labelledby={titleId}
             aria-describedby={bodyId}
-            className="animate-sheet-in absolute inset-x-0 bottom-0 flex flex-col gap-[18px] rounded-t-[var(--radius-sheet)] border-t border-line bg-surface px-5 pt-2.5 shadow-pop pb-safe md:relative md:max-w-md md:rounded-[var(--radius-sheet)] md:border md:p-6"
+            className="animate-sheet-in absolute inset-x-0 bottom-0 flex flex-col gap-4.5 rounded-t-(--radius-sheet) border-t border-line bg-surface px-5 pt-2.5 shadow-pop pb-safe md:relative md:max-w-md md:rounded-(--radius-sheet) md:border md:p-6"
           >
-            <span aria-hidden="true" className="mx-auto block h-[5px] w-10 rounded-full bg-line-strong md:hidden" />
+            <span aria-hidden="true" className="mx-auto block h-1.25 w-10 rounded-full bg-line-strong md:hidden" />
             <div className="flex items-center gap-3.5">
               <GuestAvatar avatarId={guest?.avatarId} nickname={guest?.nickname} size={52} decorative />
               <h2 id={titleId} className="text-xl font-extrabold leading-tight tracking-[-0.015em] text-fg">
@@ -170,7 +170,7 @@ export function GuestSessionSettings() {
               {t("guest.profile.endBody", { name: guest?.nickname ?? "" })}
             </p>
             {end.isError ? (
-              <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
+              <p role="alert" className="rounded-card bg-danger-soft p-3.5 text-sm font-semibold text-danger-fg">
                 {t("guest.profile.endError")}
               </p>
             ) : null}

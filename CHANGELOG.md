@@ -41,6 +41,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Room SignalR hub with cookie authentication, persisted chat, Redis presence and typing, reconnect snapshots, and membership checks
 - Authorization tests that a non-member cannot read or send room messages, reconnect restores server membership, and message length is enforced
 - Shared IP rate limiter for SignalR hub negotiate, chat sends, and typing
+- Matchmaking domain for activities, queue tickets, and interest preferences, with SQLite tables and one open ticket per guest
+- Redis matchmaking queues, locks, and TTLs for Quick Match and Custom Match
+- Matchmaking REST endpoints, LobbyHub match notifications, a matcher worker, and matched private rooms
+- Matchmaking tests for duplicate enqueue, concurrent tickets, formed room capacity, expiry, disconnect grace, and decline
 - Web Hangouts lists real open public rooms with seats and time left, with loading, empty and error states; the lobby shows up to three of them
 - "Start a room" sheet for public and private rooms, with a random name, seat picker, and an invite ticket for private rooms that is kept in memory only
 - Live room screen over SignalR: chat, who's here and away, typing, arrivals and departures, icebreakers for the first one in, host close for private rooms, and Leave
@@ -75,4 +79,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Private room join accepts the invitation token in the request body instead of the URL
 - Restored `GET /health` so the developer status chip can report API, SQLite, and Redis
 - Room hub now requires the configured web origin and uses the central rate limiter for chat
+- A matched guest who entered the room is no longer declined when the accept window ends
+- Leaving a matched room declines the ticket so the guest can queue again
+- A REST-only queue expires after the disconnect grace when the guest stops checking the ticket
+- The matcher re-checks tickets before forming a room and continues with remaining groups
 - Leave and close no longer hang when Redis still holds chat connections from before a restart

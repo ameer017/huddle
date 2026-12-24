@@ -1,5 +1,6 @@
 using Domain.Chat;
 using Domain.Guests;
+using Domain.Matchmaking;
 using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,6 +16,9 @@ public class HuddleDbContext : DbContext
     public DbSet<RoomParticipant> RoomParticipants => Set<RoomParticipant>();
     public DbSet<RoomInvitation> RoomInvitations => Set<RoomInvitation>();
     public DbSet<Message> Messages => Set<Message>();
+    public DbSet<Activity> Activities => Set<Activity>();
+    public DbSet<MatchmakingTicket> MatchmakingTickets => Set<MatchmakingTicket>();
+    public DbSet<MatchmakingPreference> MatchmakingPreferences => Set<MatchmakingPreference>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -46,6 +50,96 @@ public class HuddleDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(entity => entity.HostGuestSessionId)
                 .OnDelete(DeleteBehavior.Restrict);
+            room.HasOne<Activity>()
+                .WithMany()
+                .HasForeignKey(entity => entity.ActivityId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Activity>(activity =>
+        {
+            activity.ToTable("Activities");
+            activity.HasKey(entity => entity.Id);
+            activity.Property(entity => entity.Id).ValueGeneratedNever();
+            activity.Property(entity => entity.Slug).IsRequired();
+            activity.Property(entity => entity.Name).IsRequired();
+            activity.HasIndex(entity => entity.Slug).IsUnique();
+            activity.HasData(
+                new
+                {
+                    ActivityCatalog.Trivia.Id,
+                    ActivityCatalog.Trivia.Slug,
+                    ActivityCatalog.Trivia.Name,
+                    ActivityCatalog.Trivia.MinPlayers,
+                    ActivityCatalog.Trivia.MaxPlayers,
+                    ActivityCatalog.Trivia.Enabled,
+                },
+                new
+                {
+                    ActivityCatalog.WouldYouRather.Id,
+                    ActivityCatalog.WouldYouRather.Slug,
+                    ActivityCatalog.WouldYouRather.Name,
+                    ActivityCatalog.WouldYouRather.MinPlayers,
+                    ActivityCatalog.WouldYouRather.MaxPlayers,
+                    ActivityCatalog.WouldYouRather.Enabled,
+                },
+                new
+                {
+                    ActivityCatalog.Impostor.Id,
+                    ActivityCatalog.Impostor.Slug,
+                    ActivityCatalog.Impostor.Name,
+                    ActivityCatalog.Impostor.MinPlayers,
+                    ActivityCatalog.Impostor.MaxPlayers,
+                    ActivityCatalog.Impostor.Enabled,
+                }
+            );
+        });
+
+        modelBuilder.Entity<MatchmakingTicket>(ticket =>
+        {
+            ticket.ToTable("MatchmakingTickets");
+            ticket.HasKey(entity => entity.Id);
+            ticket.Property(entity => entity.Id).ValueGeneratedNever();
+            ticket.Property(entity => entity.Language).HasMaxLength(8);
+            ticket.HasIndex(entity => new { entity.GuestSessionId, entity.Status });
+            ticket
+                .HasIndex(entity => entity.GuestSessionId)
+                .IsUnique()
+                .HasFilter("Status IN (0, 1)")
+                .HasDatabaseName("IX_MatchmakingTickets_GuestSessionId_Open");
+            ticket.HasIndex(entity => entity.Status);
+            ticket.HasIndex(entity => entity.ExpiresAt);
+            ticket.HasIndex(entity => entity.ActivityId);
+            ticket.HasIndex(entity => entity.RoomId);
+            ticket
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.GuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            ticket
+                .HasOne<Activity>()
+                .WithMany()
+                .HasForeignKey(entity => entity.ActivityId)
+                .OnDelete(DeleteBehavior.Restrict);
+            ticket
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<MatchmakingPreference>(preference =>
+        {
+            preference.ToTable("MatchmakingPreferences");
+            preference.HasKey(entity => new { entity.TicketId, entity.InterestKey });
+            preference.Property(entity => entity.InterestKey).IsRequired().HasMaxLength(
+                MatchmakingLimits.MaxInterestKeyLength
+            );
+            preference
+                .HasOne<MatchmakingTicket>()
+                .WithMany()
+                .HasForeignKey(entity => entity.TicketId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<RoomParticipant>(participant =>

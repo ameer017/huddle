@@ -1,4 +1,5 @@
 using Application.Guests.Core;
+using Application.Matchmaking.Core;
 using Application.Rooms.Core;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -74,6 +75,32 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
                 httpContext,
                 "Room is not available.",
                 StatusCodes.Status409Conflict
+            );
+            return true;
+        }
+
+        if (exception is MatchTicketNotFoundException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "No active matchmaking ticket.",
+                StatusCodes.Status404NotFound
+            );
+            return true;
+        }
+
+        if (exception is MatchTicketConflictException conflict)
+        {
+            await WriteProblemAsync(httpContext, conflict.Message, StatusCodes.Status409Conflict);
+            return true;
+        }
+
+        if (exception is MatchmakingUnavailableException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Matchmaking is unavailable.",
+                StatusCodes.Status503ServiceUnavailable
             );
             return true;
         }
