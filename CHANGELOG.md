@@ -48,6 +48,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Live rooms hold events that arrive while loading, retry a stale anti-forgery token, close when their time runs out, and don't show a quick reconnect as leaving; sheets keep keyboard focus inside; the lobby's room error has Try again
 - Room reconnects on its own after a dropped connection, pauses sending meanwhile, and reloads the room afterwards; "Try again" once it gives up
 - `/join/[token]` invite links, with the token sent in the request body and removed from the address once joined; guests without a session make one first and are taken to the invite after
+- `GET /api/rooms/mine` lists rooms the guest already belongs to, including private rooms
+- `POST /api/rooms/{publicId}/invitations` lets a private-room host mint a new invite and revoke the previous token
 
 ### Changed
 
@@ -71,3 +73,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Private room join accepts the invitation token in the request body instead of the URL
 - Restored `GET /health` so the developer status chip can report API, SQLite, and Redis
 - Room hub now requires the configured web origin and uses the central rate limiter for chat
+- Leave and close no longer hang when Redis still holds chat connections from before a restart

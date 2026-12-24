@@ -39,6 +39,8 @@ public static class DependencyInjection
         services.AddScoped<LeaveRoom>();
         services.AddScoped<CloseRoom>();
         services.AddScoped<ListPublicRooms>();
+        services.AddScoped<ListMyRooms>();
+        services.AddScoped<ReissueInvitation>();
         services.AddScoped<GetRoom>();
         services.AddScoped<ListParticipants>();
         services.AddScoped<ChatHistory>();

@@ -54,6 +54,60 @@ public class RoomServiceTests
     }
 
     [Fact]
+    public async Task List_my_rooms_includes_private_membership()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Pax and friends", "private", 8)
+        );
+        await harness.JoinInvitation.ExecuteAsync(guest.RawToken, created.InvitationToken!);
+
+        var hostRooms = await harness.ListMyRooms.ExecuteAsync(host.RawToken);
+        var guestRooms = await harness.ListMyRooms.ExecuteAsync(guest.RawToken);
+        var stranger = await harness.OnboardAsync("Nell", "cat");
+        var strangerRooms = await harness.ListMyRooms.ExecuteAsync(stranger.RawToken);
+
+        Assert.Equal(2, hostRooms.Count);
+        Assert.Contains(hostRooms, room => room.PublicId == created.PublicId);
+        Assert.Equal(created.PublicId, Assert.Single(guestRooms).PublicId);
+        Assert.Empty(strangerRooms);
+    }
+
+    [Fact]
+    public async Task Reissue_invitation_revokes_the_previous_token()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Pax and friends", "private", 8)
+        );
+
+        var reissued = await harness.ReissueInvitation.ExecuteAsync(host.RawToken, created.PublicId);
+        await Assert.ThrowsAsync<RoomNotFoundException>(() =>
+            harness.JoinInvitation.ExecuteAsync(guest.RawToken, created.InvitationToken!)
+        );
+        var joined = await harness.JoinInvitation.ExecuteAsync(
+            guest.RawToken,
+            reissued.InvitationToken!
+        );
+
+        Assert.False(string.IsNullOrWhiteSpace(reissued.InvitationToken));
+        Assert.NotEqual(created.InvitationToken, reissued.InvitationToken);
+        Assert.Equal(2, joined.Occupancy);
+        Assert.Equal(2, harness.Rooms.Invitations.Count);
+        Assert.NotNull(harness.Rooms.Invitations[0].RevokedAt);
+    }
+
+    [Fact]
     public async Task Get_private_room_rejects_a_non_member()
     {
         var harness = CreateHarness();
@@ -174,6 +228,8 @@ public class RoomServiceTests
             new JoinInvitation(rooms, lookup, roomTokens, membership, clock),
             new CloseRoom(rooms, lookup, access, clock),
             new ListPublicRooms(rooms, lookup, clock),
+            new ListMyRooms(rooms, lookup, clock),
+            new ReissueInvitation(rooms, lookup, access, roomTokens, clock),
             new GetRoom(rooms, lookup, access)
         );
     }
@@ -192,6 +248,8 @@ public class RoomServiceTests
             JoinInvitation joinInvitation,
             CloseRoom closeRoom,
             ListPublicRooms listPublicRooms,
+            ListMyRooms listMyRooms,
+            ReissueInvitation reissueInvitation,
             GetRoom getRoom
         )
         {
@@ -206,6 +264,8 @@ public class RoomServiceTests
             JoinInvitation = joinInvitation;
             CloseRoom = closeRoom;
             ListPublicRooms = listPublicRooms;
+            ListMyRooms = listMyRooms;
+            ReissueInvitation = reissueInvitation;
             GetRoom = getRoom;
         }
 
@@ -220,6 +280,8 @@ public class RoomServiceTests
         public JoinInvitation JoinInvitation { get; }
         public CloseRoom CloseRoom { get; }
         public ListPublicRooms ListPublicRooms { get; }
+        public ListMyRooms ListMyRooms { get; }
+        public ReissueInvitation ReissueInvitation { get; }
         public GetRoom GetRoom { get; }
 
         public async Task<Application.Guests.Core.GuestSessionIssue> CreateSessionAsync() =>
@@ -316,6 +378,30 @@ public class RoomServiceTests
                     .OrderByDescending(room => room.CreatedAt)
                     .ToList()
             );
+
+        public Task<IReadOnlyList<Room>> ListActiveForGuestAsync(
+            Guid guestSessionId,
+            DateTimeOffset now,
+            CancellationToken cancellationToken = default
+        )
+        {
+            var roomIds = Participants
+                .Where(participant =>
+                    participant.GuestSessionId == guestSessionId && participant.IsActive
+                )
+                .Select(participant => participant.RoomId)
+                .ToHashSet();
+            return Task.FromResult<IReadOnlyList<Room>>(
+                Rooms
+                    .Where(room =>
+                        roomIds.Contains(room.Id)
+                        && room.Status == RoomStatus.Active
+                        && room.ExpiresAt > now
+                    )
+                    .OrderByDescending(room => room.CreatedAt)
+                    .ToList()
+            );
+        }
 
         public Task AddRoomAsync(Room room, CancellationToken cancellationToken = default)
         {

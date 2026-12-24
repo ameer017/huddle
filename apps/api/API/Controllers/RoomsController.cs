@@ -13,33 +13,42 @@ namespace API.Controllers;
 public class RoomsController : BaseApiController
 {
     private readonly ListPublicRooms _listPublicRooms;
+    private readonly ListMyRooms _listMyRooms;
     private readonly CreateRoom _createRoom;
     private readonly GetRoom _getRoom;
     private readonly ListParticipants _listParticipants;
     private readonly JoinPublicRoom _joinPublicRoom;
     private readonly LeaveRoom _leaveRoom;
     private readonly CloseRoom _closeRoom;
+    private readonly ReissueInvitation _reissueInvitation;
     private readonly RoomHubNotifier _realtime;
+    private readonly ILogger<RoomsController> _logger;
 
     public RoomsController(
         ListPublicRooms listPublicRooms,
+        ListMyRooms listMyRooms,
         CreateRoom createRoom,
         GetRoom getRoom,
         ListParticipants listParticipants,
         JoinPublicRoom joinPublicRoom,
         LeaveRoom leaveRoom,
         CloseRoom closeRoom,
-        RoomHubNotifier realtime
+        ReissueInvitation reissueInvitation,
+        RoomHubNotifier realtime,
+        ILogger<RoomsController> logger
     )
     {
         _listPublicRooms = listPublicRooms;
+        _listMyRooms = listMyRooms;
         _createRoom = createRoom;
         _getRoom = getRoom;
         _listParticipants = listParticipants;
         _joinPublicRoom = joinPublicRoom;
         _leaveRoom = leaveRoom;
         _closeRoom = closeRoom;
+        _reissueInvitation = reissueInvitation;
         _realtime = realtime;
+        _logger = logger;
     }
 
     [HttpGet]
@@ -48,6 +57,18 @@ public class RoomsController : BaseApiController
     )
     {
         var rooms = await _listPublicRooms.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            cancellationToken
+        );
+        return Ok(rooms);
+    }
+
+    [HttpGet("mine")]
+    public async Task<ActionResult<IReadOnlyList<RoomSummary>>> Mine(
+        CancellationToken cancellationToken
+    )
+    {
+        var rooms = await _listMyRooms.ExecuteAsync(
             GuestSessionContext.GetToken(HttpContext),
             cancellationToken
         );
@@ -124,7 +145,10 @@ public class RoomsController : BaseApiController
         var profile = GuestSessionContext.GetProfile(HttpContext);
         if (profile is not null)
         {
-            await _realtime.NotifyLeftAsync(publicId, profile, cancellationToken);
+            await NotifyAsync(
+                () => _realtime.NotifyLeftAsync(publicId, profile, cancellationToken),
+                publicId
+            );
         }
 
         return NoContent();
@@ -139,7 +163,38 @@ public class RoomsController : BaseApiController
             publicId,
             cancellationToken
         );
-        await _realtime.NotifyClosedAsync(publicId, cancellationToken);
+        await NotifyAsync(() => _realtime.NotifyClosedAsync(publicId, cancellationToken), publicId);
         return NoContent();
+    }
+
+    [HttpPost("{publicId}/invitations")]
+    [EnableRateLimiting(ApiRateLimiting.RoomWritePolicy)]
+    public async Task<ActionResult<CreatedRoom>> ReissueInvitation(
+        string publicId,
+        CancellationToken cancellationToken
+    )
+    {
+        var created = await _reissueInvitation.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            cancellationToken
+        );
+        return Ok(created);
+    }
+
+    private async Task NotifyAsync(Func<Task> notify, string publicId)
+    {
+        try
+        {
+            await notify();
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Room {PublicId} was updated, but live clients were not fully notified.",
+                publicId
+            );
+        }
     }
 }

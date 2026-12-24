@@ -185,6 +185,11 @@ public class ChatServiceTests
             CancellationToken cancellationToken = default
         ) => Task.CompletedTask;
 
+        public Task RefreshAsync(
+            string connectionId,
+            CancellationToken cancellationToken = default
+        ) => Task.CompletedTask;
+
         public Task<PresenceLeave?> LeaveConnectionAsync(
             string connectionId,
             CancellationToken cancellationToken = default
@@ -277,6 +282,29 @@ public class ChatServiceTests
                     )
                     .ToList()
             );
+
+        public Task<IReadOnlyList<Room>> ListActiveForGuestAsync(
+            Guid guestSessionId,
+            DateTimeOffset now,
+            CancellationToken cancellationToken = default
+        )
+        {
+            var roomIds = Participants
+                .Where(participant =>
+                    participant.GuestSessionId == guestSessionId && participant.IsActive
+                )
+                .Select(participant => participant.RoomId)
+                .ToHashSet();
+            return Task.FromResult<IReadOnlyList<Room>>(
+                Rooms
+                    .Where(room =>
+                        roomIds.Contains(room.Id)
+                        && room.Status == RoomStatus.Active
+                        && room.ExpiresAt > now
+                    )
+                    .ToList()
+            );
+        }
 
         public Task AddRoomAsync(Room room, CancellationToken cancellationToken = default)
         {

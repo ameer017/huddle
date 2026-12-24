@@ -285,7 +285,7 @@ Rooms have an internal UUID primary key and a separate public identifier used in
 
 Join, leave, kick, and capacity checks run in a database transaction. Capacity is enforced with a locked room row or an equivalent concurrency token so two simultaneous joins cannot exceed the limit.
 
-Phase 3 defaults: onboarded guests may create public or private rooms; capacity is 2–16 (12 public, 8 private by default); titles are 1–60 characters; rooms expire 24 hours after creation. Private rooms are hidden from discovery. A non-member who knows a private room public ID receives 404. Private join requires `POST /api/invitations/join` with the token in the body. The raw invitation token is returned only when the room is created.
+Phase 3 defaults: onboarded guests may create public or private rooms; capacity is 2–16 (12 public, 8 private by default); titles are 1–60 characters; rooms expire 24 hours after creation. Private rooms are hidden from discovery. A non-member who knows a private room public ID receives 404. Private join requires `POST /api/invitations/join` with the token in the body. The raw invitation token is returned when the room is created and when the host reissues an invite. Reissuing revokes the previous token. Members can list rooms they already belong to without the invite link.
 
 A participant record tracks role (`host`, `member`), join time, leave time, and mute/block effects.
 
@@ -612,12 +612,14 @@ REST examples:
 - `PATCH /api/guest/profile`
 - `GET /api/lobby`
 - `GET /api/rooms`
+- `GET /api/rooms/mine`
 - `POST /api/rooms`
 - `GET /api/rooms/{publicId}`
 - `GET /api/rooms/{publicId}/participants`
 - `POST /api/rooms/{publicId}/join`
 - `POST /api/rooms/{publicId}/leave`
 - `POST /api/rooms/{publicId}/close`
+- `POST /api/rooms/{publicId}/invitations`
 - `POST /api/invitations/join`
 - `POST /api/matchmaking/quick`
 - `POST /api/matchmaking/custom`

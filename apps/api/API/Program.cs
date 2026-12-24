@@ -24,6 +24,10 @@ builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddSingleton<RoomHubRateLimitFilter>();
 builder.Services.AddSingleton<RoomHubNotifier>();
+builder.Services.AddSingleton<RoomPresenceHeartbeat>();
+builder.Services.AddHostedService(provider =>
+    provider.GetRequiredService<RoomPresenceHeartbeat>()
+);
 
 var signalR = builder.Services.AddSignalR(options =>
 {
