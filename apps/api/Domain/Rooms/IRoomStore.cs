@@ -11,6 +11,12 @@ public interface IRoomStore
         CancellationToken cancellationToken = default
     );
 
+    Task<IReadOnlyList<Room>> ListActiveForGuestAsync(
+        Guid guestSessionId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default
+    );
+
     Task AddRoomAsync(Room room, CancellationToken cancellationToken = default);
 
     Task AddParticipantAsync(

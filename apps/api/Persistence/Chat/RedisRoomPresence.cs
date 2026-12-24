@@ -39,10 +39,30 @@ public class RedisRoomPresence : IRoomPresence
             guest.Nickname,
             guest.AvatarId
         );
-        await db.StringSetAsync(ConnectionKey(connectionId), JsonSerializer.Serialize(record, Json));
+        await db.StringSetAsync(
+            ConnectionKey(connectionId),
+            JsonSerializer.Serialize(record, Json),
+            PresenceLimits.ConnectionTtl
+        );
         await db.SetAddAsync(RoomKey(roomPublicId), connectionId);
-        await db.KeyExpireAsync(ConnectionKey(connectionId), TimeSpan.FromHours(24));
-        await db.KeyExpireAsync(RoomKey(roomPublicId), TimeSpan.FromHours(24));
+        await db.KeyExpireAsync(RoomKey(roomPublicId), PresenceLimits.ConnectionTtl);
+    }
+
+    public async Task RefreshAsync(
+        string connectionId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var db = _redis.GetDatabase();
+        var existing = await ReadConnectionAsync(db, connectionId);
+        if (existing is null)
+        {
+            return;
+        }
+
+        await db.KeyExpireAsync(ConnectionKey(connectionId), PresenceLimits.ConnectionTtl);
+        await db.KeyExpireAsync(RoomKey(existing.RoomPublicId), PresenceLimits.ConnectionTtl);
     }
 
     public async Task<PresenceLeave?> LeaveConnectionAsync(

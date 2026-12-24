@@ -15,3 +15,6 @@ vi.mock("next/image", () => ({
     return createElement("img", { src: typeof src === "string" ? src : src.src, alt, ...imgProps });
   },
 }));
+
+// jsdom has no layout, so it leaves out scrolling. The room feed scrolls to its newest line.
+if (!Element.prototype.scrollIntoView) Element.prototype.scrollIntoView = () => undefined;

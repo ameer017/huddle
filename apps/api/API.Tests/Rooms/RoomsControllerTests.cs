@@ -6,6 +6,8 @@ using API.Guests;
 using API.Tests.Guests;
 using Application.Guests.Core;
 using Application.Rooms.Core;
+using Domain.Chat;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace API.Tests.Rooms;
 
@@ -164,6 +166,104 @@ public class RoomsControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.Equal(1, results.Count(response => response.StatusCode == HttpStatusCode.OK));
         Assert.Equal(1, results.Count(response => response.StatusCode == HttpStatusCode.Conflict));
         Assert.Equal(2, details!.Occupancy);
+    }
+
+    [Fact]
+    public async Task Mine_lists_private_rooms_the_guest_already_belongs_to()
+    {
+        var host = await OnboardAsync("Pax", "bunny");
+        var guest = await OnboardAsync("Otto", "moon");
+        var stranger = await OnboardAsync("Rio", "bear");
+        var created = ReadCreated(
+            await (
+                await host.PostAsync(
+                    "/api/rooms",
+                    JsonBody(new CreateRoomRequest("Pax and friends", "private", 8))
+                )
+            ).Content.ReadAsStringAsync()
+        );
+        await JoinInvitationAsync(guest, created!.InvitationToken);
+
+        var hostMine = await host.GetFromJsonAsync<List<RoomSummary>>("/api/rooms/mine");
+        var guestMine = await guest.GetFromJsonAsync<List<RoomSummary>>("/api/rooms/mine");
+        var strangerMine = await stranger.GetFromJsonAsync<List<RoomSummary>>("/api/rooms/mine");
+        var discovery = await stranger.GetFromJsonAsync<List<RoomSummary>>("/api/rooms");
+
+        Assert.Contains(hostMine!, room => room.PublicId == created.PublicId);
+        Assert.Equal(created.PublicId, Assert.Single(guestMine!).PublicId);
+        Assert.Empty(strangerMine!);
+        Assert.DoesNotContain(discovery!, room => room.PublicId == created.PublicId);
+    }
+
+    [Fact]
+    public async Task Host_can_reissue_a_private_invitation_and_revoke_the_old_token()
+    {
+        var host = await OnboardAsync("Pax", "bunny");
+        var guest = await OnboardAsync("Otto", "moon");
+        var member = await OnboardAsync("Nell", "cat");
+        var created = ReadCreated(
+            await (
+                await host.PostAsync(
+                    "/api/rooms",
+                    JsonBody(new CreateRoomRequest("Pax and friends", "private", 8))
+                )
+            ).Content.ReadAsStringAsync()
+        );
+        await JoinInvitationAsync(member, created!.InvitationToken);
+
+        var reissuedResponse = await host.PostAsync(
+            $"/api/rooms/{created.PublicId}/invitations",
+            null
+        );
+        var reissuedBody = await reissuedResponse.Content.ReadAsStringAsync();
+        var reissued = ReadCreated(reissuedBody);
+        var oldJoin = await JoinInvitationAsync(guest, created.InvitationToken);
+        var newJoin = await JoinInvitationAsync(guest, reissued!.InvitationToken);
+        var memberReissue = await member.PostAsync(
+            $"/api/rooms/{created.PublicId}/invitations",
+            null
+        );
+
+        Assert.Equal(HttpStatusCode.OK, reissuedResponse.StatusCode);
+        Assert.False(string.IsNullOrWhiteSpace(reissued.InvitationToken));
+        Assert.NotEqual(created.InvitationToken, reissued.InvitationToken);
+        Assert.DoesNotContain(reissued.InvitationToken, reissued.PublicId);
+        AssertPublicBody(reissuedBody);
+        Assert.Equal(HttpStatusCode.NotFound, oldJoin.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, newJoin.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, memberReissue.StatusCode);
+    }
+
+    [Fact]
+    public async Task Leave_returns_when_presence_still_lists_a_dead_connection()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var created = ReadCreated(
+            await (
+                await host.PostAsync(
+                    "/api/rooms",
+                    JsonBody(new CreateRoomRequest("Late night hangout", "public", 12))
+                )
+            ).Content.ReadAsStringAsync()
+        );
+        var profile = await host.GetFromJsonAsync<GuestProfile>("/api/guest/session");
+        var presence = _factory.Services.GetRequiredService<IRoomPresence>();
+        await presence.JoinAsync(
+            "dead-connection-after-restart",
+            created!.PublicId,
+            new PresenceGuest(profile!.PublicId, profile.Nickname!, profile.AvatarId!)
+        );
+
+        var leave = host.PostAsync($"/api/rooms/{created.PublicId}/leave", null);
+        var finished = await Task.WhenAny(leave, Task.Delay(TimeSpan.FromSeconds(5)));
+        var remaining = await presence.ListConnectionIdsAsync(
+            created.PublicId,
+            profile.PublicId
+        );
+
+        Assert.Same(leave, finished);
+        Assert.Equal(HttpStatusCode.NoContent, (await leave).StatusCode);
+        Assert.Empty(remaining);
     }
 
     [Fact]

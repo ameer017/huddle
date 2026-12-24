@@ -81,6 +81,10 @@ The id is what the API stores as `avatarId`, so never rename one. The list lives
 
 Random nicknames are an English adjective and animal ("Calm Otter"), in every language, because other people read the name.
 
+## Rooms
+
+Every room is a door: an arched tile in one of four brand colours, picked from the room's id so it keeps the same colour everywhere, with the first letter of its name. On hover it gives a small knock. A row of seat dots, filled for the people inside, shows how busy a room is. A private room's invite is drawn as an admission ticket. Arrivals and departures appear in the chat as small pills ("Swift Puffin pulled up a chair"), typing as three bouncing dots under the person's avatar, and the first one in a room sees a table with empty seats and tap-to-send icebreakers. Inside a room the conversation gets the whole phone screen: no app header or bottom nav, just the room's header with Back, the people in it, and Leave. Every animation stops when the system asks for reduced motion.
+
 ## Navigation
 
 Five destinations, always in this order: Discover, Activities, Hangouts, Communities, Profile. A fixed bottom bar on phones and a sidebar from `md` (768px) up. A destination that is not built yet (Communities today) is dimmed, marked Soon and is not a link.

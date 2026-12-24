@@ -257,6 +257,54 @@
   }
 }
 
+/* A door tile gets a little knock on hover. */
+@keyframes huddle-knock {
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(3deg);
+  }
+}
+
+/* The three dots under someone who's typing. */
+@keyframes huddle-bounce {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  30% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+/* A new message or notice pops into the feed. */
+@keyframes huddle-pop {
+  from {
+    transform: translateY(6px) scale(0.97);
+    opacity: 0;
+  }
+}
+
+/* The waving hand on the empty-room table. */
+@keyframes huddle-wave {
+  0%,
+  60%,
+  100% {
+    transform: rotate(0);
+  }
+  15%,
+  45% {
+    transform: rotate(14deg);
+  }
+  30% {
+    transform: rotate(-8deg);
+  }
+}
+
 .animate-sheet-in {
   animation: huddle-sheet-in 220ms var(--ease-out-soft);
 }
@@ -266,11 +314,28 @@
 .animate-soft-pulse {
   animation: huddle-pulse 1.4s ease-in-out infinite;
 }
+.hover-knock:hover {
+  animation: huddle-knock 420ms ease-in-out;
+}
+.animate-typing-dot {
+  animation: huddle-bounce 1.1s ease-in-out infinite;
+}
+.animate-pop-in {
+  animation: huddle-pop 240ms var(--ease-out-soft);
+}
+.animate-wave {
+  animation: huddle-wave 2.4s ease-in-out infinite;
+  transform-origin: 70% 80%;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-in,
   .animate-fade-in,
-  .animate-soft-pulse {
+  .animate-soft-pulse,
+  .hover-knock:hover,
+  .animate-typing-dot,
+  .animate-pop-in,
+  .animate-wave {
     animation: none;
   }
   *,
