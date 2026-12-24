@@ -18,6 +18,11 @@ const paths = {
   bolt: "M13 2 4 14h7l-1 8 9-12h-7z",
   split: "M8 3 4 7l4 4M4 7h12M16 13l4 4-4 4M20 17H8",
   eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z",
+  check: "M5 12.5l4.5 4.5L19 7.5",
+  back: "M15 18l-6-6 6-6",
+  shuffle: "M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  logout: "M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4M15 16l4-4-4-4M19 12H9",
 } as const;
 
 export type IconName = keyof typeof paths;

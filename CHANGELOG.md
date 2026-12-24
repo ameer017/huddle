@@ -32,9 +32,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Guest session middleware that resolves the `huddle-guest` cookie on REST requests
 - `Secure`, `HttpOnly`, and `SameSite=Lax` flags on the guest session cookie
 - API tests for cookie flags, expired session rejection, nickname and avatar validation, and public guest responses
+- Guest onboarding in the web app: entry screen with an adults-only notice, "Make your guest" with nickname, random nickname and avatar, the guest's name and avatar in the lobby welcome, header and sidebar, and an expired-session screen
+- Guest profile settings: change nickname and avatar, and end the session with a confirmation
+- 36 guest avatars in three sets (animals, masks, carved faces)
+- `GuestGate`: every app page needs an onboarded guest; nothing about the session is kept in web storage
 
 ### Changed
 
+- Web app pages moved into the `src/app/(app)` route group behind the guest gate; `/` is now the guest entry screen instead of a redirect to the lobby
 - Backend target set to the installed .NET 8 SDK 8.0.424
 - ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
 - Local mock seed data in `apps/api/snippet`, one `.txt` file per collection

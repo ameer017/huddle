@@ -145,6 +145,7 @@ Each kind of state has one home, so nobody has to guess where something lives:
 | State | Where it lives | Example |
 | --- | --- | --- |
 | Data from the API | TanStack Query (`@tanstack/react-query`) | API health; later rooms, profiles, reports |
+| The guest | TanStack Query (`guest.queries.ts`), from the API's `HttpOnly` cookie | Nickname and avatar in the lobby, header and Profile; the anti-forgery token stays in memory |
 | Settings saved on the device | `localStorage` or a cookie, read with a small hook | Theme (`theme.use.ts`), language (`huddle-locale` cookie) |
 | What one screen is doing | `useState` / `useReducer` in that component | The activity picked in Quick Match, an open sheet |
 | Shared between nearby components | React context with a memoised value | The developer status shared by the mobile and desktop chips |

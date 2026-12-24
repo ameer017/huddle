@@ -59,7 +59,7 @@ Manrope (loaded with `next/font`), Inter as fallback.
 
 All in `apps/web/src/components/ui`:
 
-- `Button`: `primary`, `secondary`, `ghost`, `feature` (on the slate card); `loading`; `unavailable` for features that exist in the UI but not yet in the product (focusable, announced, does nothing).
+- `Button`: `primary`, `secondary`, `ghost`, `feature` (on the slate card), `danger` and `danger-outline` (only for actions that can't be undone, such as ending a guest session); `loading`; `unavailable` for features that exist in the UI but not yet in the product (focusable, announced, does nothing).
 - `Badge` / `SoonBadge`: "Soon" markers for unbuilt features.
 - `Card`, `EmptyState`, `Skeleton`, `SectionHeader`, `StatusDot`, `Icon` (stroke icons on a 24px grid).
 
@@ -68,6 +68,18 @@ All in `apps/web/src/components/ui`:
 The brand pack lives in `apps/web/public/brand/`: the full logo (`huddle-primary`, `huddle-black`, `huddle-white`) and the mark on its own (`huddle-icon`), each as SVG and PNG.
 
 In the app the mark is drawn by `LogoMark` and follows the theme: slate with a muted-blue second head in light mode, cream with a light-blue second head in dark mode. The browser tab icon (`src/app/icon.svg`) switches the same way, and the home-screen icon (`src/app/apple-icon.tsx`) sits on cream.
+
+## Guest avatars
+
+36 avatars in three sets of twelve, in `apps/web/public/avatars/<id>.webp` (256px, round, about 6 to 12 KB each):
+
+- Animals: `bear`, `bunny`, `cat`, `fox`, `owl`, `sprout`, `bot`, `ghost`, `star`, `moon`, `cloud`, `drop`
+- Masks: `mask-01` to `mask-12`
+- Carved faces: `face-01` to `face-12`
+
+The id is what the API stores as `avatarId`, so never rename one. The list lives in `features/guest/guest.avatars.ts`; a new set is its images plus one line there and a name in each language. `GuestAvatar` draws one at any size; an id the app doesn't know (old seed data, say) shows the nickname's first letter instead. The picker shows the sets as tabs and opens the set that holds the current avatar.
+
+Random nicknames are an English adjective and animal ("Calm Otter"), in every language, because other people read the name.
 
 ## Navigation
 

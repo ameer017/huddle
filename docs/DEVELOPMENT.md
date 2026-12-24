@@ -82,12 +82,27 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. It redirects to `/lobby` (Discover).
+Open `http://localhost:3000`: the guest entry screen. "I'm 18+, let's go" starts a guest session, then "Make your guest" saves a nickname and avatar and opens the lobby. The guest stays signed in across reloads until the session ends.
+
+The web app needs the API running for anything past the entry screen. Start it on the port the web app expects:
+
+```bash
+DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5080 WEB_BASE_URL=http://localhost:3000 dotnet run --project apps/api/API --no-launch-profile
+```
+
+`DOTNET_ROLL_FORWARD=Major` is only needed when the .NET 8 SDK isn't installed; run it from a folder outside the repo in that case, because `global.json` pins 8.0.424. The guest cookies are `Secure`: Chromium-based browsers keep them on `http://localhost`. If another browser doesn't keep you signed in, run both apps over HTTPS.
 
 Web configuration, read from `apps/web/.env.local`:
 
-- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. Point this at the running API. The current skeleton listens on `http://localhost:5095` until the host is wired to the `.env` URLs. CORS, when restored, should allow the web origin from `WEB_BASE_URL` in the root `.env` (default `http://localhost:3000`).
+- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. Point this at the running API. The API's CORS must allow the web origin (`WEB_BASE_URL`, default `http://localhost:3000`), with credentials, or the guest cookie won't be sent.
 - `NEXT_PUBLIC_DEV_STATUS`: the developer status chip is shown in development and hidden in production builds. Set `true` or `false` to override.
+
+Guest session in the web app:
+
+- `/` is the entry screen, `/welcome` is "Make your guest", `/session-ended` explains an expired session. Every other page sits in `src/app/(app)/` behind `GuestGate`, which only lets an onboarded guest in and shows "Getting your spot ready" while it checks.
+- The session is the API's `huddle-guest` cookie (`HttpOnly`), which the web app never reads. The guest comes from `GET /api/guest/session` through TanStack Query (`features/guest/guest.queries.ts`), and is checked again when the tab regains focus, which is how an expired session is noticed.
+- The anti-forgery token from `GET /api/guest/csrf` is kept in memory only and sent as `X-CSRF-Token` on every POST and PATCH. Nothing about the session goes in `localStorage` or `sessionStorage`; a test checks this.
+- The API stores age attestation and onboarding separately, so the web app keeps the order: the entry button starts the session and records 18+, and only then can a nickname and avatar be saved.
 
 The developer status chip (mobile header, or the bottom of the desktop sidebar) calls `GET /health` from the browser and shows what the API reports. A 503 still shows each service's status; a timeout after 10 seconds or a refused connection shows "Can't reach the API".
 
