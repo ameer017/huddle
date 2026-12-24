@@ -53,7 +53,7 @@ export function AvatarCluster({ variant, onSlate = false, className }: { variant
           className={cx("absolute rounded-full", onSlate ? "shadow-[0_0_0_5px_var(--color-slate)]" : "shadow-[0_0_0_4px_var(--color-bg)]")}
           style={{ left: `${spot.x}%`, top: `${spot.y}%`, width: `${(spot.size / width) * 100}%` }}
         >
-          <GuestAvatar avatarId={spot.id} size={spot.size} decorative className="!h-auto !w-full [&_img]:h-auto [&_img]:w-full" />
+          <GuestAvatar avatarId={spot.id} size={spot.size} decorative className="h-auto! w-full! [&_img]:h-auto [&_img]:w-full" />
         </span>
       ))}
     </div>
@@ -72,7 +72,7 @@ function BrandPanel() {
         </span>
       </div>
       <AvatarCluster variant="wide" onSlate className="mx-0" />
-      <div className="max-w-[520px]">
+      <div className="max-w-520px">
         <p className="text-[52px] font-extrabold leading-[1.05] tracking-[-0.035em]">{t("guest.entry.title")}</p>
         <p className="mt-4 text-lg leading-relaxed opacity-85">{t("guest.brand.description")}</p>
       </div>
@@ -90,7 +90,7 @@ export function GuestFrame({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-bg md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
       <BrandPanel />
       <div className="flex min-h-dvh flex-col md:items-center md:justify-center md:p-8">
-        <main id="main" className="flex w-full flex-1 flex-col md:max-w-[440px] md:flex-none md:overflow-hidden md:rounded-[28px] md:border md:border-line md:shadow-pop">
+        <main id="main" className="flex w-full flex-1 flex-col md:max-w-110 md:flex-none md:overflow-hidden md:rounded-[28px] md:border md:border-line md:shadow-pop">
           {children}
         </main>
       </div>

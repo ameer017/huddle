@@ -35,7 +35,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             <GuestHeaderAvatar />
           </div>
         </header>
-        <main id="main" className="mx-auto w-full max-w-[1080px] px-5 pb-32 pt-3.5 md:px-10 md:pb-12 md:pt-7">
+        <main id="main" className="mx-auto w-full max-w-1080px px-5 pb-32 pt-3.5 md:px-10 md:pb-12 md:pt-7">
           {children}
         </main>
       </div>
