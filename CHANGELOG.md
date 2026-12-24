@@ -87,3 +87,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Leave and close no longer hang when Redis still holds chat connections from before a restart
 - Production startup migrates SQLite without development seed data
 - Production honours reverse-proxy forwarded scheme and client IP so guest cookies and `/health` work behind TLS termination
+- Netlify deploy now enables the Next.js Runtime so App Router pages are served instead of a 404

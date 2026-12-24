@@ -196,6 +196,8 @@ GitHub Actions lints commit messages, starts Redis with Compose and waits for it
 
 The web app is configured for Netlify in `netlify.toml`. The API is configured for Fly.io in `fly.toml`, with the image built from `Dockerfile`. Redis stays on the hosted instance. SQLite lives on a Fly volume at `/data/Huddle.db`.
 
+Netlify must run the Next.js Runtime (`@netlify/plugin-nextjs`). The deploy log should say it is using that runtime, and the deploy should upload functions. If Netlify only uploads the raw `.next` folder, every route returns Page not found.
+
 Set these in the Netlify UI before the first production build:
 
 - `NEXT_PUBLIC_API_BASE_URL`: the Fly API origin, for example `https://huddle-api.fly.dev`

@@ -1,5 +1,6 @@
 # Next.js app in apps/web. That folder has its own package.json and pnpm lockfile.
 # Set NEXT_PUBLIC_API_BASE_URL in the Netlify UI before the first production build.
+# The Next.js Runtime must run, otherwise Netlify publishes the raw .next folder and every route 404s.
 
 [build]
   base = "apps/web"
@@ -9,3 +10,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
+  PNPM_FLAGS = "--shamefully-hoist"
+
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
