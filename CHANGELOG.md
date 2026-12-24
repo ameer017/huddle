@@ -38,6 +38,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `GuestGate`: every app page needs an onboarded guest; nothing about the session is kept in web storage
 - Public and private rooms with membership, hashed invitation tokens, transactional capacity, host close, and participant lists
 - Shared IP rate limiter for guest and room endpoints
+- Room SignalR hub with cookie authentication, persisted chat, Redis presence and typing, reconnect snapshots, and membership checks
+- Authorization tests that a non-member cannot read or send room messages, reconnect restores server membership, and message length is enforced
+- Shared IP rate limiter for SignalR hub negotiate, chat sends, and typing
 
 ### Changed
 
@@ -60,3 +63,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Guest cookies use `SameSite=None` on HTTPS so a local HTTP page can call an HTTPS API
 - Private room join accepts the invitation token in the request body instead of the URL
 - Restored `GET /health` so the developer status chip can report API, SQLite, and Redis
+- Room hub now requires the configured web origin and uses the central rate limiter for chat

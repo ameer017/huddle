@@ -1,3 +1,4 @@
+using API.Chat;
 using API.Guests;
 using API.RateLimiting;
 using Application.Rooms.Command;
@@ -18,6 +19,7 @@ public class RoomsController : BaseApiController
     private readonly JoinPublicRoom _joinPublicRoom;
     private readonly LeaveRoom _leaveRoom;
     private readonly CloseRoom _closeRoom;
+    private readonly RoomHubNotifier _realtime;
 
     public RoomsController(
         ListPublicRooms listPublicRooms,
@@ -26,7 +28,8 @@ public class RoomsController : BaseApiController
         ListParticipants listParticipants,
         JoinPublicRoom joinPublicRoom,
         LeaveRoom leaveRoom,
-        CloseRoom closeRoom
+        CloseRoom closeRoom,
+        RoomHubNotifier realtime
     )
     {
         _listPublicRooms = listPublicRooms;
@@ -36,6 +39,7 @@ public class RoomsController : BaseApiController
         _joinPublicRoom = joinPublicRoom;
         _leaveRoom = leaveRoom;
         _closeRoom = closeRoom;
+        _realtime = realtime;
     }
 
     [HttpGet]
@@ -117,6 +121,12 @@ public class RoomsController : BaseApiController
             publicId,
             cancellationToken
         );
+        var profile = GuestSessionContext.GetProfile(HttpContext);
+        if (profile is not null)
+        {
+            await _realtime.NotifyLeftAsync(publicId, profile, cancellationToken);
+        }
+
         return NoContent();
     }
 
@@ -129,6 +139,7 @@ public class RoomsController : BaseApiController
             publicId,
             cancellationToken
         );
+        await _realtime.NotifyClosedAsync(publicId, cancellationToken);
         return NoContent();
     }
 }

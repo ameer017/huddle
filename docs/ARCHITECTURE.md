@@ -288,11 +288,13 @@ A participant record tracks role (`host`, `member`), join time, leave time, and 
 
 ### SignalR hubs
 
-Proposed hubs:
+Hubs:
 
-- `LobbyHub` — homepage presence and room-list updates
-- `RoomHub` — membership, chat, typing, notifications
-- `ActivityHub` — game actions and filtered game state
+- `LobbyHub` — homepage presence and room-list updates (later)
+- `RoomHub` at `/hubs/room` — membership, chat, typing, notifications
+- `ActivityHub` — game actions and filtered game state (later)
+
+`RoomHub` authenticates the `huddle-guest` cookie, checks CSRF on hub POSTs, and validates the browser origin. Clients call `JoinRoom`, `GetSnapshot`, `LeaveRoom`, `SendMessage`, `StartTyping`, and `StopTyping` with a room public ID. They may not send a guest ID, role, or membership claim.
 
 Every hub method:
 
@@ -307,7 +309,7 @@ Clients may send a room public ID. They may not send a user ID, role, score, or 
 
 ### Reconnection
 
-SignalR automatic reconnect is enabled. After reconnect, the client asks the server for a snapshot of room membership, recent messages, and current activity state. The server re-associates the connection with the guest session and room. Missed events are recovered from the snapshot, not from client memory.
+SignalR automatic reconnect is enabled. After reconnect, the client calls `GetSnapshot` for room membership, recent messages, presence, typing, and room state. The server re-associates the connection with the guest session and room. Missed events are recovered from the snapshot, not from client memory. A guest who left the room cannot restore membership from the client.
 
 ### Message retention
 
@@ -622,11 +624,11 @@ REST examples:
 
 SignalR examples:
 
-- join/leave room
-- send message
-- typing started/stopped
+- `JoinRoom` / `LeaveRoom` / `GetSnapshot`
+- `SendMessage`
+- `StartTyping` / `StopTyping`
 - submit activity action
-- server events: presence, message, match found, activity state, moderation notice
+- server events: `PresenceChanged`, `MessageReceived`, `TypingChanged`, `RoomClosed`, match found, activity state, moderation notice
 
 Exact contracts will be written at the start of each implementation phase.
 

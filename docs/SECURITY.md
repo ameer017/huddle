@@ -70,7 +70,7 @@ Proposed initial limits, to be confirmed in implementation:
 
 Anonymous identity is cheap to recreate. Controls therefore focus on rate, room safety, and reporting rather than on pretending guests are durable accounts.
 
-- Rate-limit session creation, room joins, messages, matchmaking, reports, and activity submissions.
+- Rate-limit session creation, room joins, messages, typing, matchmaking, reports, and activity submissions. Chat sends are limited to 30 per minute per IP, and typing to 60 per minute per IP.
 - Use Redis counters so limits survive multiple API instances.
 - Add slow-mode or temporary send blocks after flooding.
 - Allow guests to leave, mute, block, and report.
@@ -88,7 +88,7 @@ Session-creation friction starts as IP-based rate limits on guest CSRF issue, se
 - Do not use `Access-Control-Allow-Origin: *` with credentialed requests.
 - Production should prefer a first-party site origin for web and API.
 
-SignalR must validate origin and authenticate the connection before joining groups.
+SignalR must validate origin and authenticate the connection before joining groups. Hub requests must send the configured web origin. Hub POSTs, including negotiate, require the same `X-CSRF-Token` header as REST writes. Hub negotiate and hub methods use the central IP rate limiter.
 
 ## Secrets
 

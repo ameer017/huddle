@@ -1,4 +1,3 @@
-using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.RateLimiting;
@@ -10,20 +9,48 @@ public static class ApiRateLimiting
     public const string GuestCsrfPolicy = "guest-csrf";
     public const string RoomWritePolicy = "room-write";
     public const string RoomJoinPolicy = "room-join";
+    public const string ChatSendPolicy = "chat-send";
+    public const string ChatTypingPolicy = "chat-typing";
+    public const string HubConnectPolicy = "hub-connect";
 
     public static IServiceCollection AddApiRateLimiting(
         this IServiceCollection services,
         IConfiguration configuration
     )
     {
-        var guestCreateLimit = ReadLimit(configuration, "RateLimiting:GuestCreatePermitLimit", 10);
-        var guestWriteLimit = ReadLimit(configuration, "RateLimiting:GuestWritePermitLimit", 30);
-        var guestCsrfLimit = ReadLimit(configuration, "RateLimiting:GuestCsrfPermitLimit", 30);
-        var roomWriteLimit = ReadLimit(configuration, "RateLimiting:RoomWritePermitLimit", 30);
-        var roomJoinLimit = ReadLimit(configuration, "RateLimiting:RoomJoinPermitLimit", 30);
-        var windowSeconds = ReadLimit(configuration, "RateLimiting:WindowSeconds", 60);
-        var window = TimeSpan.FromSeconds(windowSeconds);
+        var window = TimeSpan.FromSeconds(ReadLimit(configuration, "RateLimiting:WindowSeconds", 60));
+        var store = new ApiRateLimitStore(
+            new Dictionary<string, int>
+            {
+                [GuestCreatePolicy] = ReadLimit(
+                    configuration,
+                    "RateLimiting:GuestCreatePermitLimit",
+                    10
+                ),
+                [GuestWritePolicy] = ReadLimit(
+                    configuration,
+                    "RateLimiting:GuestWritePermitLimit",
+                    30
+                ),
+                [GuestCsrfPolicy] = ReadLimit(configuration, "RateLimiting:GuestCsrfPermitLimit", 30),
+                [RoomWritePolicy] = ReadLimit(configuration, "RateLimiting:RoomWritePermitLimit", 30),
+                [RoomJoinPolicy] = ReadLimit(configuration, "RateLimiting:RoomJoinPermitLimit", 30),
+                [ChatSendPolicy] = ReadLimit(configuration, "RateLimiting:ChatSendPermitLimit", 30),
+                [ChatTypingPolicy] = ReadLimit(
+                    configuration,
+                    "RateLimiting:ChatTypingPermitLimit",
+                    60
+                ),
+                [HubConnectPolicy] = ReadLimit(
+                    configuration,
+                    "RateLimiting:HubConnectPermitLimit",
+                    30
+                ),
+            },
+            window
+        );
 
+        services.AddSingleton(store);
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -39,46 +66,39 @@ public static class ApiRateLimiting
             };
             options.AddPolicy(
                 GuestCreatePolicy,
-                context => CreateIpPartition(context, guestCreateLimit, window)
+                context => store.GetHttpPartition(GuestCreatePolicy, context)
             );
             options.AddPolicy(
                 GuestWritePolicy,
-                context => CreateIpPartition(context, guestWriteLimit, window)
+                context => store.GetHttpPartition(GuestWritePolicy, context)
             );
             options.AddPolicy(
                 GuestCsrfPolicy,
-                context => CreateIpPartition(context, guestCsrfLimit, window)
+                context => store.GetHttpPartition(GuestCsrfPolicy, context)
             );
             options.AddPolicy(
                 RoomWritePolicy,
-                context => CreateIpPartition(context, roomWriteLimit, window)
+                context => store.GetHttpPartition(RoomWritePolicy, context)
             );
             options.AddPolicy(
                 RoomJoinPolicy,
-                context => CreateIpPartition(context, roomJoinLimit, window)
+                context => store.GetHttpPartition(RoomJoinPolicy, context)
+            );
+            options.AddPolicy(
+                ChatSendPolicy,
+                context => store.GetHttpPartition(ChatSendPolicy, context)
+            );
+            options.AddPolicy(
+                ChatTypingPolicy,
+                context => store.GetHttpPartition(ChatTypingPolicy, context)
+            );
+            options.AddPolicy(
+                HubConnectPolicy,
+                context => store.GetHttpPartition(HubConnectPolicy, context)
             );
         });
 
         return services;
-    }
-
-    private static RateLimitPartition<string> CreateIpPartition(
-        HttpContext context,
-        int permitLimit,
-        TimeSpan window
-    )
-    {
-        var key = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-        return RateLimitPartition.GetFixedWindowLimiter(
-            key,
-            _ => new FixedWindowRateLimiterOptions
-            {
-                PermitLimit = permitLimit,
-                Window = window,
-                QueueLimit = 0,
-                AutoReplenishment = true,
-            }
-        );
     }
 
     private static int ReadLimit(IConfiguration configuration, string key, int fallback)

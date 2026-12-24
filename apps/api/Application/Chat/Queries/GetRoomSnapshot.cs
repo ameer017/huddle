@@ -1,0 +1,97 @@
+using Application.Chat.Core;
+using Application.Guests.Core;
+using Application.Rooms.Core;
+using Domain.Chat;
+using Domain.Guests;
+using Domain.Rooms;
+
+namespace Application.Chat.Queries;
+
+public sealed class GetRoomSnapshot
+{
+    private readonly IRoomStore _rooms;
+    private readonly IGuestSessionStore _guests;
+    private readonly IRoomPresence _presence;
+    private readonly GuestSessionLookup _sessions;
+    private readonly RoomAccess _access;
+    private readonly ChatHistory _history;
+    private readonly TimeProvider _clock;
+
+    public GetRoomSnapshot(
+        IRoomStore rooms,
+        IGuestSessionStore guests,
+        IRoomPresence presence,
+        GuestSessionLookup sessions,
+        RoomAccess access,
+        ChatHistory history,
+        TimeProvider clock
+    )
+    {
+        _rooms = rooms;
+        _guests = guests;
+        _presence = presence;
+        _sessions = sessions;
+        _access = access;
+        _history = history;
+        _clock = clock;
+    }
+
+    public async Task<RoomSnapshot> ExecuteAsync(
+        string? rawToken,
+        string publicId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var guest = await _sessions.RequireOnboardedAsync(rawToken, cancellationToken);
+        var (room, _) = await _access.RequireMembershipAsync(publicId, guest, cancellationToken);
+        var now = _clock.GetUtcNow();
+        if (!room.IsActive(now))
+        {
+            throw new RoomNotJoinableException();
+        }
+
+        var participants = await ListParticipantsAsync(room.Id, cancellationToken);
+        var messages = await _history.ToViewsAsync(
+            await _history.PruneAndListAsync(room, now, cancellationToken),
+            cancellationToken
+        );
+        var occupancy = participants.Count;
+
+        return new RoomSnapshot(
+            RoomMapper.ToSummary(room, occupancy),
+            participants,
+            messages,
+            await _presence.ListAsync(room.PublicId, cancellationToken),
+            await _presence.ListTypingAsync(room.PublicId, cancellationToken)
+        );
+    }
+
+    private async Task<IReadOnlyList<RoomParticipantView>> ListParticipantsAsync(
+        Guid roomId,
+        CancellationToken cancellationToken
+    )
+    {
+        var participants = await _rooms.ListActiveParticipantsAsync(roomId, cancellationToken);
+        var views = new List<RoomParticipantView>();
+        foreach (var participant in participants)
+        {
+            var session = await _guests.GetByIdAsync(participant.GuestSessionId, cancellationToken);
+            if (session?.Nickname is null || session.AvatarId is null)
+            {
+                continue;
+            }
+
+            views.Add(
+                new RoomParticipantView(
+                    session.PublicId,
+                    session.Nickname,
+                    session.AvatarId,
+                    RoomMapper.ToApiValue(participant.Role),
+                    participant.JoinedAt
+                )
+            );
+        }
+
+        return views;
+    }
+}

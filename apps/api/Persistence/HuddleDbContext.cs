@@ -1,3 +1,4 @@
+using Domain.Chat;
 using Domain.Guests;
 using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
@@ -13,6 +14,7 @@ public class HuddleDbContext : DbContext
     public DbSet<Room> Rooms => Set<Room>();
     public DbSet<RoomParticipant> RoomParticipants => Set<RoomParticipant>();
     public DbSet<RoomInvitation> RoomInvitations => Set<RoomInvitation>();
+    public DbSet<Message> Messages => Set<Message>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -85,6 +87,25 @@ public class HuddleDbContext : DbContext
                 .HasOne<GuestSession>()
                 .WithMany()
                 .HasForeignKey(entity => entity.CreatedByGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<Message>(message =>
+        {
+            message.ToTable("Messages");
+            message.HasKey(entity => entity.Id);
+            message.Property(entity => entity.Id).ValueGeneratedNever();
+            message.Property(entity => entity.Body).IsRequired().HasMaxLength(MessageLimits.MaxBodyLength);
+            message.HasIndex(entity => new { entity.RoomId, entity.CreatedAt });
+            message
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            message
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.SenderGuestSessionId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

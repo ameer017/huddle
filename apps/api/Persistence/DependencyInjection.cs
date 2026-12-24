@@ -1,9 +1,11 @@
+using Domain.Chat;
 using Domain.Guests;
 using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Persistence.Chat;
 using Persistence.Guests;
 using Persistence.Rooms;
 using StackExchange.Redis;
@@ -29,6 +31,8 @@ public static class DependencyInjection
         );
         services.AddScoped<IGuestSessionStore, GuestSessionStore>();
         services.AddScoped<IRoomStore, RoomStore>();
+        services.AddScoped<IMessageStore, MessageStore>();
+        services.AddSingleton<IRoomPresence, RedisRoomPresence>();
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
             var redisOptions = ConfigurationOptions.Parse(redis);
