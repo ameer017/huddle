@@ -44,7 +44,7 @@ Cross-device recovery is not offered for guests. That limitation is a security p
 ## Authorization
 
 - Public rooms: authenticated guests may join if the room is active, below capacity, and the guest is not blocked or banned from it.
-- Private rooms: join requires a valid, unexpired, unrevoked invitation token and available capacity. The API accepts the token in the request body.
+- Private rooms: join requires a valid, unexpired, unrevoked invitation token and available capacity. The API accepts the token in the request body. Only the host may mint a replacement invite, and that revokes the previous token. SQLite stores the token hash only.
 - Matched rooms: join requires an assigned match ticket for that guest.
 - Host actions: only the current host membership may kick, mute, or close, and only in room types that support hosts.
 - Activity actions: only active participants in the current session may submit, and only in the current phase.

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore, type FormEvent } from "react";
 import { Button } from "@/components/ui/ui.button";
 import { Icon } from "@/components/ui/ui.icon";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
@@ -15,8 +15,11 @@ import { isValidNickname, randomNickname } from "./guest.nickname";
 import { useGuestRoute } from "./guest.route";
 import { RestoringScreen, UnreachableScreen } from "./guest.status-screens";
 import { useSaveGuestProfile } from "./guest.use-session";
+import { nextWithInvite, pendingInvite, withInvite } from "@/features/rooms/rooms.invites";
 
 /** Step 2: pick a nickname and an avatar. Saving them completes onboarding. */
+const noSubscribe = () => () => undefined;
+
 export function CreateGuestScreen() {
   const save = useSaveGuestProfile();
   // Once saved, this screen opens the lobby itself (with the "You're in" note), so the route waits.
@@ -38,6 +41,8 @@ type CreateGuestFormProps = {
 function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFormProps) {
   const { t } = useInternationalization();
   const router = useRouter();
+  // An invite opened before onboarding stays in the address; going back to the front door keeps it.
+  const inviteFromAddress = useSyncExternalStore(noSubscribe, () => pendingInvite(), () => null);
   // A random start, so "Join the lobby" works in one tap. Either can be changed before joining.
   const [nickname, setNickname] = useState(() => initialNickname ?? randomNickname());
   const [avatar, setAvatar] = useState<AvatarId>(() => (isAvatarId(initialAvatar) ? initialAvatar : randomAvatarId()));
@@ -52,7 +57,7 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
       event.preventDefault();
       setTried(true);
       if (isPending || !isValidNickname(nickname)) return;
-      mutate({ nickname: nickname.trim(), avatarId: avatar }, { onSuccess: () => router.push("/lobby?joined=1") });
+      mutate({ nickname: nickname.trim(), avatarId: avatar }, { onSuccess: () => router.push(nextWithInvite("/lobby?joined=1")) });
     },
     [nickname, avatar, isPending, mutate, router],
   );
@@ -63,7 +68,7 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
   const shownName = nickname.trim() || t("guest.create.namePlaceholder");
 
   useEffect(() => {
-    if (ageRequired) router.replace("/");
+    if (ageRequired) router.replace(nextWithInvite("/"));
   }, [ageRequired, router]);
 
   return (
@@ -71,7 +76,7 @@ function CreateGuestForm({ save, initialNickname, initialAvatar }: CreateGuestFo
       <GuestTopBar
         start={
           <div className="flex items-center gap-1">
-            <Link href="/" aria-label={t("guest.create.back")} className="-ms-2.5 grid size-11 place-items-center rounded-control text-fg hover:bg-elevated">
+            <Link href={withInvite("/", inviteFromAddress)} aria-label={t("guest.create.back")} className="-ms-2.5 grid size-11 place-items-center rounded-control text-fg hover:bg-elevated">
               <Icon name="back" size={22} strokeWidth={2} className="rtl:-scale-x-100" />
             </Link>
             <span className="text-sm font-bold text-muted">{t("guest.create.step")}</span>

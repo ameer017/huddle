@@ -7,13 +7,21 @@ namespace API.Chat;
 
 public sealed class RoomHubNotifier
 {
+    private static readonly TimeSpan GroupTimeout = TimeSpan.FromSeconds(1);
+
     private readonly IHubContext<RoomHub> _hub;
     private readonly IRoomPresence _presence;
+    private readonly ILogger<RoomHubNotifier> _logger;
 
-    public RoomHubNotifier(IHubContext<RoomHub> hub, IRoomPresence presence)
+    public RoomHubNotifier(
+        IHubContext<RoomHub> hub,
+        IRoomPresence presence,
+        ILogger<RoomHubNotifier> logger
+    )
     {
         _hub = hub;
         _presence = presence;
+        _logger = logger;
     }
 
     public async Task NotifyLeftAsync(
@@ -34,11 +42,7 @@ public sealed class RoomHubNotifier
         );
         foreach (var connectionId in connections)
         {
-            await _hub.Groups.RemoveFromGroupAsync(
-                connectionId,
-                RoomHub.GroupName(roomPublicId),
-                cancellationToken
-            );
+            await RemoveFromGroupAsync(connectionId, roomPublicId, cancellationToken);
             await _presence.LeaveConnectionAsync(connectionId, cancellationToken);
         }
 
@@ -66,12 +70,33 @@ public sealed class RoomHubNotifier
         );
         foreach (var connectionId in connections)
         {
-            await _hub.Groups.RemoveFromGroupAsync(
-                connectionId,
-                RoomHub.GroupName(roomPublicId),
-                cancellationToken
-            );
+            await RemoveFromGroupAsync(connectionId, roomPublicId, cancellationToken);
             await _presence.LeaveConnectionAsync(connectionId, cancellationToken);
+        }
+    }
+
+    private async Task RemoveFromGroupAsync(
+        string connectionId,
+        string roomPublicId,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            await _hub
+                .Groups.RemoveFromGroupAsync(
+                    connectionId,
+                    RoomHub.GroupName(roomPublicId),
+                    cancellationToken
+                )
+                .WaitAsync(GroupTimeout, cancellationToken);
+        }
+        catch (Exception exception)
+        {
+            _logger.LogWarning(
+                exception,
+                "Skipped a stale room connection while updating SignalR groups."
+            );
         }
     }
 }

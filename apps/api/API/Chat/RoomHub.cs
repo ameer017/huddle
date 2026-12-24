@@ -16,13 +16,15 @@ public class RoomHub : Hub
     private readonly SetRoomTyping _typing;
     private readonly GuestSessionLookup _sessions;
     private readonly IRoomPresence _presence;
+    private readonly RoomPresenceHeartbeat _heartbeat;
 
     public RoomHub(
         GetRoomSnapshot snapshot,
         SendRoomMessage send,
         SetRoomTyping typing,
         GuestSessionLookup sessions,
-        IRoomPresence presence
+        IRoomPresence presence,
+        RoomPresenceHeartbeat heartbeat
     )
     {
         _snapshot = snapshot;
@@ -30,6 +32,7 @@ public class RoomHub : Hub
         _typing = typing;
         _sessions = sessions;
         _presence = presence;
+        _heartbeat = heartbeat;
     }
 
     public override async Task OnConnectedAsync()
@@ -44,11 +47,13 @@ public class RoomHub : Hub
             return;
         }
 
+        _heartbeat.Track(Context.ConnectionId);
         await base.OnConnectedAsync();
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
     {
+        _heartbeat.Untrack(Context.ConnectionId);
         await LeavePresenceAsync();
         await base.OnDisconnectedAsync(exception);
     }

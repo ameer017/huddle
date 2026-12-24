@@ -50,6 +50,46 @@ public class RoomStore : IRoomStore
             .ToList();
     }
 
+    public async Task<IReadOnlyList<Room>> ListActiveForGuestAsync(
+        Guid guestSessionId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var roomIds = await _context
+            .RoomParticipants.Where(participant =>
+                participant.GuestSessionId == guestSessionId && participant.LeftAt == null
+            )
+            .Select(participant => participant.RoomId)
+            .ToListAsync(cancellationToken);
+        if (roomIds.Count == 0)
+        {
+            return [];
+        }
+
+        var rooms = await _context
+            .Rooms.Where(room => roomIds.Contains(room.Id) && room.Status == RoomStatus.Active)
+            .ToListAsync(cancellationToken);
+
+        var expired = false;
+        foreach (var room in rooms)
+        {
+            var previous = room.Status;
+            room.RefreshStatus(now);
+            expired |= room.Status != previous;
+        }
+
+        if (expired)
+        {
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        return rooms
+            .Where(room => room.Status == RoomStatus.Active && room.ExpiresAt > now)
+            .OrderByDescending(room => room.CreatedAt)
+            .ToList();
+    }
+
     public async Task AddRoomAsync(Room room, CancellationToken cancellationToken = default)
     {
         await _context.Rooms.AddAsync(room, cancellationToken);

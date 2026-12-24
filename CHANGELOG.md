@@ -45,6 +45,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Redis matchmaking queues, locks, and TTLs for Quick Match and Custom Match
 - Matchmaking REST endpoints, LobbyHub match notifications, a matcher worker, and matched private rooms
 - Matchmaking tests for duplicate enqueue, concurrent tickets, formed room capacity, expiry, disconnect grace, and decline
+- Web Hangouts lists real open public rooms with seats and time left, with loading, empty and error states; the lobby shows up to three of them
+- "Start a room" sheet for public and private rooms, with a random name, seat picker, and an invite ticket for private rooms that is kept in memory only
+- Live room screen over SignalR: chat, who's here and away, typing, arrivals and departures, icebreakers for the first one in, host close for private rooms, and Leave
+- Leaving a room screen any way inside the app gives the seat back; seats update when someone leaves; closing a private room's invite ticket takes the host in; invites survive a refresh during onboarding
+- Live rooms hold events that arrive while loading, retry a stale anti-forgery token, close when their time runs out, and don't show a quick reconnect as leaving; sheets keep keyboard focus inside; the lobby's room error has Try again
+- Room reconnects on its own after a dropped connection, pauses sending meanwhile, and reloads the room afterwards; "Try again" once it gives up
+- `/join/[token]` invite links, with the token sent in the request body and removed from the address once joined; guests without a session make one first and are taken to the invite after
+- `GET /api/rooms/mine` lists rooms the guest already belongs to, including private rooms
+- `POST /api/rooms/{publicId}/invitations` lets a private-room host mint a new invite and revoke the previous token
+- Hangouts lists rooms the guest is already in, including private rooms, and opens them without joining again
+- The private-room host can mint a new invite from Room details when this tab no longer has the link
 
 ### Changed
 
@@ -72,3 +83,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Leaving a matched room declines the ticket so the guest can queue again
 - A REST-only queue expires after the disconnect grace when the guest stops checking the ticket
 - The matcher re-checks tickets before forming a room and continues with remaining groups
+- Leave and close no longer hang when Redis still holds chat connections from before a restart

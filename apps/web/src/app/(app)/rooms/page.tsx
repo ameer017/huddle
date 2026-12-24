@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@/components/shell/shell.page-header";
-import { HangoutRooms } from "@/features/lobby/lobby.hangout-rooms";
+import { HangoutsScreen } from "@/features/rooms/rooms.hangouts";
 import { getInternationalization } from "@/internationalization/internationalization.server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -9,12 +8,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function RoomsPage() {
-  return (
-    <div className="flex flex-col gap-7">
-      <PageHeader title="rooms.title" description="rooms.description" />
-      <div className="md:max-w-xl">
-        <HangoutRooms />
-      </div>
-    </div>
-  );
+  return <HangoutsScreen />;
 }

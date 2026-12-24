@@ -28,6 +28,10 @@ builder.Services.AddSingleton<RoomHubRateLimitFilter>();
 builder.Services.AddSingleton<RoomHubNotifier>();
 builder.Services.AddSingleton<IMatchNotifier, LobbyHubNotifier>();
 builder.Services.AddHostedService<MatchmakingWorker>();
+builder.Services.AddSingleton<RoomPresenceHeartbeat>();
+builder.Services.AddHostedService(provider =>
+    provider.GetRequiredService<RoomPresenceHeartbeat>()
+);
 
 var signalR = builder.Services.AddSignalR(options =>
 {

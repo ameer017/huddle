@@ -9,6 +9,8 @@ public interface IRoomPresence
         CancellationToken cancellationToken = default
     );
 
+    Task RefreshAsync(string connectionId, CancellationToken cancellationToken = default);
+
     Task<PresenceLeave?> LeaveConnectionAsync(
         string connectionId,
         CancellationToken cancellationToken = default

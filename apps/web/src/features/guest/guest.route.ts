@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import type { GuestProfile } from "./guest.api";
+import { nextWithInvite } from "@/features/rooms/rooms.invites";
 import { useGuestSession, wasEndedByGuest } from "./guest.use-session";
 
 /**
@@ -46,7 +47,8 @@ export function useGuestRoute(need: GuestNeed, { hold = false }: { hold?: boolea
     if (data === undefined || hold) return;
     const target = guestRedirect(need, data, hadGuest.current, wasEndedByGuest());
     if (data) hadGuest.current = true;
-    if (target) router.replace(target);
+    // An invite someone opened before onboarding rides along in the address until they can use it.
+    if (target) router.replace(target === "/session-ended" ? target : nextWithInvite(target));
   }, [data, need, hold, router]);
 
   if (data === undefined) {

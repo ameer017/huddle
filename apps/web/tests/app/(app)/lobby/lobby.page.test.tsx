@@ -1,13 +1,18 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LobbyPage from "@/app/(app)/lobby/page";
 import { guestKeys } from "@/features/guest/guest.queries";
 import { buildGuestProfile, GUEST_API } from "@tests/factories/guest.factory";
+import { buildRoomsApiFactory, buildRoomSummary } from "@tests/factories/rooms.factory";
 import { createTestQueryClient } from "@tests/support/query.client";
 import { renderWithProviders } from "@tests/support/render.providers";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/lobby" }));
+
+// No rooms are open unless a test opens some.
+beforeEach(() => vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [] })));
+afterEach(() => vi.unstubAllGlobals());
 
 /** The lobby with an onboarded guest already in the cache, as the guest gate leaves it. */
 async function render({ joined }: { joined?: string } = {}) {
@@ -21,7 +26,28 @@ describe("Lobby", () => {
     await render();
     expect(screen.getByRole("heading", { name: "People online" })).toBeInTheDocument();
     expect(screen.getByText("Nobody's showing here yet")).toBeInTheDocument();
-    expect(screen.getByText("No rooms are open right now")).toBeInTheDocument();
+    expect(await screen.findByText("No rooms are open right now")).toBeInTheDocument();
+  });
+
+  it("says so when rooms can't load, with Try again, instead of the empty state", async () => {
+    const user = userEvent.setup();
+    let fail = true;
+    const rooms = buildRoomsApiFactory({ rooms: [buildRoomSummary()] });
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (fail && new URL(String(input)).pathname === "/api/rooms" ? new Response("{}", { status: 500 }) : rooms(input, init))));
+    await render();
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't load rooms");
+    expect(screen.queryByText("No rooms are open right now")).not.toBeInTheDocument();
+    fail = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("link", { name: /Late night chat/ })).toBeInTheDocument();
+  });
+
+  it("shows real open rooms from the API, with their seats", async () => {
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [buildRoomSummary()] }));
+    await render();
+    const room = await screen.findByRole("link", { name: /Late night chat/ });
+    expect(room).toHaveAttribute("href", "/rooms/room_late");
+    expect(room).toHaveTextContent("3/12 here");
   });
 
   it("never renders invented online or room counts", async () => {
