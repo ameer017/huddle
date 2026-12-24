@@ -1,45 +1,44 @@
-# Fly.io app for the ASP.NET Core API. Change `app` if the name is taken.
-# Secrets (set with `fly secrets set`, never in this file):
-#   ConnectionStrings__Redis
-#   WEB_BASE_URL          exact Netlify origin, no trailing slash
-# SQLite lives on the mounted volume. Redis stays on the hosted instance.
+# fly.toml app configuration file generated for api-huddle on 2026-12-24T19:23:15Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
 
-app = "huddle-api"
-primary_region = "cdg"
-kill_signal = "SIGTERM"
-kill_timeout = 30
+app = 'api-huddle'
+primary_region = 'iad'
+kill_signal = 'SIGTERM'
+kill_timeout = '30s'
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = 'Dockerfile'
 
 [env]
-  ASPNETCORE_ENVIRONMENT = "Production"
-  ASPNETCORE_URLS = "http://+:8080"
-  ConnectionStrings__Sqlite = "Data Source=/data/Huddle.db"
+  ASPNETCORE_ENVIRONMENT = 'Production'
+  ASPNETCORE_URLS = 'http://+:8080'
+  ConnectionStrings__Sqlite = 'Data Source=/data/Huddle.db'
+
+[[mounts]]
+  source = 'huddle_data'
+  destination = '/data'
+  initial_size = '1gb'
 
 [http_service]
   internal_port = 8080
   force_https = true
-  auto_stop_machines = "off"
+  auto_stop_machines = 'off'
   auto_start_machines = false
   min_machines_running = 1
 
   [[http_service.checks]]
-    grace_period = "20s"
-    interval = "30s"
-    method = "GET"
-    path = "/health"
-    timeout = "5s"
+    interval = '30s'
+    timeout = '5s'
+    grace_period = '20s'
+    method = 'GET'
+    path = '/health'
 
     [http_service.checks.headers]
-      X-Forwarded-Proto = "https"
-
-[mounts]
-  source = "huddle_data"
-  destination = "/data"
-  initial_size = "1gb"
+      X-Forwarded-Proto = 'https'
 
 [[vm]]
-  memory = "512mb"
-  cpu_kind = "shared"
+  memory = '256mb'
+  cpu_kind = 'shared'
   cpus = 1
