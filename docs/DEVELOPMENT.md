@@ -55,7 +55,7 @@ From the repository root, with Compose already healthy:
 dotnet run --project apps/api/API/API.csproj
 ```
 
-The API loads the repository `.env` file when it is present, listens on the HTTPS launch profile at `https://localhost:5001` by default, and opens Swagger in Development. `GET /health` reports `api`, `sqlite`, and `redis` separately. A dependency that is down makes the overall status `Unhealthy` and the response 503. The payload never includes connection strings, passwords, or exception details. Correlation IDs are not emitted yet. The API must not invent lobby counts, rooms, or other product data.
+The API loads the repository `.env` file when it is present, listens on the HTTPS launch profile at `https://localhost:5001` by default, and opens Swagger in Development. On startup it migrates SQLite. Development also loads the local mock seed; Production migrates and does not seed. Outside Development the API honours `X-Forwarded-For` and `X-Forwarded-Proto` from the reverse proxy, so HTTPS cookies and `/health` work when TLS terminates in front of Kestrel. `GET /health` reports `api`, `sqlite`, and `redis` separately. A dependency that is down makes the overall status `Unhealthy` and the response 503. The payload never includes connection strings, passwords, or exception details. Correlation IDs are not emitted yet. The API must not invent lobby counts, rooms, or other product data.
 
 Build and test:
 
@@ -191,3 +191,21 @@ docker compose down -v
 ## CI
 
 GitHub Actions lints commit messages, starts Redis with Compose and waits for it to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`.
+
+## Test deploy
+
+The web app is configured for Netlify in `netlify.toml`. The API is configured for Fly.io in `fly.toml`, with the image built from `Dockerfile`. Redis stays on the hosted instance. SQLite lives on a Fly volume at `/data/Huddle.db`.
+
+Set these in the Netlify UI before the first production build:
+
+- `NEXT_PUBLIC_API_BASE_URL`: the Fly API origin, for example `https://huddle-api.fly.dev`
+- `NEXT_PUBLIC_DEV_STATUS=true` if the health chip should show during the test
+
+Set these as Fly secrets, never in `fly.toml`:
+
+- `ConnectionStrings__Redis`
+- `WEB_BASE_URL`: the exact Netlify origin, with no trailing slash
+
+`fly.toml` keeps one machine running so SignalR and the matchmaking worker stay up. Guest cookies on the default `*.netlify.app` and `*.fly.dev` hosts are cross-site. A parent domain such as `test.example.com` and `api.example.com` is more reliable on phones.
+
+The Production API migrates SQLite on startup and trusts Fly's forwarded scheme and client IP. Fly health checks send `X-Forwarded-Proto: https` so `/health` is not redirected.

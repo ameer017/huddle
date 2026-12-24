@@ -25,7 +25,7 @@ API  →  Application  →  Domain
 | [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md) | Phased delivery plan and definition of done |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model, controls, and security requirements |
 | [docs/DESIGN.md](docs/DESIGN.md) | Design system: colour tokens, type, components, themes |
-| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local infrastructure setup and verification |
+| [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md) | Local infrastructure setup, verification, and test deploy |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to contribute, review, and submit changes |
 | [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) | Community standards |
 | [SECURITY.md](SECURITY.md) | How to report a vulnerability privately |

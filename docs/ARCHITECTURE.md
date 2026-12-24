@@ -681,7 +681,7 @@ The visual direction is warm, social, and current. It should feel like a hangout
 | --- | --- |
 | Local | SQLite file for durable state; Docker Compose for Redis; web and API on the host or in Compose |
 | CI | Build, unit tests, integration tests against a temporary SQLite file and disposable Redis |
-| Production | TLS reverse proxy, secrets from the environment, migrations as a release step |
+| Production | TLS reverse proxy, secrets from the environment, SQLite migrated on API startup |
 
 Secrets never enter source control. `.env.example` documents names only.
 

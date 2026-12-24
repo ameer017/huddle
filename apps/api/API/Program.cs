@@ -22,6 +22,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GuestSessionExceptionHandler>();
+builder.Services.AddProxyHeaders();
 builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddSingleton<RoomHubRateLimitFilter>();
@@ -60,6 +61,7 @@ if (!string.IsNullOrWhiteSpace(webOrigin))
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseProxyHeaders();
 app.UseMiddleware<GuestSecurityHeadersMiddleware>();
 
 if (!app.Environment.IsDevelopment())
@@ -71,15 +73,17 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
 
-    try
-    {
-        await app.Services.InitializeDatabaseAsync(seedDevelopmentData: true);
-    }
-    catch (Exception ex)
-    {
-        Console.WriteLine($"Seeding failed: {ex.Message}");
-    }
+try
+{
+    await app.Services.InitializeDatabaseAsync(
+        seedDevelopmentData: app.Environment.IsDevelopment()
+    );
+}
+catch (Exception ex) when (app.Environment.IsDevelopment())
+{
+    Console.WriteLine($"Seeding failed: {ex.Message}");
 }
 
 app.UseHttpsRedirection();

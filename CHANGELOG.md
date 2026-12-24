@@ -56,6 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `POST /api/rooms/{publicId}/invitations` lets a private-room host mint a new invite and revoke the previous token
 - Hangouts lists rooms the guest is already in, including private rooms, and opens them without joining again
 - The private-room host can mint a new invite from Room details when this tab no longer has the link
+- Netlify and Fly.io config for a test deploy of the web app and API
 
 ### Changed
 
@@ -84,3 +85,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A REST-only queue expires after the disconnect grace when the guest stops checking the ticket
 - The matcher re-checks tickets before forming a room and continues with remaining groups
 - Leave and close no longer hang when Redis still holds chat connections from before a restart
+- Production startup migrates SQLite without development seed data
+- Production honours reverse-proxy forwarded scheme and client IP so guest cookies and `/health` work behind TLS termination

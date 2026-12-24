@@ -30,10 +30,11 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
     public int AcceptWindowSeconds { get; init; } = 30;
     public int WorkerIntervalMs { get; init; } = 200;
     public string? RedisConnectionString { get; init; }
+    public string EnvironmentName { get; init; } = "Development";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Development");
+        builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("ConnectionStrings:Sqlite", $"Data Source={_databasePath}");
         if (!string.IsNullOrWhiteSpace(RedisConnectionString))
         {
