@@ -36,6 +36,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Guest profile settings: change nickname and avatar, and end the session with a confirmation
 - 36 guest avatars in three sets (animals, masks, carved faces)
 - `GuestGate`: every app page needs an onboarded guest; nothing about the session is kept in web storage
+- Public and private rooms with membership, hashed invitation tokens, transactional capacity, host close, and participant lists
+- Shared IP rate limiter for guest and room endpoints
 
 ### Changed
 
@@ -56,4 +58,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - A profile save refused for missing age attestation now sends the guest back to the entry screen
 - Guest CSRF cookie is HttpOnly, guest writes are rate-limited, and validation errors no longer include parameter names
 - Guest cookies use `SameSite=None` on HTTPS so a local HTTP page can call an HTTPS API
+- Private room join accepts the invitation token in the request body instead of the URL
 - Restored `GET /health` so the developer status chip can report API, SQLite, and Redis

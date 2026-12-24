@@ -18,6 +18,8 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
     public int CreatePermitLimit { get; init; } = 10_000;
     public int WritePermitLimit { get; init; } = 10_000;
     public int CsrfPermitLimit { get; init; } = 10_000;
+    public int RoomWritePermitLimit { get; init; } = 10_000;
+    public int RoomJoinPermitLimit { get; init; } = 10_000;
     public string? RedisConnectionString { get; init; }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -31,6 +33,8 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
         builder.UseSetting("RateLimiting:GuestCreatePermitLimit", CreatePermitLimit.ToString());
         builder.UseSetting("RateLimiting:GuestWritePermitLimit", WritePermitLimit.ToString());
         builder.UseSetting("RateLimiting:GuestCsrfPermitLimit", CsrfPermitLimit.ToString());
+        builder.UseSetting("RateLimiting:RoomWritePermitLimit", RoomWritePermitLimit.ToString());
+        builder.UseSetting("RateLimiting:RoomJoinPermitLimit", RoomJoinPermitLimit.ToString());
         builder.UseSetting("RateLimiting:WindowSeconds", "60");
         builder.ConfigureTestServices(services =>
         {

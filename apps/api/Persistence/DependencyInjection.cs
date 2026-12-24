@@ -1,9 +1,11 @@
 using Domain.Guests;
+using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Persistence.Guests;
+using Persistence.Rooms;
 using StackExchange.Redis;
 
 namespace Persistence;
@@ -18,8 +20,15 @@ public static class DependencyInjection
         var sqlite = RequireConnectionString(configuration, "Sqlite");
         var redis = RequireConnectionString(configuration, "Redis");
 
-        services.AddDbContext<HuddleDbContext>(options => options.UseSqlite(sqlite));
+        services.AddSingleton<SqlitePragmaInterceptor>();
+        services.AddDbContext<HuddleDbContext>(
+            (provider, options) =>
+                options
+                    .UseSqlite(sqlite)
+                    .AddInterceptors(provider.GetRequiredService<SqlitePragmaInterceptor>())
+        );
         services.AddScoped<IGuestSessionStore, GuestSessionStore>();
+        services.AddScoped<IRoomStore, RoomStore>();
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
             var redisOptions = ConfigurationOptions.Parse(redis);

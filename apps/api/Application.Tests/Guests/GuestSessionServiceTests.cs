@@ -214,6 +214,11 @@ public class GuestSessionServiceTests
         ) =>
             Task.FromResult(Sessions.FirstOrDefault(session => session.PublicId == publicId));
 
+        public Task<GuestSession?> GetByIdAsync(
+            Guid id,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult(Sessions.FirstOrDefault(session => session.Id == id));
+
         public Task AddAsync(
             GuestSession session,
             CancellationToken cancellationToken = default

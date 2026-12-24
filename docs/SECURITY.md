@@ -44,7 +44,7 @@ Cross-device recovery is not offered for guests. That limitation is a security p
 ## Authorization
 
 - Public rooms: authenticated guests may join if the room is active, below capacity, and the guest is not blocked or banned from it.
-- Private rooms: join requires a valid, unexpired, unrevoked invitation token and available capacity.
+- Private rooms: join requires a valid, unexpired, unrevoked invitation token and available capacity. The API accepts the token in the request body.
 - Matched rooms: join requires an assigned match ticket for that guest.
 - Host actions: only the current host membership may kick, mute, or close, and only in room types that support hosts.
 - Activity actions: only active participants in the current session may submit, and only in the current phase.
@@ -96,6 +96,7 @@ SignalR must validate origin and authenticate the connection before joining grou
 - Local secrets live in untracked environment files.
 - Production secrets come from the host environment or a secret manager.
 - Logs must not contain cookies, tokens, invitation secrets, connection strings, or private messages.
+- Invitation tokens must not appear in API URLs, query strings, or request paths.
 
 ## Data protection and retention
 

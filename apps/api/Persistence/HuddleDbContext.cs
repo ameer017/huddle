@@ -1,4 +1,5 @@
 using Domain.Guests;
+using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 
 namespace Persistence;
@@ -9,6 +10,9 @@ public class HuddleDbContext : DbContext
         : base(options) { }
 
     public DbSet<GuestSession> GuestSessions => Set<GuestSession>();
+    public DbSet<Room> Rooms => Set<Room>();
+    public DbSet<RoomParticipant> RoomParticipants => Set<RoomParticipant>();
+    public DbSet<RoomInvitation> RoomInvitations => Set<RoomInvitation>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -22,6 +26,66 @@ public class HuddleDbContext : DbContext
             guest.HasIndex(session => session.TokenHash).IsUnique();
             guest.HasIndex(session => session.IdleExpiresAt);
             guest.HasIndex(session => session.LinkedUserId);
+        });
+
+        modelBuilder.Entity<Room>(room =>
+        {
+            room.ToTable("Rooms");
+            room.HasKey(entity => entity.Id);
+            room.Property(entity => entity.Id).ValueGeneratedNever();
+            room.Property(entity => entity.PublicId).IsRequired();
+            room.Property(entity => entity.Title).IsRequired();
+            room.Property(entity => entity.Version).IsConcurrencyToken();
+            room.HasIndex(entity => entity.PublicId).IsUnique();
+            room.HasIndex(entity => new { entity.Type, entity.Status, entity.CreatedAt });
+            room.HasIndex(entity => entity.ActivityId);
+            room.HasIndex(entity => entity.ExpiresAt);
+            room.HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.HostGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RoomParticipant>(participant =>
+        {
+            participant.ToTable("RoomParticipants");
+            participant.HasKey(entity => entity.Id);
+            participant.Property(entity => entity.Id).ValueGeneratedNever();
+            participant
+                .HasIndex(entity => new { entity.RoomId, entity.GuestSessionId })
+                .IsUnique()
+                .HasFilter("LeftAt IS NULL");
+            participant.HasIndex(entity => entity.GuestSessionId);
+            participant
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            participant
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.GuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RoomInvitation>(invitation =>
+        {
+            invitation.ToTable("RoomInvitations");
+            invitation.HasKey(entity => entity.Id);
+            invitation.Property(entity => entity.Id).ValueGeneratedNever();
+            invitation.Property(entity => entity.TokenHash).IsRequired();
+            invitation.HasIndex(entity => entity.TokenHash).IsUnique();
+            invitation.HasIndex(entity => entity.RoomId);
+            invitation
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            invitation
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.CreatedByGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
         });
     }
 }
