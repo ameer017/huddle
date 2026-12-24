@@ -27,6 +27,11 @@ public sealed class UpdateProfile
     )
     {
         var session = await _sessions.RequireActiveAsync(rawToken, cancellationToken);
+        if (!session.AgeAttested)
+        {
+            throw new GuestAgeNotAttestedException();
+        }
+
         session.Onboard(_clock.GetUtcNow(), update.Nickname, update.AvatarId);
         await _store.SaveChangesAsync(cancellationToken);
         return GuestSessionLookup.ToProfile(session);

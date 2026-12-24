@@ -86,7 +86,8 @@ public class GuestSessionStoreTests : IAsyncLifetime
 
         var loaded = await _store.GetByPublicIdAsync("gst_nell");
         Assert.NotNull(loaded);
-        loaded.Onboard(Now, "Nell", "avatar-03");
+        loaded.AttestAge(Now);
+        loaded.Onboard(Now, "Nell", "cat");
         await _store.SaveChangesAsync();
 
         await using var freshContext = CreateContext();
@@ -95,7 +96,7 @@ public class GuestSessionStoreTests : IAsyncLifetime
         );
 
         Assert.Equal("Nell", reloaded.Nickname);
-        Assert.Equal("avatar-03", reloaded.AvatarId);
+        Assert.Equal("cat", reloaded.AvatarId);
     }
 
     [Fact]

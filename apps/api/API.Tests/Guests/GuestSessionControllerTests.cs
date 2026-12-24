@@ -133,7 +133,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
 
         var response = await client.PatchAsync(
             "/api/guest/update-profile",
-            JsonBody(new GuestProfileUpdate("Maple", "avatar-01"))
+            JsonBody(new GuestProfileUpdate("Maple", "fox"))
         );
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -157,10 +157,11 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
     {
         var client = await CreateReadyClientAsync();
         await client.PostAsync("/api/guest/create-session", null);
+        await client.PostAsync("/api/guest/attest-age", null);
 
         var response = await client.PatchAsync(
             "/api/guest/update-profile",
-            JsonBody(new GuestProfileUpdate("ab", "avatar-01"))
+            JsonBody(new GuestProfileUpdate("ab", "fox"))
         );
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -172,6 +173,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
     {
         var client = await CreateReadyClientAsync();
         await client.PostAsync("/api/guest/create-session", null);
+        await client.PostAsync("/api/guest/attest-age", null);
 
         var response = await client.PatchAsync(
             "/api/guest/update-profile",
@@ -183,14 +185,50 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
     }
 
     [Fact]
-    public async Task UpdateProfile_returns_the_public_profile()
+    public async Task UpdateProfile_rejects_an_unknown_avatar()
+    {
+        var client = await CreateReadyClientAsync();
+        await client.PostAsync("/api/guest/create-session", null);
+        await client.PostAsync("/api/guest/attest-age", null);
+
+        var response = await client.PatchAsync(
+            "/api/guest/update-profile",
+            JsonBody(new GuestProfileUpdate("Maple", "avatar-01"))
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_rejects_a_session_without_age_attestation()
     {
         var client = await CreateReadyClientAsync();
         await client.PostAsync("/api/guest/create-session", null);
 
         var response = await client.PatchAsync(
             "/api/guest/update-profile",
-            JsonBody(new GuestProfileUpdate("Maple", "avatar-01"))
+            JsonBody(new GuestProfileUpdate("Maple", "fox"))
+        );
+        var current = ReadProfile(await (await client.GetAsync("/api/guest/session")).Content.ReadAsStringAsync());
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.NotNull(current);
+        Assert.False(current.HasCompletedOnboarding);
+        Assert.False(current.AgeAttested);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_returns_the_public_profile()
+    {
+        var client = await CreateReadyClientAsync();
+        await client.PostAsync("/api/guest/create-session", null);
+        await client.PostAsync("/api/guest/attest-age", null);
+
+        var response = await client.PatchAsync(
+            "/api/guest/update-profile",
+            JsonBody(new GuestProfileUpdate("Maple", "fox"))
         );
         var body = await response.Content.ReadAsStringAsync();
         var profile = ReadProfile(body);
@@ -198,7 +236,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.NotNull(profile);
         Assert.Equal("Maple", profile.Nickname);
-        Assert.Equal("avatar-01", profile.AvatarId);
+        Assert.Equal("fox", profile.AvatarId);
         Assert.True(profile.HasCompletedOnboarding);
         AssertPublicBody(body);
     }

@@ -64,6 +64,6 @@ public sealed class GuestSessionLookup
             session.Nickname,
             session.AvatarId,
             session.AgeAttested,
-            session.Nickname is not null && session.AvatarId is not null
+            session.AgeAttested && session.Nickname is not null && session.AvatarId is not null
         );
 }

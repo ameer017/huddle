@@ -78,6 +78,11 @@ public class GuestSession
             throw new InvalidOperationException("Guest session is not active.");
         }
 
+        if (!AgeAttested)
+        {
+            throw new InvalidOperationException("Age attestation is required.");
+        }
+
         if (string.IsNullOrWhiteSpace(nickname))
         {
             throw new ArgumentException("Nickname is required.", nameof(nickname));
@@ -95,6 +100,11 @@ public class GuestSession
         if (nicknameLength < 3 || nicknameLength > 20)
         {
             throw new ArgumentException("Nickname must be 3 to 20 characters.", nameof(nickname));
+        }
+
+        if (!GuestAvatars.IsAllowed(trimmedAvatarId))
+        {
+            throw new ArgumentException("Avatar is not allowed.", nameof(avatarId));
         }
 
         Nickname = trimmedNickname;

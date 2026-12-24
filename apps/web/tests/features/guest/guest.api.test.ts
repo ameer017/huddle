@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  attestGuestAge,
   createGuestSession,
   endGuestSession,
   fetchGuestSession,
@@ -48,11 +49,13 @@ describe("writes", () => {
   it("fetch the anti-forgery token once, keep it in memory and send it as a header", async () => {
     const api = buildFakeGuestApi();
     await createGuestSession(GUEST_API, { fetchImpl: api.fetch });
+    await attestGuestAge(GUEST_API, { fetchImpl: api.fetch });
     await updateGuestProfile(GUEST_API, { nickname: "Calm Otter", avatarId: "fox" }, { fetchImpl: api.fetch });
 
     expect(api.calls.map((call) => `${call.method} ${call.path}`)).toEqual([
       "GET /api/guest/csrf",
       "POST /api/guest/create-session",
+      "POST /api/guest/attest-age",
       "PATCH /api/guest/update-profile",
     ]);
     expect(api.calls.filter((call) => call.method !== "GET").every((call) => call.csrf === CSRF_TOKEN)).toBe(true);

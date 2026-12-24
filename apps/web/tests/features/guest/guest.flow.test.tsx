@@ -37,6 +37,7 @@ describe("guestRedirect", () => {
   const onboarded = buildGuestProfile();
   const attested = buildAttestedGuest();
   const fresh = buildAttestedGuest({ ageAttested: false });
+  const unfinishedAge = buildGuestProfile({ ageAttested: false, hasCompletedOnboarding: true });
 
   it.each([
     ["entry", null, false, false, null],
@@ -50,6 +51,7 @@ describe("guestRedirect", () => {
     ["onboarded", null, true, false, "/session-ended"],
     ["onboarded", null, true, true, "/"],
     ["onboarded", attested, true, false, "/welcome"],
+    ["onboarded", unfinishedAge, true, false, "/"],
     ["onboarded", onboarded, true, false, null],
   ] as const)("need %s with %o (had guest: %s, ended by guest: %s) → %s", (need, guest, hadGuest, endedByGuest, target) => {
     expect(guestRedirect(need, guest, hadGuest, endedByGuest)).toBe(target);

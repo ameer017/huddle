@@ -21,6 +21,16 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is GuestAgeNotAttestedException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Age attestation is required.",
+                StatusCodes.Status403Forbidden
+            );
+            return true;
+        }
+
         if (exception is ArgumentException argumentException)
         {
             await WriteProblemAsync(

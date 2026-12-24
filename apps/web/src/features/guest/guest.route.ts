@@ -9,7 +9,7 @@ import { useGuestSession, wasEndedByGuest } from "./guest.use-session";
  * What a screen needs before it can show:
  * - entry: anyone; a guest who already finished onboarding goes straight to the lobby
  * - attested: a guest who confirmed they're 18+ but hasn't picked a name and avatar yet
- * - onboarded: a guest with a name and avatar (every page inside the app)
+ * - onboarded: a guest who confirmed they're 18+ and has a name and avatar (every page inside the app)
  */
 export type GuestNeed = "entry" | "attested" | "onboarded";
 
@@ -24,7 +24,7 @@ export function guestRedirect(need: GuestNeed, guest: GuestProfile | null, hadGu
     if (need === "entry") return null;
     return hadGuest && !endedByGuest ? "/session-ended" : "/";
   }
-  if (guest.hasCompletedOnboarding) return need === "onboarded" ? null : "/lobby";
+  if (guest.hasCompletedOnboarding && guest.ageAttested) return need === "onboarded" ? null : "/lobby";
   if (need === "entry") return null;
   if (!guest.ageAttested) return "/";
   return need === "attested" ? null : "/welcome";

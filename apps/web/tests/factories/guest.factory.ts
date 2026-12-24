@@ -16,7 +16,11 @@ export function buildGuestProfile(overrides: Partial<GuestProfile> = {}): GuestP
     hasCompletedOnboarding: true,
     ...overrides,
   };
-  return { ...profile, hasCompletedOnboarding: overrides.hasCompletedOnboarding ?? (profile.nickname !== null && profile.avatarId !== null) };
+  return {
+    ...profile,
+    hasCompletedOnboarding:
+      overrides.hasCompletedOnboarding ?? (profile.ageAttested && profile.nickname !== null && profile.avatarId !== null),
+  };
 }
 
 /** Confirmed 18+, no name or avatar yet: the state "Make your guest" expects. */
@@ -64,6 +68,9 @@ export function buildFakeGuestApi({ guest = null as GuestProfile | null, down = 
         return buildJsonResponse(200, state.guest);
       case "PATCH /api/guest/update-profile": {
         if (!state.guest) return inactive();
+        if (!state.guest.ageAttested) {
+          return buildJsonResponse(403, { title: "Age attestation is required.", status: 403 });
+        }
         const { nickname, avatarId } = body as { nickname: string; avatarId: string };
         const length = nickname.trim().length;
         if (length < 3 || length > 20) return buildJsonResponse(400, { title: "Nickname must be 3 to 20 characters.", status: 400 });

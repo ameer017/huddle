@@ -19,7 +19,7 @@ export function EntryScreen() {
   const { mutate } = start;
   const begin = useCallback(() => {
     mutate(undefined, {
-      onSuccess: (guest) => router.push(guest.hasCompletedOnboarding ? "/lobby" : "/welcome"),
+      onSuccess: (guest) => router.push(guest.hasCompletedOnboarding && guest.ageAttested ? "/lobby" : "/welcome"),
     });
   }, [mutate, router]);
 

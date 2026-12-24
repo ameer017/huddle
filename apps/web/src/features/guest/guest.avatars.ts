@@ -8,7 +8,8 @@ const faces = numbered("face");
 
 /**
  * The guest avatar sets. An id is what the API stores as avatarId; its image is public/avatars/<id>.webp.
- * Add a set by adding its images and a line here. Never rename an id: guests already use them.
+ * Keep this list in sync with Domain.Guests.GuestAvatars. Add a set by adding its images and a line here.
+ * Never rename an id: guests already use them.
  */
 export const avatarSets = [
   { id: "animals", label: "guest.avatarSets.animals", ids: animals },

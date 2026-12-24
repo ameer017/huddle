@@ -52,3 +52,4 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI pnpm setup so the Action no longer conflicts with `packageManager` in `package.json`
 - CI backend restore, build, and test now use `apps/api/api.sln`
 - `global.json` pinned back to .NET SDK 8.0.424
+- Guest onboarding now requires age attestation, and the API accepts only the 36 catalog avatar IDs
