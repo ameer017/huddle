@@ -21,7 +21,7 @@ public class DbInitializer
                 "gst_maple",
                 "mock-hash-guest-maple",
                 "Maple",
-                "avatar-01"
+                "fox"
             ),
             CreateOnboardedSession(
                 "2026-12-20T18:10:00Z",
@@ -30,7 +30,7 @@ public class DbInitializer
                 "gst_rio",
                 "mock-hash-guest-rio",
                 "Rio",
-                "avatar-02"
+                "bear"
             ),
             CreateOnboardedSession(
                 "2026-12-21T09:00:00Z",
@@ -39,7 +39,7 @@ public class DbInitializer
                 "gst_nell",
                 "mock-hash-guest-nell",
                 "Nell",
-                "avatar-03"
+                "cat"
             ),
             CreateOnboardedSession(
                 "2026-12-21T11:20:00Z",
@@ -48,7 +48,7 @@ public class DbInitializer
                 "gst_kojo",
                 "mock-hash-guest-kojo",
                 "Kojo",
-                "avatar-04"
+                "owl"
             ),
             CreateOnboardedSession(
                 "2026-12-21T14:00:00Z",
@@ -57,7 +57,7 @@ public class DbInitializer
                 "gst_pax",
                 "mock-hash-guest-pax",
                 "Pax",
-                "avatar-05"
+                "bunny"
             ),
             CreateOnboardedSession(
                 "2026-12-21T19:30:00Z",
@@ -66,7 +66,7 @@ public class DbInitializer
                 "gst_mina",
                 "mock-hash-guest-mina",
                 "Mina",
-                "avatar-06"
+                "sprout"
             ),
             CreateOnboardedSession(
                 "2026-12-22T10:00:00Z",
@@ -75,7 +75,7 @@ public class DbInitializer
                 "gst_otto",
                 "mock-hash-guest-otto",
                 "Otto",
-                "avatar-07"
+                "moon"
             ),
             CreateExpiredSession()
         };
@@ -97,6 +97,7 @@ public class DbInitializer
         var created = DateTimeOffset.Parse(createdAt);
         var lastSeen = DateTimeOffset.Parse(lastSeenAt);
         var session = new GuestSession(created, Guid.Parse(id), publicId, tokenHash);
+        session.AttestAge(created);
         session.Onboard(created, nickname, avatarId);
         session.Renew(lastSeen);
         return session;
@@ -111,7 +112,8 @@ public class DbInitializer
             "gst_lumen",
             "mock-hash-guest-lumen"
         );
-        session.Onboard(created, "Lumen", "avatar-08");
+        session.AttestAge(created);
+        session.Onboard(created, "Lumen", "ghost");
         session.Expire(session.IdleExpiresAt);
         return session;
     }

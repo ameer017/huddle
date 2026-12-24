@@ -3,15 +3,14 @@ using Application;
 
 var builder = WebApplication.CreateBuilder(args);
 
-var webOrigin =
-    builder.Configuration["WEB_BASE_URL"]
-    ?? builder.Configuration["Web:Origin"];
+var webOrigin = builder.Configuration["WEB_BASE_URL"] ?? builder.Configuration["Web:Origin"];
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GuestSessionExceptionHandler>();
+builder.Services.AddGuestRateLimiting(builder.Configuration);
 builder.Services.AddApplication(builder.Configuration);
 
 if (!string.IsNullOrWhiteSpace(webOrigin))
@@ -27,6 +26,12 @@ if (!string.IsNullOrWhiteSpace(webOrigin))
 var app = builder.Build();
 
 app.UseExceptionHandler();
+app.UseMiddleware<GuestSecurityHeadersMiddleware>();
+
+if (!app.Environment.IsDevelopment())
+{
+    app.UseHsts();
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -50,6 +55,7 @@ if (!string.IsNullOrWhiteSpace(webOrigin))
     app.UseCors();
 }
 
+app.UseRateLimiter();
 app.UseMiddleware<GuestCsrfMiddleware>();
 app.UseMiddleware<GuestSessionMiddleware>();
 app.UseAuthorization();

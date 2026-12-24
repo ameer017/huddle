@@ -57,14 +57,15 @@ public class GuestSessionServiceTests
     {
         var harness = CreateHarness();
         var created = await harness.CreateSession.ExecuteAsync(null);
+        await harness.AttestAge.ExecuteAsync(created.RawToken);
 
         var profile = await harness.UpdateProfile.ExecuteAsync(
             created.RawToken,
-            new GuestProfileUpdate("  Maple  ", "  avatar-01  ")
+            new GuestProfileUpdate("  Maple  ", "  fox  ")
         );
 
         Assert.Equal("Maple", profile.Nickname);
-        Assert.Equal("avatar-01", profile.AvatarId);
+        Assert.Equal("fox", profile.AvatarId);
         Assert.True(profile.HasCompletedOnboarding);
         Assert.DoesNotContain(
             profile.GetType().GetProperties(),
@@ -82,10 +83,43 @@ public class GuestSessionServiceTests
         await Assert.ThrowsAsync<GuestSessionInactiveException>(() =>
             expired.UpdateProfile.ExecuteAsync(
                 created.RawToken,
-                new GuestProfileUpdate("Maple", "avatar-01")
+                new GuestProfileUpdate("Maple", "fox")
             )
         );
         Assert.Equal(GuestSessionStatus.Expired, harness.Store.Sessions[0].Status);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_rejects_a_session_without_age_attestation()
+    {
+        var harness = CreateHarness();
+        var created = await harness.CreateSession.ExecuteAsync(null);
+
+        await Assert.ThrowsAsync<GuestAgeNotAttestedException>(() =>
+            harness.UpdateProfile.ExecuteAsync(
+                created.RawToken,
+                new GuestProfileUpdate("Maple", "fox")
+            )
+        );
+        Assert.Null(harness.Store.Sessions[0].Nickname);
+        Assert.False(harness.Store.Sessions[0].AgeAttested);
+    }
+
+    [Fact]
+    public async Task UpdateProfile_rejects_an_unknown_avatar()
+    {
+        var harness = CreateHarness();
+        var created = await harness.CreateSession.ExecuteAsync(null);
+        await harness.AttestAge.ExecuteAsync(created.RawToken);
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            harness.UpdateProfile.ExecuteAsync(
+                created.RawToken,
+                new GuestProfileUpdate("Maple", "avatar-01")
+            )
+        );
+        Assert.Equal("avatarId", error.ParamName);
+        Assert.Null(harness.Store.Sessions[0].Nickname);
     }
 
     [Fact]

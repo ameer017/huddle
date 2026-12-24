@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useId, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { Icon } from "@/components/ui/ui.icon";
 import { cx } from "@/lib/lib.cx";
 import { LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE, localeInfo, locales, type Locale } from "./internationalization.config";
 import { useInternationalization } from "./internationalization.provider";
@@ -14,15 +15,34 @@ function saveLocale(locale: Locale): void {
   document.documentElement.dir = localeInfo[locale].dir;
 }
 
-/** Language picker for Profile. Each language is listed in its own name, with the current language's name beside it. */
-export function LanguageControl({ labelledBy }: { labelledBy: string }) {
-  const { locale: current } = useInternationalization();
+/** Language menu. Closed it shows the current language; open it lists the others, then closes after a choice. */
+export function LanguageMenu({ placement = "down", compact = false }: { placement?: "down" | "up"; compact?: boolean }) {
+  const { locale: current, t } = useInternationalization();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const idPrefix = useId();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const listId = useId();
   const names = new Intl.DisplayNames([current], { type: "language" });
 
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const choose = (locale: Locale) => {
+    setOpen(false);
     if (locale === current) return;
     saveLocale(locale);
     // Re-renders server components with the new language; client state such as the theme is kept.
@@ -30,39 +50,69 @@ export function LanguageControl({ labelledBy }: { labelledBy: string }) {
   };
 
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} aria-busy={pending || undefined} className="flex flex-col gap-1 rounded-2xl bg-elevated p-1">
-      {locales.map((locale) => {
-        const on = locale === current;
-        const native = localeInfo[locale].label;
-        // The language's name in the current language, unless it is the same word ("Français" / "français").
-        const shown = names.of(locale);
-        const translated = shown && shown.localeCompare(native, current, { sensitivity: "base" }) !== 0 ? shown : undefined;
-        return (
-          <button
-            key={locale}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            // Screen readers read the language's own name, then its name in the current language as a
-            // separate description, instead of running both together ("Français français").
-            aria-label={native}
-            aria-describedby={translated ? `${idPrefix}-${locale}` : undefined}
-            lang={locale}
-            onClick={() => choose(locale)}
-            className={cx(
-              "flex min-h-11 items-center justify-between gap-3 rounded-xl px-3.5 text-start text-sm transition-colors",
-              on ? "bg-surface font-extrabold text-fg shadow-[0_1px_2px_rgb(0_0_0/0.08)]" : "font-bold text-muted hover:text-fg",
-            )}
-          >
-            <span dir={localeInfo[locale].dir}>{native}</span>
-            {translated ? (
-              <span className="text-[13px] font-semibold text-muted" lang={current} id={`${idPrefix}-${locale}`}>
-                {translated}
-              </span>
-            ) : null}
-          </button>
-        );
-      })}
+    <div ref={root} className={cx("relative min-w-0", compact ? "shrink-0" : "flex-1")}>
+      <button
+        type="button"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? listId : undefined}
+        aria-label={t("profile.language")}
+        aria-busy={pending || undefined}
+        onClick={() => setOpen((value) => !value)}
+        className={cx(
+          "flex h-11 items-center justify-between gap-2 rounded-[var(--radius-control)] text-start text-sm font-extrabold text-fg transition-colors hover:bg-surface",
+          compact ? "px-2" : "w-full px-3",
+        )}
+      >
+        <span className="truncate" lang={current} dir={localeInfo[current].dir}>
+          {localeInfo[current].label}
+        </span>
+        <Icon name="chevronUp" size={16} strokeWidth={2.2} className={cx("shrink-0 text-muted transition-transform", open ? "" : "rotate-180")} />
+      </button>
+      {open ? (
+        <ul
+          id={listId}
+          role="listbox"
+          aria-label={t("profile.language")}
+          className={cx(
+            "absolute z-40 flex min-w-52 flex-col gap-0.5 rounded-[var(--radius-card)] border border-line bg-surface p-1 shadow-pop",
+            compact ? "end-0" : "inset-x-0",
+            placement === "up" ? "bottom-full mb-1" : "top-full mt-1",
+          )}
+        >
+          {locales.map((locale) => {
+            const on = locale === current;
+            const native = localeInfo[locale].label;
+            const shown = names.of(locale);
+            const translated = shown && shown.localeCompare(native, current, { sensitivity: "base" }) !== 0 ? shown : undefined;
+            const descriptionId = translated ? `${listId}-${locale}` : undefined;
+            return (
+              <li key={locale}>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={on}
+                  aria-label={native}
+                  aria-describedby={descriptionId}
+                  lang={locale}
+                  onClick={() => choose(locale)}
+                  className={cx(
+                    "flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-start text-sm",
+                    on ? "bg-elevated font-extrabold text-fg" : "font-bold text-muted hover:bg-elevated hover:text-fg",
+                  )}
+                >
+                  <span dir={localeInfo[locale].dir}>{native}</span>
+                  {translated ? (
+                    <span id={descriptionId} className="text-[13px] font-semibold text-muted" lang={current}>
+                      {translated}
+                    </span>
+                  ) : null}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
     </div>
   );
 }

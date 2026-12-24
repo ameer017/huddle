@@ -1,7 +1,7 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ReactNode, Ref } from "react";
 import { cx } from "@/lib/lib.cx";
 
-type Variant = "primary" | "secondary" | "ghost" | "feature";
+type Variant = "primary" | "secondary" | "ghost" | "feature" | "danger" | "danger-outline";
 type Size = "md" | "lg";
 
 const variants: Record<Variant, string> = {
@@ -10,6 +10,9 @@ const variants: Record<Variant, string> = {
   ghost: "bg-transparent text-accent hover:bg-accent-soft font-bold",
   // Sits on the deep slate feature card in both themes.
   feature: "bg-cream text-slate hover:bg-sand font-extrabold",
+  // Only for actions that can't be undone, like ending a guest session.
+  danger: "bg-danger text-on-accent hover:brightness-95 font-extrabold",
+  "danger-outline": "bg-transparent text-danger-fg border-[1.5px] border-danger/45 hover:bg-danger-soft font-extrabold",
 };
 
 const sizes: Record<Size, string> = {
@@ -24,6 +27,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Visible but not yet usable: stays focusable and announced, unlike `disabled`. */
   unavailable?: boolean;
   trailing?: ReactNode;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({

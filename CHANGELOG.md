@@ -18,7 +18,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Design system tokens for light and dark themes, theme preference saved on the device, and `docs/DESIGN.md`
 - Developer status chip that shows live API, PostgreSQL and Redis health from `GET /health`, with loading, empty, error and unreachable states
 - Web unit tests with Vitest and Testing Library
-- Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language picker in Profile, server-side language detection, and checks that stop untranslated text from being added
+- Web app in five languages: English, French, Portuguese, Spanish and Arabic (right to left), with a language menu in the sidebar, server-side language detection, and checks that stop untranslated text from being added
 - TanStack Query for data from the API, with shared defaults, per-feature query keys, a test helper, and a "Frontend state management" section in `docs/ARCHITECTURE.md`
 - All web tests moved into `apps/web/tests/`, mirroring `src/`, with shared test data factories and a `renderWithProviders` helper
 - Domain unit tests for guest session creation, onboarding, expiry, renewal, revocation, and age attestation
@@ -32,9 +32,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Guest session middleware that resolves the `huddle-guest` cookie on REST requests
 - `Secure`, `HttpOnly`, and `SameSite=Lax` flags on the guest session cookie
 - API tests for cookie flags, expired session rejection, nickname and avatar validation, and public guest responses
+- Guest onboarding in the web app: entry screen with an adults-only notice, "Make your guest" with nickname, random nickname and avatar, the guest's name and avatar in the lobby welcome, header and sidebar, and an expired-session screen
+- Guest profile settings: change nickname and avatar, and end the session with a confirmation
+- 36 guest avatars in three sets (animals, masks, carved faces)
+- `GuestGate`: every app page needs an onboarded guest; nothing about the session is kept in web storage
 
 ### Changed
 
+- Web app pages moved into the `src/app/(app)` route group behind the guest gate; `/` is now the guest entry screen instead of a redirect to the lobby
 - Backend target set to the installed .NET 8 SDK 8.0.424
 - ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`
 - Local mock seed data in `apps/api/snippet`, one `.txt` file per collection
@@ -47,3 +52,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - CI pnpm setup so the Action no longer conflicts with `packageManager` in `package.json`
 - CI backend restore, build, and test now use `apps/api/api.sln`
 - `global.json` pinned back to .NET SDK 8.0.424
+- Guest onboarding now requires age attestation, and the API accepts only the 36 catalog avatar IDs
+- A profile save refused for missing age attestation now sends the guest back to the entry screen
+- Guest CSRF cookie is HttpOnly, guest writes are rate-limited, and validation errors no longer include parameter names
+- Guest cookies use `SameSite=None` on HTTPS so a local HTTP page can call an HTTPS API

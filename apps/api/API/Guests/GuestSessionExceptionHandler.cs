@@ -21,17 +21,41 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
             return true;
         }
 
+        if (exception is GuestAgeNotAttestedException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Age attestation is required.",
+                StatusCodes.Status403Forbidden
+            );
+            return true;
+        }
+
         if (exception is ArgumentException argumentException)
         {
             await WriteProblemAsync(
                 httpContext,
-                argumentException.Message,
+                PublicValidationTitle(argumentException),
                 StatusCodes.Status400BadRequest
             );
             return true;
         }
 
         return false;
+    }
+
+    private static string PublicValidationTitle(ArgumentException exception)
+    {
+        var message = exception.Message;
+        if (string.IsNullOrEmpty(exception.ParamName))
+        {
+            return message;
+        }
+
+        var suffix = $" (Parameter '{exception.ParamName}')";
+        return message.EndsWith(suffix, StringComparison.Ordinal)
+            ? message[..^suffix.Length]
+            : message;
     }
 
     private static Task WriteProblemAsync(HttpContext httpContext, string title, int statusCode) =>

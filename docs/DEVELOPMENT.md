@@ -65,9 +65,9 @@ dotnet build apps/api/api.sln --configuration Release
 dotnet test apps/api/api.sln --configuration Release
 ```
 
-`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` and `apps/api/API.Tests` use a temporary SQLite file. Redis tests must use the Compose values from `.env`. API tests cover cookie flags, expired session rejection, nickname and avatar validation, and public responses that must not leak token material or internal IDs.
+`apps/api/Domain.Tests` holds Domain unit tests. `apps/api/Application.Tests` holds guest session use-case tests. Neither needs SQLite or Redis. `apps/api/Persistence.Tests` and `apps/api/API.Tests` use a temporary SQLite file. Redis tests must use the Compose values from `.env`. API tests cover cookie flags, expired session rejection, age attestation, nickname and avatar validation, rate limits, and public responses that must not leak token material or internal IDs.
 
-`GET /api/guest/csrf` issues the `huddle-csrf` cookie and token. State-changing `/api` requests must send that value in the `X-CSRF-Token` header. Guest session middleware resolves the `huddle-guest` cookie on every REST request. `POST /api/guest/create-session` creates or recovers the guest session and sets the `huddle-guest` cookie as `Secure`, `HttpOnly`, and `SameSite=Lax`. `GET /api/guest/session` returns the current guest from that cookie. `PATCH /api/guest/update-profile` stores nickname and avatar. `POST /api/guest/attest-age` records age attestation. Guest responses are the public profile only: public ID, nickname, avatar, age attestation, and onboarding state. `POST /api/guest/logout` revokes the session and clears the cookie. Development CORS allows the web origin from `Web:Origin` or `WEB_BASE_URL`. Use HTTPS locally so the browser will store the Secure cookies.
+`GET /api/guest/csrf` issues the `huddle-csrf` cookie and token. The CSRF cookie is `Secure` and `HttpOnly`. HTTPS responses set `SameSite=None`, and HTTP responses set `SameSite=Lax`. The web app keeps the JSON token in memory and sends it as `X-CSRF-Token`. State-changing `/api` requests must send that value in the `X-CSRF-Token` header. Guest session middleware resolves the `huddle-guest` cookie on every REST request. `POST /api/guest/create-session` creates or recovers the guest session and sets the `huddle-guest` cookie as `Secure` and `HttpOnly`, with `SameSite=None` on HTTPS and `SameSite=Lax` on HTTP. Guest writes are rate-limited per client IP: 10 session creates, 30 other writes, and 30 CSRF issues per minute. `GET /api/guest/session` returns the current guest from that cookie. `POST /api/guest/attest-age` records age attestation. `PATCH /api/guest/update-profile` stores nickname and avatar only after age attestation, and only for a catalog avatar ID such as `fox` or `mask-01`. Guest responses are the public profile only: public ID, nickname, avatar, age attestation, and onboarding state. `POST /api/guest/logout` revokes the session and clears the cookie. Development CORS allows the web origin from `Web:Origin` or `WEB_BASE_URL`. The HTTPS launch profile is enough for the API: HTTPS cookie responses use `SameSite=None`, so the HTTP page at `http://localhost:3000` can send them.
 
 Local mock seed data lives in `apps/api/snippet`, one `.txt` file per collection, such as `guest-session.txt`. It is for development play only. Do not load it in production, and do not treat it as live lobby presence.
 
@@ -82,12 +82,27 @@ pnpm install
 pnpm dev
 ```
 
-Open `http://localhost:3000`. It redirects to `/lobby` (Discover).
+Open `http://localhost:3000`: the guest entry screen. "I'm 18+, let's go" starts a guest session, then "Make your guest" saves a nickname and avatar and opens the lobby. The guest stays signed in across reloads until the session ends.
+
+The web app needs the API running for anything past the entry screen. Start it on the port the web app expects:
+
+```bash
+DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5001 WEB_BASE_URL=http://localhost:3000 dotnet run --project apps/api/API --no-launch-profile
+```
+
+`DOTNET_ROLL_FORWARD=Major` is only needed when the .NET 8 SDK isn't installed; run it from a folder outside the repo in that case, because `global.json` pins 8.0.424. The guest cookies are `Secure`: Chromium-based browsers keep them on `http://localhost`. If another browser doesn't keep you signed in, run both apps over HTTPS.
 
 Web configuration, read from `apps/web/.env.local`:
 
-- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5080`. Point this at the running API. The current skeleton listens on `http://localhost:5095` until the host is wired to the `.env` URLs. CORS, when restored, should allow the web origin from `WEB_BASE_URL` in the root `.env` (default `http://localhost:3000`).
+- `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5001`. Point this at the running API. The API's CORS must allow the web origin (`WEB_BASE_URL`, default `http://localhost:3000`), with credentials, or the guest cookie won't be sent.
 - `NEXT_PUBLIC_DEV_STATUS`: the developer status chip is shown in development and hidden in production builds. Set `true` or `false` to override.
+
+Guest session in the web app:
+
+- `/` is the entry screen, `/welcome` is "Make your guest", `/session-ended` explains an expired session. Every other page sits in `src/app/(app)/` behind `GuestGate`, which only lets an onboarded guest in and shows "Getting your spot ready" while it checks.
+- The session is the API's `huddle-guest` cookie (`HttpOnly`), which the web app never reads. The guest comes from `GET /api/guest/session` through TanStack Query (`features/guest/guest.queries.ts`), and is checked again when the tab regains focus, which is how an expired session is noticed.
+- The anti-forgery token from `GET /api/guest/csrf` is kept in memory only and sent as `X-CSRF-Token` on every POST and PATCH. Nothing about the session goes in `localStorage` or `sessionStorage`; a test checks this.
+- The API stores age attestation and onboarding separately, so the web app keeps the order: the entry button starts the session and records 18+, and only then can a nickname and avatar be saved. If a save is refused with 403 because age was never attested, the guest is sent back to the entry screen.
 
 The developer status chip (mobile header, or the bottom of the desktop sidebar) calls `GET /health` from the browser and shows what the API reports. A 503 still shows each service's status; a timeout after 10 seconds or a refused connection shows "Can't reach the API".
 

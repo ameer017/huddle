@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic, Manrope } from "next/font/google";
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/shell/shell.app";
 import { themeBootScript } from "@/features/theme/theme.preference";
 import { InternationalizationProvider } from "@/internationalization/internationalization.provider";
 import { getInternationalization } from "@/internationalization/internationalization.server";
@@ -58,7 +57,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <QueryProvider>
           <InternationalizationProvider locale={locale} messages={messages}>
-            <AppShell>{children}</AppShell>
+            {children}
           </InternationalizationProvider>
         </QueryProvider>
       </body>

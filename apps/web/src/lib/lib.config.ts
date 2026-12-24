@@ -1,4 +1,4 @@
-const DEFAULT_API_BASE_URL = "http://localhost:5080";
+const DEFAULT_API_BASE_URL = "http://localhost:5001";
 
 /** Base URL of the Huddle API, without a trailing slash. */
 export const apiBaseUrl: string = (process.env.NEXT_PUBLIC_API_BASE_URL?.trim() || DEFAULT_API_BASE_URL).replace(/\/+$/, "");

@@ -11,22 +11,15 @@ public static class GuestSessionCookie
 
     public static void Write(HttpContext context, string rawToken)
     {
-        context.Response.Cookies.Append(Name, rawToken, CreateOptions(TimeSpan.FromDays(30)));
+        context.Response.Cookies.Append(
+            Name,
+            rawToken,
+            GuestCookie.Create(context.Request, TimeSpan.FromDays(30))
+        );
     }
 
     public static void Clear(HttpContext context)
     {
-        context.Response.Cookies.Delete(Name, CreateOptions());
+        context.Response.Cookies.Delete(Name, GuestCookie.Create(context.Request));
     }
-
-    private static CookieOptions CreateOptions(TimeSpan? maxAge = null) =>
-        new()
-        {
-            HttpOnly = true,
-            Secure = true,
-            SameSite = SameSiteMode.Lax,
-            Path = "/",
-            IsEssential = true,
-            MaxAge = maxAge,
-        };
 }

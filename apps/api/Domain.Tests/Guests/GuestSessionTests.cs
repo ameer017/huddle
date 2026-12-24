@@ -73,12 +73,12 @@ public class GuestSessionTests
     [Fact]
     public void Onboard_stores_the_trimmed_nickname_and_avatar()
     {
-        var session = CreateSession();
+        var session = CreateAttestedSession();
 
-        session.Onboard(Now, "  Maple  ", "  avatar-01  ");
+        session.Onboard(Now, "  Maple  ", "  fox  ");
 
         Assert.Equal("Maple", session.Nickname);
-        Assert.Equal("avatar-01", session.AvatarId);
+        Assert.Equal("fox", session.AvatarId);
     }
 
     [Theory]
@@ -88,10 +88,10 @@ public class GuestSessionTests
     [InlineData("abcdefghijklmnopqrstu")]
     public void Onboard_rejects_an_invalid_nickname(string nickname)
     {
-        var session = CreateSession();
+        var session = CreateAttestedSession();
 
         var error = Assert.Throws<ArgumentException>(() =>
-            session.Onboard(Now, nickname, "avatar-01")
+            session.Onboard(Now, nickname, "fox")
         );
 
         Assert.Equal("nickname", error.ParamName);
@@ -103,7 +103,7 @@ public class GuestSessionTests
     [InlineData("   ")]
     public void Onboard_rejects_a_blank_avatar(string avatarId)
     {
-        var session = CreateSession();
+        var session = CreateAttestedSession();
 
         var error = Assert.Throws<ArgumentException>(() =>
             session.Onboard(Now, "Maple", avatarId)
@@ -114,13 +114,40 @@ public class GuestSessionTests
     }
 
     [Fact]
-    public void Onboard_rejects_an_expired_session()
+    public void Onboard_rejects_an_unknown_avatar()
+    {
+        var session = CreateAttestedSession();
+
+        var error = Assert.Throws<ArgumentException>(() =>
+            session.Onboard(Now, "Maple", "avatar-01")
+        );
+
+        Assert.Equal("avatarId", error.ParamName);
+        Assert.Null(session.AvatarId);
+    }
+
+    [Fact]
+    public void Onboard_rejects_a_session_without_age_attestation()
     {
         var session = CreateSession();
+
+        var error = Assert.Throws<InvalidOperationException>(() =>
+            session.Onboard(Now, "Maple", "fox")
+        );
+
+        Assert.Equal("Age attestation is required.", error.Message);
+        Assert.Null(session.Nickname);
+        Assert.Null(session.AvatarId);
+    }
+
+    [Fact]
+    public void Onboard_rejects_an_expired_session()
+    {
+        var session = CreateAttestedSession();
         var expiredAt = session.IdleExpiresAt;
 
         var error = Assert.Throws<InvalidOperationException>(() =>
-            session.Onboard(expiredAt, "Maple", "avatar-01")
+            session.Onboard(expiredAt, "Maple", "fox")
         );
 
         Assert.Equal("Guest session is not active.", error.Message);
@@ -263,4 +290,11 @@ public class GuestSessionTests
 
     private static GuestSession CreateSession() =>
         new(Now, SessionId, "gst_maple", "token-hash");
+
+    private static GuestSession CreateAttestedSession()
+    {
+        var session = CreateSession();
+        session.AttestAge(Now);
+        return session;
+    }
 }

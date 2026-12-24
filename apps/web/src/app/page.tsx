@@ -1,6 +1,13 @@
-import { redirect } from "next/navigation";
+import type { Metadata } from "next";
+import { EntryScreen } from "@/features/guest/guest.entry";
+import { getInternationalization } from "@/internationalization/internationalization.server";
 
-/** Guest entry lands here in Phase 2. Until then, Discover is the front door. */
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getInternationalization();
+  return { title: { absolute: t("meta.title") } };
+}
+
+/** The front door. A returning guest is sent straight on to the lobby. */
 export default function Home() {
-  redirect("/lobby");
+  return <EntryScreen />;
 }

@@ -3,7 +3,7 @@ import type { HealthViewOptions } from "@/features/health/health.view";
 import { createFormatter, createTranslator } from "@/internationalization/internationalization.translate";
 import { en } from "@/internationalization/messages/messages.en";
 
-export const TEST_API_BASE_URL = "http://localhost:5080";
+export const TEST_API_BASE_URL = "http://localhost:5001";
 
 type CheckStatuses = Record<string, HealthStatus>;
 

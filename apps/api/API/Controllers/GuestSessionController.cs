@@ -2,6 +2,7 @@ using API.Guests;
 using Application.Guests.Command;
 using Application.Guests.Core;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.Controllers;
 
@@ -27,6 +28,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpGet("csrf")]
+    [EnableRateLimiting(GuestRateLimiting.CsrfPolicy)]
     public ActionResult<GuestCsrfToken> GetCsrf()
     {
         return Ok(new GuestCsrfToken(GuestCsrf.Issue(HttpContext)));
@@ -45,6 +47,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPost("create-session")]
+    [EnableRateLimiting(GuestRateLimiting.CreatePolicy)]
     public async Task<ActionResult<GuestProfile>> CreateSession(CancellationToken cancellationToken)
     {
         var issued = await _createGuestSession.ExecuteAsync(
@@ -61,6 +64,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPatch("update-profile")]
+    [EnableRateLimiting(GuestRateLimiting.WritePolicy)]
     public async Task<ActionResult<GuestProfile>> UpdateProfile(
         [FromBody] GuestProfileUpdate update,
         CancellationToken token
@@ -75,6 +79,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPost("attest-age")]
+    [EnableRateLimiting(GuestRateLimiting.WritePolicy)]
     public async Task<ActionResult<GuestProfile>> AttestAge(CancellationToken cancellationToken)
     {
         var profile = await _attestAge.ExecuteAsync(
@@ -85,6 +90,7 @@ public class GuestSessionController : BaseApiController
     }
 
     [HttpPost("logout")]
+    [EnableRateLimiting(GuestRateLimiting.WritePolicy)]
     public async Task<IActionResult> Logout(CancellationToken cancellationToken)
     {
         await _logout.ExecuteAsync(GuestSessionContext.GetToken(HttpContext), cancellationToken);

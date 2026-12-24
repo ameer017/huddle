@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { BottomNav } from "@/components/shell/nav.bottom";
 import { LOCALE_COOKIE } from "@/internationalization/internationalization.config";
-import { LanguageControl } from "@/internationalization/internationalization.language-control";
+import { LanguageMenu } from "@/internationalization/internationalization.language-control";
 import { renderWithProviders } from "@tests/support/render.providers";
 
 const refresh = vi.fn();
@@ -24,10 +24,17 @@ describe("InternationalizationProvider", () => {
   });
 });
 
-describe("LanguageControl", () => {
-  it("lists all five languages in their own names and marks the current one", () => {
-    renderWithProviders(<LanguageControl labelledBy="x" />, { locale: "fr" });
-    const options = screen.getAllByRole("radio");
+describe("LanguageMenu", () => {
+  it("stays closed until the current language is clicked", () => {
+    renderWithProviders(<LanguageMenu />, { locale: "fr" });
+    expect(screen.getByRole("button", { name: "Langue" })).toHaveTextContent("Français");
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("lists all five languages in their own names and marks the current one", async () => {
+    renderWithProviders(<LanguageMenu />, { locale: "fr" });
+    await userEvent.click(screen.getByRole("button", { name: "Langue" }));
+    const options = screen.getAllByRole("option");
     expect(options.map((o) => o.textContent)).toEqual([
       expect.stringContaining("English"),
       expect.stringContaining("Français"),
@@ -35,31 +42,36 @@ describe("LanguageControl", () => {
       expect.stringContaining("Español"),
       expect.stringContaining("العربية"),
     ]);
-    expect(screen.getByRole("radio", { name: /Français/ })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("option", { name: "Français" })).toHaveAttribute("aria-selected", "true");
   });
 
-  it("gives each option one name for screen readers, with the translated name as its description", () => {
-    renderWithProviders(<LanguageControl labelledBy="x" />, { locale: "fr" });
+  it("gives each option one name for screen readers, with the translated name as its description", async () => {
+    renderWithProviders(<LanguageMenu />, { locale: "fr" });
+    await userEvent.click(screen.getByRole("button", { name: "Langue" }));
     // In French, "Français" and "français" are the same word, so it is shown and read once.
-    const french = screen.getByRole("radio", { name: "Français" });
+    const french = screen.getByRole("option", { name: "Français" });
     expect(french).not.toHaveAttribute("aria-describedby");
     expect(french.textContent).toBe("Français");
-    const arabic = screen.getByRole("radio", { name: "العربية" });
+    const arabic = screen.getByRole("option", { name: "العربية" });
     expect(arabic).toHaveAccessibleDescription("arabe");
   });
 
   it("saves the choice in a cookie, switches direction and re-renders", async () => {
-    render(<LanguageControl labelledBy="x" />);
-    await userEvent.click(screen.getByRole("radio", { name: /العربية/ }));
+    render(<LanguageMenu />);
+    await userEvent.click(screen.getByRole("button", { name: "Language" }));
+    await userEvent.click(screen.getByRole("option", { name: "العربية" }));
     expect(document.cookie).toContain(`${LOCALE_COOKIE}=ar`);
     expect(document.documentElement.lang).toBe("ar");
     expect(document.documentElement.dir).toBe("rtl");
     expect(refresh).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 
-  it("does nothing when the current language is picked again", async () => {
-    render(<LanguageControl labelledBy="x" />);
-    await userEvent.click(screen.getByRole("radio", { name: /English/ }));
+  it("closes without changing language when the current one is picked again", async () => {
+    render(<LanguageMenu />);
+    await userEvent.click(screen.getByRole("button", { name: "Language" }));
+    await userEvent.click(screen.getByRole("option", { name: "English" }));
     expect(refresh).not.toHaveBeenCalled();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
   });
 });

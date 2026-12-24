@@ -10,27 +10,16 @@ public static class GuestCsrf
 
     public static string Issue(HttpContext context)
     {
-        if (
+        var token =
             context.Request.Cookies.TryGetValue(CookieName, out var existing)
             && !string.IsNullOrWhiteSpace(existing)
-        )
-        {
-            return existing;
-        }
+                ? existing
+                : Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
 
-        var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
         context.Response.Cookies.Append(
             CookieName,
             token,
-            new CookieOptions
-            {
-                HttpOnly = false,
-                Secure = true,
-                SameSite = SameSiteMode.Lax,
-                Path = "/",
-                IsEssential = true,
-                MaxAge = TimeSpan.FromDays(30),
-            }
+            GuestCookie.Create(context.Request, TimeSpan.FromDays(30))
         );
         return token;
     }
