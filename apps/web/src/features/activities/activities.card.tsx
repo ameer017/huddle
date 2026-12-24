@@ -24,10 +24,10 @@ export function ActivityCard({ activity, className, priority = false }: { activi
         placeholder="blur"
         priority={priority}
         sizes="(min-width: 768px) 320px, 232px"
-        className="aspect-video w-full rounded-xl bg-slate object-cover md:rounded-[var(--radius-control)]"
+        className="aspect-video w-full rounded-xl bg-slate object-cover md:rounded-control"
       />
       <div className="flex items-center justify-between">
-        <span className={cx("grid size-[46px] place-items-center rounded-[15px] md:size-12", accentTile[activity.accent])}>
+        <span className={cx("grid size-11.5 place-items-center rounded-[15px] md:size-12", accentTile[activity.accent])}>
           <Icon name={activity.icon} size={24} />
         </span>
         <SoonBadge />
