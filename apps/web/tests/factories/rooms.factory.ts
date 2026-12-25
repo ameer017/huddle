@@ -102,6 +102,7 @@ export function buildRoomsApiFactory({
       if (joinStatus === 404) return buildJsonResponse(404, { title: "Room was not found.", status: 404 });
       return buildJsonResponse(200, rooms[0] ?? mine[0] ?? buildRoomSummary());
     }
+    if (method === "GET" && /\/activity$/.test(url.pathname)) return buildJsonResponse(404, { title: "Activity was not found.", status: 404 });
     if (method === "POST" && /\/leave$/.test(url.pathname)) return new Response(null, { status: 204 });
     if (method === "POST" && /\/close$/.test(url.pathname)) return new Response(null, { status: 204 });
     if (method === "POST" && /\/invitations$/.test(url.pathname)) {

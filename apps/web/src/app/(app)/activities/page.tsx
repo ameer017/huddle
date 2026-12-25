@@ -10,15 +10,17 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("nav.activities"), robots: privateRobots };
 }
 
-export default function ActivitiesPage() {
+export default async function ActivitiesPage() {
+  const { t } = await getInternationalization();
   return (
     <div className="flex flex-col gap-7">
       <PageHeader title="activities.title" description="activities.description" />
       <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 md:gap-5">
         {activities.map((activity, index) => (
-          <ActivityCard key={activity.id} activity={activity} priority={index === 0} />
+          <ActivityCard key={activity.id} activity={activity} priority={index === 0} play />
         ))}
       </div>
+      <p className="text-sm font-semibold text-muted">{t("activities.orRoom")}</p>
     </div>
   );
 }
