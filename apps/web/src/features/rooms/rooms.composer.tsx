@@ -81,7 +81,7 @@ export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, on
           }}
           onBlur={onStopTyping}
           onKeyDown={onKeyDown}
-          className="max-h-32 min-h-12 flex-1 resize-none rounded-[22px] border border-line bg-surface px-4 py-3 text-[15px] leading-snug text-fg outline-none [field-sizing:content] placeholder:text-faint focus:border-accent"
+          className="max-h-32 min-h-12 flex-1 resize-none rounded-feature border border-line bg-surface px-4 py-3 text-[15px] leading-snug text-fg outline-none field-sizing:content placeholder:text-faint focus:border-accent"
         />
         <button
           type="submit"

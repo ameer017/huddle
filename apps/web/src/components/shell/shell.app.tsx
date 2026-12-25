@@ -26,7 +26,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         }
       />
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between pb-1.5 ps-5 pe-4 pt-[max(env(safe-area-inset-top),14px)] md:hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-line bg-nav pb-1.5 ps-5 pe-4 pt-[max(env(safe-area-inset-top),14px)] backdrop-blur-md md:hidden">
           <Logo />
           <div className="flex items-center gap-0.5">
             {devStatus ? <DevStatusChip /> : null}
