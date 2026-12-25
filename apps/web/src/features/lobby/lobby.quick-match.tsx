@@ -1,19 +1,26 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { SoonBadge } from "@/components/ui/ui.badge";
 import { Button } from "@/components/ui/ui.button";
+import { Icon } from "@/components/ui/ui.icon";
 import { activities, type ActivityId } from "@/features/activities/activities.catalog";
+import { CustomMatchSheet } from "@/features/matchmaking/matchmaking.custom-sheet";
+import { searchErrorText } from "@/features/matchmaking/matchmaking.errors";
+import { MATCH_PATH_NEW } from "@/features/matchmaking/matchmaking.paths";
+import { useStartMatch } from "@/features/matchmaking/matchmaking.use-match";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { cx } from "@/lib/lib.cx";
 
-/**
- * Quick Match entry point. Matchmaking arrives in Phase 4, so picking an activity works
- * but the match button is announced as not yet available instead of pretending to queue.
- */
+/** Quick Match: pick a game and join its queue, or open Custom match for a group size and language. */
 export function QuickMatchCard() {
   const [picked, setPicked] = useState<ActivityId>("trivia");
+  const [customOpen, setCustomOpen] = useState(false);
   const { t } = useInternationalization();
+  const router = useRouter();
+  const start = useStartMatch();
+  const toSearch = () => router.push(MATCH_PATH_NEW);
+  const find = () => start.mutate({ mode: "quick", activity: picked }, { onSuccess: toSearch });
   return (
     <section
       aria-labelledby="quick-match-title"
@@ -52,15 +59,33 @@ export function QuickMatchCard() {
             );
           })}
         </div>
-        <div className="flex flex-col gap-2 md:flex-row md:flex-wrap md:items-center md:gap-3.5">
-          <Button variant="feature" size="lg" unavailable trailing={<SoonBadge tone="feature" />} aria-describedby="quick-match-note">
-            {t("lobby.quickMatch.find")}
-          </Button>
-          <p id="quick-match-note" className="text-center text-[13px] opacity-90 md:text-start">
+        <div className="flex flex-col gap-2">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 md:max-w-[460px]">
+            <Button variant="feature" size="lg" onClick={find} loading={start.isPending} aria-describedby="quick-match-note">
+              <Icon name="bolt" size={19} strokeWidth={2.3} />
+              {t("lobby.quickMatch.find")}
+            </Button>
+            <button
+              type="button"
+              onClick={() => setCustomOpen(true)}
+              aria-haspopup="dialog"
+              className="inline-flex h-13 items-center gap-2 rounded-2xl border border-cream/28 bg-cream/10 px-4 text-[15px] font-extrabold text-cream transition-colors hover:bg-cream/18"
+            >
+              <Icon name="sliders" size={17} strokeWidth={2.2} />
+              {t("lobby.quickMatch.custom")}
+            </button>
+          </div>
+          {start.isError ? (
+            <p role="alert" className="rounded-[var(--radius-control)] bg-cream/12 px-3 py-2 text-[13px] font-semibold">
+              {searchErrorText(start.error, t)}
+            </p>
+          ) : null}
+          <p id="quick-match-note" className="text-[13px] opacity-90">
             {t("lobby.quickMatch.note")}
           </p>
         </div>
       </div>
+      {customOpen ? <CustomMatchSheet open onClose={() => setCustomOpen(false)} initialActivity={picked} onStarted={toSearch} /> : null}
     </section>
   );
 }

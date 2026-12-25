@@ -22,26 +22,31 @@ export type RoomConnectionFactory = (baseUrl: string, csrfToken: string) => Room
 export const RECONNECT_DELAYS_MS = [0, 2_000, 5_000, 10_000, 15_000, 30_000];
 
 /**
- * The chat connection. The guest cookie goes along with it (the browser sends it, the app never sees it);
+ * A live connection to one of the API's hubs. The guest cookie goes along with it (the browser sends it, the app never sees it);
  * the anti-forgery header is only needed on the opening handshake.
  */
-export const createSignalRConnection: RoomConnectionFactory = (baseUrl, csrfToken) => {
-  const connection: HubConnection = new HubConnectionBuilder()
-    .withUrl(`${baseUrl}/hubs/room`, { withCredentials: true, headers: { "X-CSRF-Token": csrfToken } })
-    .withAutomaticReconnect(RECONNECT_DELAYS_MS)
-    .configureLogging(LogLevel.None)
-    .build();
-  return {
-    start: () => (connection.state === HubConnectionState.Disconnected ? connection.start() : Promise.resolve()),
-    stop: () => connection.stop(),
-    invoke: (method, ...args) => connection.invoke(method, ...args),
-    on: (event, handler) => connection.on(event, handler),
-    off: (event) => connection.off(event),
-    onReconnecting: (handler) => connection.onreconnecting(() => handler()),
-    onReconnected: (handler) => connection.onreconnected(() => handler()),
-    onClose: (handler) => connection.onclose((error) => handler(error)),
+export function createHubConnectionFactory(path: string): RoomConnectionFactory {
+  return (baseUrl, csrfToken) => {
+    const connection: HubConnection = new HubConnectionBuilder()
+      .withUrl(`${baseUrl}${path}`, { withCredentials: true, headers: { "X-CSRF-Token": csrfToken } })
+      .withAutomaticReconnect(RECONNECT_DELAYS_MS)
+      .configureLogging(LogLevel.None)
+      .build();
+    return {
+      start: () => (connection.state === HubConnectionState.Disconnected ? connection.start() : Promise.resolve()),
+      stop: () => connection.stop(),
+      invoke: (method, ...args) => connection.invoke(method, ...args),
+      on: (event, handler) => connection.on(event, handler),
+      off: (event) => connection.off(event),
+      onReconnecting: (handler) => connection.onreconnecting(() => handler()),
+      onReconnected: (handler) => connection.onreconnected(() => handler()),
+      onClose: (handler) => connection.onclose((error) => handler(error)),
+    };
   };
-};
+}
+
+/** The room chat connection. */
+export const createSignalRConnection: RoomConnectionFactory = createHubConnectionFactory("/hubs/room");
 
 /** The hub's error messages, matched to the same kinds the HTTP calls use. */
 const hubErrors: [RegExp, RoomErrorKind][] = [

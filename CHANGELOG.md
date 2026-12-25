@@ -50,6 +50,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Live room screen over SignalR: chat, who's here and away, typing, arrivals and departures, icebreakers for the first one in, host close for private rooms, and Leave
 - Leaving a room screen any way inside the app gives the seat back; seats update when someone leaves; closing a private room's invite ticket takes the host in; invites survive a refresh during onboarding
 - Live rooms hold events that arrive while loading, retry a stale anti-forgery token, close when their time runs out, and don't show a quick reconnect as leaving; sheets keep keyboard focus inside; the lobby's room error has Try again
+- Web Quick Match and Custom match: pick a game (and a group size and language for Custom), wait at a table with a live timer that opens up to smaller groups after 20 seconds, then go straight into the matched room; leave the queue or turn a match down anytime, with timeout, dropped, reconnecting, rate-limited and matchmaker-down states
 - Room reconnects on its own after a dropped connection, pauses sending meanwhile, and reloads the room afterwards; "Try again" once it gives up
 - `/join/[token]` invite links, with the token sent in the request body and removed from the address once joined; guests without a session make one first and are taken to the invite after
 - `GET /api/rooms/mine` lists rooms the guest already belongs to, including private rooms

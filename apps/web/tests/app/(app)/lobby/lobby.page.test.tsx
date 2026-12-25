@@ -8,7 +8,7 @@ import { buildRoomsApiFactory, buildRoomSummary } from "@tests/factories/rooms.f
 import { createTestQueryClient } from "@tests/support/query.client";
 import { renderWithProviders } from "@tests/support/render.providers";
 
-vi.mock("next/navigation", () => ({ usePathname: () => "/lobby" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/lobby", useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
 
 // No rooms are open unless a test opens some.
 beforeEach(() => vi.stubGlobal("fetch", buildRoomsApiFactory({ rooms: [] })));
@@ -56,15 +56,12 @@ describe("Lobby", () => {
     expect(text).not.toMatch(/\d+\s*(online|people|players|open|rooms?|members)\b/i);
   });
 
-  it("lets you pick a Quick Match activity but does not pretend to queue", async () => {
+  it("offers Quick Match with an honest note about how it matches", async () => {
     await render();
-    const impostor = screen.getByRole("radio", { name: "Find the Impostor" });
-    await userEvent.click(impostor);
-    expect(impostor).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByRole("radio", { name: "Trivia Battle" })).toHaveAttribute("aria-checked", "false");
     const findMatch = screen.getByRole("button", { name: /find a match/i });
-    expect(findMatch).toHaveAttribute("aria-disabled", "true");
-    expect(findMatch).toHaveAccessibleDescription("Matchmaking opens in an upcoming release.");
+    expect(findMatch).not.toHaveAttribute("aria-disabled");
+    expect(findMatch).toHaveAccessibleDescription("Matched by game and language only. You can leave the queue anytime.");
+    expect(screen.getByRole("button", { name: "Custom" })).toBeInTheDocument();
   });
 
   it("lists the three MVP activities", async () => {

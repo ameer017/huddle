@@ -328,6 +328,50 @@
   transform-origin: 70% 80%;
 }
 
+/* The matchmaking table: slow dashed rings, empty seats breathing, you bobbing in the middle. */
+@keyframes huddle-orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes huddle-seat {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes huddle-bob {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes huddle-arrive {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
+  }
+}
+.animate-orbit {
+  animation: huddle-orbit 14s linear infinite;
+}
+.animate-orbit-back {
+  animation: huddle-orbit 22s linear infinite reverse;
+}
+.animate-seat {
+  animation: huddle-seat 2.4s ease-in-out infinite;
+}
+.animate-bob {
+  animation: huddle-bob 2.2s ease-in-out infinite;
+}
+.animate-arrive {
+  animation: huddle-arrive 350ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-in,
   .animate-fade-in,
@@ -335,7 +379,12 @@
   .hover-knock:hover,
   .animate-typing-dot,
   .animate-pop-in,
-  .animate-wave {
+  .animate-wave,
+  .animate-orbit,
+  .animate-orbit-back,
+  .animate-seat,
+  .animate-bob,
+  .animate-arrive {
     animation: none;
   }
   *,
