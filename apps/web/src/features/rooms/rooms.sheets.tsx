@@ -104,7 +104,7 @@ export function InfoSheet({ open, onClose, room, isHost, onClosed }: { open: boo
               {summary.title}
             </h2>
             <p className="text-sm text-muted">
-              {t(isPrivate ? "rooms.private" : "rooms.public")} {"·"} {t("rooms.closesIn", { time: timeLeft(summary.expiresAt, format) })}
+              {t(isPrivate ? "rooms.private" : summary.type === "matched" ? "rooms.matched" : "rooms.public")} {"·"} {t("rooms.closesIn", { time: timeLeft(summary.expiresAt, format) })}
             </p>
           </div>
         </div>

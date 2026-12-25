@@ -15,6 +15,8 @@ export type Activity = {
   /** Each game keeps its own accent: muted blue, terracotta, warm sand. Green is reserved for status. */
   accent: "blue" | "terracotta" | "sand";
   art: StaticImageData;
+  /** How many people a game needs, as the matchmaker uses it. */
+  players: { min: number; max: number };
 };
 
 /** The three MVP activities. This is the product catalogue, not live activity data. */
@@ -26,6 +28,7 @@ export const activities: readonly Activity[] = [
     icon: "bolt",
     accent: "blue",
     art: triviaBattleArt,
+    players: { min: 2, max: 8 },
   },
   {
     id: "would-you-rather",
@@ -34,6 +37,7 @@ export const activities: readonly Activity[] = [
     icon: "split",
     accent: "terracotta",
     art: wouldYouRatherArt,
+    players: { min: 2, max: 8 },
   },
   {
     id: "impostor",
@@ -42,5 +46,10 @@ export const activities: readonly Activity[] = [
     icon: "eye",
     accent: "sand",
     art: findTheImpostorArt,
+    players: { min: 4, max: 8 },
   },
 ];
+
+export function activityById(id: ActivityId): Activity {
+  return activities.find((activity) => activity.id === id) ?? (activities[0] as Activity);
+}

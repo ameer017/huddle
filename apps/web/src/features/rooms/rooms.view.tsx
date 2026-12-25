@@ -109,7 +109,7 @@ function RoomHeader({ room, onInfo, onPeople, onLeave, leaving }: { room: LiveRo
           <span className="block truncate text-base font-extrabold text-fg">{summary.title}</span>
           <span className="flex items-center gap-1.5 whitespace-nowrap text-[12px] font-semibold text-muted">
             {summary.type === "private" ? <Icon name="lock" size={12} strokeWidth={2.4} /> : null}
-            {t(summary.type === "private" ? "rooms.private" : "rooms.public")}
+            {t(summary.type === "private" ? "rooms.private" : summary.type === "matched" ? "rooms.matched" : "rooms.public")}
             <span aria-hidden="true">{"·"}</span>
             <StatusDot tone="ok" size="sm" pulse />
             {t("rooms.room.hereNow", { count: presence.length })}

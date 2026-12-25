@@ -364,6 +364,17 @@ Interests can be stored as optional preference tags. The first matcher will not 
 
 Matchmaking never depends on in-memory dictionaries in the API process.
 
+### Web waiting screen
+
+The web app's `features/matchmaking` keeps the guest's search in one TanStack Query entry (`matchKeys.current`).
+
+- Starting a search (Quick Match card or Custom match sheet) writes the returned ticket into that entry, then opens `/match`.
+- While queued, `/match` holds a `/hubs/lobby` connection. `MatchFound` and `TicketChanged` write straight into the same entry, and `GET /api/matchmaking/tickets/current` is polled every 5 seconds as a fallback.
+- The API answers "no search" both when the 2 minutes ran out and when a dropped connection lost the place, so a search that vanishes while queued is kept and marked expired or cancelled by the clock (`settleTicket`). The screen then says "Nobody turned up" or "Your search stopped".
+- A match shows "You're in!" for a moment, then opens the matched room. "Not this time" declines it.
+- Leaving `/match` closes the lobby connection, so the API lets the place go after its 15-second grace.
+- The screen never shows who else is waiting: the API doesn't say, so the seats stay empty. Interests are not sent.
+
 ## 9. Activity architecture
 
 Activities share room membership, chat, presence, and SignalR transport. Each game owns its rules.
