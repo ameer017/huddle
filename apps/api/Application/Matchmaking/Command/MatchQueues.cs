@@ -1,3 +1,4 @@
+using Application.Activities.Command;
 using Application.Matchmaking.Core;
 using Application.Rooms.Core;
 using Domain.Matchmaking;
@@ -16,6 +17,7 @@ public sealed class MatchQueues
     private readonly IMatchNotifier _notifier;
     private readonly IMatchLobbyPresence _lobby;
     private readonly AcceptMatch _accept;
+    private readonly EnsurePendingActivity _pending;
     private readonly MatchmakingSettings _settings;
     private readonly TimeProvider _clock;
 
@@ -29,6 +31,7 @@ public sealed class MatchQueues
         IMatchNotifier notifier,
         IMatchLobbyPresence lobby,
         AcceptMatch accept,
+        EnsurePendingActivity pending,
         MatchmakingSettings settings,
         TimeProvider clock
     )
@@ -42,6 +45,7 @@ public sealed class MatchQueues
         _notifier = notifier;
         _lobby = lobby;
         _accept = accept;
+        _pending = pending;
         _settings = settings;
         _clock = clock;
     }
@@ -156,6 +160,8 @@ public sealed class MatchQueues
 
                 await _rooms.SaveChangesAsync(ct);
                 await _tickets.SaveChangesAsync(ct);
+                await _pending.ExecuteAsync(room, sample.Activity.Id, ct);
+                await _rooms.SaveChangesAsync(ct);
                 matched = true;
             },
             cancellationToken

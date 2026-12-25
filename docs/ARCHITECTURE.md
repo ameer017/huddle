@@ -223,6 +223,10 @@ Owns the shared activity session lifecycle and the three game modules. Each game
 
 Hidden information is filtered on the server before any payload is sent.
 
+Would You Rather prompts are fetched server-side from `https://dumbapis.com/would-you-rather` at start and stored on the session. The local catalog is the fallback when that API cannot supply a full deck.
+
+Trivia Battle categories and questions are fetched server-side from Open Trivia DB. `GET /api/trivia/categories` returns the live category list. Start may include a category id. Questions are stored on the session with the correct option hidden until reveal. The local trivia catalog is the fallback when Open Trivia DB cannot supply a full deck.
+
 ### Moderation
 
 Owns reports, blocks, mutes, host actions, and audit events. Authorization for these actions is server-side.
@@ -296,7 +300,7 @@ Hubs:
 - `LobbyHub` at `/hubs/lobby` — matchmaking wait state, `MatchFound`, and `TicketChanged`
 - `LobbyHub` homepage presence and room-list updates (later)
 - `RoomHub` at `/hubs/room` — membership, chat, typing, notifications
-- `ActivityHub` — game actions and filtered game state (later)
+- `ActivityHub` at `/hubs/activity` — game actions and filtered game state
 
 `RoomHub` authenticates the `huddle-guest` cookie, checks CSRF on hub POSTs, and validates the browser origin. Clients call `JoinRoom`, `GetSnapshot`, `LeaveRoom`, `SendMessage`, `StartTyping`, and `StopTyping` with a room public ID. They may not send a guest ID, role, or membership claim.
 
@@ -366,7 +370,7 @@ Matchmaking never depends on in-memory dictionaries in the API process.
 
 ## 9. Activity architecture
 
-Activities share room membership, chat, presence, and SignalR transport. Each game owns its rules.
+Activities share room membership, chat, presence, and SignalR transport. Each game owns its rules. Players ask each other questions through the existing room chat. After a Trivia or Would You Rather reveal, and during Find the Impostor discussion, the session enters a timed `discussion` phase so the next round waits while people talk.
 
 Shared lifecycle:
 
@@ -627,6 +631,10 @@ REST examples:
 - `GET /api/matchmaking/tickets/current`
 - `DELETE /api/matchmaking/tickets/current`
 - `POST /api/matchmaking/tickets/current/decline`
+- `GET /api/rooms/{publicId}/activity`
+- `POST /api/rooms/{publicId}/activity/start`
+- `POST /api/rooms/{publicId}/activity/actions`
+- `GET /api/trivia/categories`
 - `POST /api/reports`
 - `POST /api/blocks`
 
@@ -635,8 +643,9 @@ SignalR examples:
 - `JoinRoom` / `LeaveRoom` / `GetSnapshot`
 - `SendMessage`
 - `StartTyping` / `StopTyping`
+- `JoinActivity` / `GetSnapshot` / `Start` / `Submit` on `/hubs/activity`
 - submit activity action
-- server events: `PresenceChanged`, `MessageReceived`, `TypingChanged`, `RoomClosed`, `MatchFound`, `TicketChanged`, activity state, moderation notice
+- server events: `PresenceChanged`, `MessageReceived`, `TypingChanged`, `RoomClosed`, `MatchFound`, `TicketChanged`, `ActivityState`, moderation notice
 
 Exact contracts will be written at the start of each implementation phase.
 

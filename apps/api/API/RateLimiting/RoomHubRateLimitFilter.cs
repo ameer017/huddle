@@ -21,6 +21,8 @@ public sealed class RoomHubRateLimitFilter : IHubFilter
             "JoinRoom" or "GetSnapshot" or "LeaveRoom" => ApiRateLimiting.RoomJoinPolicy,
             "SendMessage" => ApiRateLimiting.ChatSendPolicy,
             "StartTyping" or "StopTyping" => ApiRateLimiting.ChatTypingPolicy,
+            "Start" or "Submit" => ApiRateLimiting.ActivityPolicy,
+            "JoinActivity" => ApiRateLimiting.RoomJoinPolicy,
             _ => ApiRateLimiting.HubConnectPolicy,
         };
 

@@ -58,6 +58,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The private-room host can mint a new invite from Room details when this tab no longer has the link
 - Netlify and Fly.io config for a test deploy of the web app and API
 - robots.txt, a public-only sitemap, and baseline SEO metadata; guest, room, invite, and session pages stay out of the index
+- Server-authoritative activity sessions for Would You Rather, Trivia Battle, and Find the Impostor, with filtered snapshots, server timers and scoring, and hidden-state tests
+- Would You Rather prompts fetched from `https://dumbapis.com/would-you-rather` when a game starts, with the local catalog as fallback
+- Trivia Battle questions and categories fetched from Open Trivia DB, with `GET /api/trivia/categories` and an optional start category
+- Timed discussion after Trivia and Would You Rather reveals so players can talk in room chat before the next round
 
 ### Changed
 

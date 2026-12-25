@@ -166,6 +166,22 @@ public class Room
         Touch();
     }
 
+    public void AssignActivity(Guid activityId)
+    {
+        if (activityId == Guid.Empty)
+        {
+            throw new ArgumentException("Activity is required.", nameof(activityId));
+        }
+
+        if (ActivityId is Guid current && current != activityId)
+        {
+            throw new InvalidOperationException("Room already has an activity.");
+        }
+
+        ActivityId = activityId;
+        Touch();
+    }
+
     public void AssignHost(Guid guestSessionId)
     {
         if (guestSessionId == Guid.Empty)

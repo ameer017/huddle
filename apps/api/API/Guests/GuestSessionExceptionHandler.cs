@@ -1,3 +1,4 @@
+using Application.Activities.Core;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
 using Application.Rooms.Core;
@@ -101,6 +102,36 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
                 httpContext,
                 "Matchmaking is unavailable.",
                 StatusCodes.Status503ServiceUnavailable
+            );
+            return true;
+        }
+
+        if (exception is ActivityNotFoundException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Activity was not found.",
+                StatusCodes.Status404NotFound
+            );
+            return true;
+        }
+
+        if (exception is ActivityConflictException conflictActivity)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                conflictActivity.Message,
+                StatusCodes.Status409Conflict
+            );
+            return true;
+        }
+
+        if (exception is InvalidOperationException invalidOperation)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                invalidOperation.Message,
+                StatusCodes.Status409Conflict
             );
             return true;
         }

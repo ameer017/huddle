@@ -1,3 +1,4 @@
+using Domain.Activities;
 using Domain.Chat;
 using Domain.Guests;
 using Domain.Matchmaking;
@@ -6,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
+using Persistence.Activities;
 using Persistence.Chat;
 using Persistence.Guests;
 using Persistence.Matchmaking;
@@ -36,6 +38,7 @@ public static class DependencyInjection
         services.AddScoped<IMessageStore, MessageStore>();
         services.AddScoped<IActivityStore, ActivityStore>();
         services.AddScoped<IMatchmakingStore, MatchmakingStore>();
+        services.AddScoped<IActivitySessionStore, ActivitySessionStore>();
         services.AddSingleton<IMatchQueue, RedisMatchQueue>();
         services.AddSingleton<IMatchLobbyPresence, RedisMatchLobbyPresence>();
         services.AddSingleton<IRoomPresence, RedisRoomPresence>();
