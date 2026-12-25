@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDevStatusEnabled } from "@/lib/lib.config";
+import { isDevStatusEnabled, resolveWebBaseUrl } from "@/lib/lib.config";
 
 describe("isDevStatusEnabled", () => {
   it("is on in development and off in production unless overridden", () => {
@@ -7,5 +7,11 @@ describe("isDevStatusEnabled", () => {
     expect(isDevStatusEnabled(undefined, "production")).toBe(false);
     expect(isDevStatusEnabled("true", "production")).toBe(true);
     expect(isDevStatusEnabled("false", "development")).toBe(false);
+  });
+});
+
+describe("resolveWebBaseUrl", () => {
+  it("returns a usable origin for metadata and crawler files", () => {
+    expect(resolveWebBaseUrl("https://huddle.example")).toBe("https://huddle.example");
   });
 });

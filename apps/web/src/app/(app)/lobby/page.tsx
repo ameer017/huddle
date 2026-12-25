@@ -6,10 +6,11 @@ import { PeopleOnline } from "@/features/lobby/lobby.people-online";
 import { QuickMatchCard } from "@/features/lobby/lobby.quick-match";
 import { LobbyWelcome } from "@/features/lobby/lobby.welcome";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+import { privateRobots } from "@/lib/lib.seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getInternationalization();
-  return { title: t("nav.discover") };
+  return { title: t("nav.discover"), robots: privateRobots };
 }
 
 export default async function LobbyPage({ searchParams }: { searchParams: Promise<{ joined?: string }> }) {

@@ -4,7 +4,9 @@ import type { ReactNode } from "react";
 import { themeBootScript } from "@/features/theme/theme.preference";
 import { InternationalizationProvider } from "@/internationalization/internationalization.provider";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+import { webBaseUrl } from "@/lib/lib.config";
 import { QueryProvider } from "@/lib/lib.query-provider";
+import { shareMetadata } from "@/lib/lib.seo";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -23,10 +25,15 @@ const arabic = IBM_Plex_Sans_Arabic({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getInternationalization();
+  const { t, locale } = await getInternationalization();
+  const title = t("meta.title");
+  const description = t("meta.description");
   return {
-    title: { default: t("meta.title"), template: "%s · Huddle" },
-    description: t("meta.description"),
+    metadataBase: new URL(webBaseUrl),
+    title: { default: title, template: "%s · Huddle" },
+    description,
+    applicationName: "Huddle",
+    ...shareMetadata(title, description, { locale }),
   };
 }
 

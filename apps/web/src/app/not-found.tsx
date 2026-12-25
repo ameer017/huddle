@@ -3,10 +3,11 @@ import Link from "next/link";
 import { AppShell } from "@/components/shell/shell.app";
 import { EmptyState } from "@/components/ui/ui.empty-state";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+import { privateRobots } from "@/lib/lib.seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getInternationalization();
-  return { title: t("notFound.title") };
+  return { title: t("notFound.title"), robots: privateRobots };
 }
 
 export default async function NotFound() {

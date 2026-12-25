@@ -103,7 +103,10 @@ DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=htt
 Web configuration, read from `apps/web/.env.local`:
 
 - `NEXT_PUBLIC_API_BASE_URL`: the API origin, default `http://localhost:5001`. Point this at the running API. The API's CORS must allow the web origin (`WEB_BASE_URL`, default `http://localhost:3000`), with credentials, or the guest cookie won't be sent.
+- `WEB_BASE_URL`: the public origin of this web app, default `http://localhost:3000`, with no trailing slash. `robots.txt`, the sitemap, and absolute metadata (canonical, Open Graph, Twitter) use it. It is server-only; do not prefix it with `NEXT_PUBLIC_`. The API uses the same name for CORS and SignalR origin checks, so keep the two values identical.
 - `NEXT_PUBLIC_DEV_STATUS`: the developer status chip is shown in development and hidden in production builds. Set `true` or `false` to override.
+
+Crawlers: `GET /robots.txt` allows `/` and disallows the guest app, rooms, invites, session screens, `/api/`, and `/hubs/`. `GET /sitemap.xml` lists only the public entry page. Lobby, activities, hangouts, settings, welcome, session-ended, rooms, and `/join/…` send `noindex, nofollow`. Invitation tokens never appear in robots, the sitemap, or metadata.
 
 Guest session in the web app:
 
@@ -201,6 +204,7 @@ Netlify must run the Next.js Runtime (`@netlify/plugin-nextjs`). The deploy log 
 Set these in the Netlify UI before the first production build:
 
 - `NEXT_PUBLIC_API_BASE_URL`: the Fly API origin, for example `https://huddle-api.fly.dev`
+- `WEB_BASE_URL`: the exact Netlify origin, with no trailing slash, for example `https://huddle.example`. robots.txt, the sitemap, and share metadata use this value.
 - `NEXT_PUBLIC_DEV_STATUS=true` if the health chip should show during the test
 
 Set these as Fly secrets, never in `fly.toml`:
