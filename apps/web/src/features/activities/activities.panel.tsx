@@ -142,7 +142,9 @@ export function GameStage({ game, myId, members, myAvatarId }: { game: RoomGame;
   if (mode === "results") {
     return <ResultsPanel snapshot={snapshot} myId={myId} canStart={game.canStart} starting={game.start.isPending} error={startError} onAgain={again} onClose={game.backToChat} />;
   }
-  if (mode === "stopped") return <StoppedPanel avatarId={myAvatarId} onClose={game.backToChat} />;
+  if (mode === "stopped") {
+    return <StoppedPanel avatarId={myAvatarId} canStart={game.canStart} starting={game.start.isPending} error={startError} onAgain={again} onClose={game.backToChat} />;
+  }
 
   const talk = mode === "talk";
   const sending = game.submit.isPending;

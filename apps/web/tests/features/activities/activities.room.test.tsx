@@ -22,11 +22,17 @@ afterEach(() => {
 
 type Json = Record<string, unknown> | null;
 
-function renderGame({ activity = buildActivitySnapshotJson() as Json, afterAction = null as Json, actionError = null as { status: number; title: string } | null, room = buildGameRoomSnapshot() } = {}) {
+function renderGame({
+  activity = buildActivitySnapshotJson() as Json,
+  afterAction = null as Json,
+  actionError = null as { status: number; title: string } | null,
+  room = buildGameRoomSnapshot(),
+  joinActivity = undefined as (() => unknown) | undefined,
+} = {}) {
   const fetchMock = buildActivityApi({ activity, afterAction, actionError });
   vi.stubGlobal("fetch", fetchMock);
   const chat = buildFakeConnection({ snapshot: room });
-  const game = buildFakeConnection({ handlers: { JoinActivity: () => (activity ? activity : Promise.reject(new Error("Activity was not found."))) } });
+  const game = buildFakeConnection({ handlers: { JoinActivity: joinActivity ?? (() => (activity ? activity : Promise.reject(new Error("Activity was not found.")))) } });
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(guestKeys.session(GUEST_API), buildGuestProfile());
   renderWithProviders(<RoomScreen publicId="room_late" connect={chat.connect} connectActivity={game.connect} />, { queryClient });
@@ -210,6 +216,45 @@ describe("a game in the room", { timeout: 15_000 }, () => {
   it("explains a game that stopped early", async () => {
     renderGame({ activity: buildActivitySnapshotJson({ status: "abandoned", phase: "abandoned", endsAt: null }) });
     expect(await screen.findByRole("heading", { name: "The game stopped early" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Play again" })).not.toBeInTheDocument();
+    expect(screen.getByText("The host starts the next game.")).toBeInTheDocument();
+  });
+
+  it("lets the room start a new game after one stopped early", async () => {
+    const user = userEvent.setup();
+    const { posted } = renderGame({
+      activity: buildActivitySnapshotJson({ status: "abandoned", phase: "abandoned", endsAt: null }),
+      afterAction: buildActivitySnapshotJson(),
+      room: buildGameRoomSnapshot({ type: "matched" }),
+    });
+    await user.click(await screen.findByRole("button", { name: "Play again" }));
+    await waitFor(() => expect(posted("/start")).toEqual([{ activity: "would-you-rather" }]));
+    expect(await screen.findByRole("button", { name: /fly/ })).toBeInTheDocument();
+  });
+
+  it("tries joining the live game again after a failed try", async () => {
+    let tries = 0;
+    const activity = buildActivitySnapshotJson();
+    const { game } = renderGame({
+      activity,
+      joinActivity: () => {
+        tries += 1;
+        return tries === 1 ? Promise.reject(new Error("Hub hiccup")) : activity;
+      },
+    });
+    await screen.findByRole("button", { name: /fly/ });
+    await waitFor(() => expect(game.invoke.mock.calls.filter(([method]) => method === "JoinActivity").length).toBe(2), { timeout: 6_000 });
+  });
+
+  it("holds chat while Trivia answers are open, so nobody gives the answer away", async () => {
+    const user = userEvent.setup();
+    const { chat } = renderGame({ activity: buildActivitySnapshotJson({ activity: "trivia" }) });
+    await screen.findByRole("heading", { name: "What is the largest planet?" });
+    const box = screen.getByRole("textbox", { name: /message/i });
+    expect(screen.getByText("Chat opens again once the answer is revealed.")).toBeInTheDocument();
+    await user.type(box, "Jupiter{Enter}");
+    expect(chat.invoke).not.toHaveBeenCalledWith("SendMessage", expect.anything(), expect.anything());
+    expect(screen.getByRole("button", { name: "Send" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("rejoins the game and reloads it after reconnecting", async () => {

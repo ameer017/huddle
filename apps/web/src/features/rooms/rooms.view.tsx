@@ -156,6 +156,7 @@ export function RoomScreen({
   connectActivity?: RoomConnectionFactory;
 }) {
   const router = useRouter();
+  const { t } = useInternationalization();
   const { data: guest } = useGuestSession();
   const live = useLiveRoom(publicId, { connect });
   const leave = useLeaveRoom();
@@ -204,7 +205,9 @@ export function RoomScreen({
   const paused = status !== "live";
 
   const gameOn = game.layout === "full" || game.layout === "talk";
-  const composer = <RoomComposer paused={paused} onSend={send} onTyping={typing} onStopTyping={stopTyping} draft={draft} onDraftChange={setDraft} />;
+  // During Trivia answering, chat stays visible but sending waits for the reveal, so nobody gives the answer away.
+  const answering = game.snapshot?.activity === "trivia" && game.snapshot.phase === "answering" && game.layout === "full";
+  const composer = <RoomComposer paused={paused} heldNote={answering ? t("game.trivia.chatHeld") : null} onSend={send} onTyping={typing} onStopTyping={stopTyping} draft={draft} onDraftChange={setDraft} />;
 
   return (
     <div className="flex h-dvh min-h-0 flex-1">

@@ -146,6 +146,7 @@ export const es: Messages = {
       share: "{percent} eligió esto",
     },
     trivia: {
+      chatHeld: "El chat vuelve en cuanto se revele la respuesta.",
       answers: "Respuestas",
       hint: "Sé rápido: las respuestas correctas más rápidas suman más.",
       locked: "Respuesta enviada. Esperando a los demás…",

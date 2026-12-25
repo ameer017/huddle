@@ -14,6 +14,9 @@ export const createActivityConnection: RoomConnectionFactory = createHubConnecti
 
 export type ActivityLinkStatus = "connecting" | "live" | "reconnecting" | "offline";
 
+/** How long to wait before trying to join the game's live updates again after a failed try. */
+const JOIN_RETRY_MS = 3_000;
+
 /** A little after a phase's deadline, ask again in case the live update didn't arrive. */
 const DEADLINE_GRACE_MS = 2_500;
 
@@ -31,6 +34,8 @@ export function useRoomActivity(
   const query = useQuery(roomActivityQueryOptions(baseUrl, publicId, { live: link === "live" }));
   const connection = useRef<RoomConnection | null>(null);
   const joined = useRef(false);
+  // Bumped after a failed join, so the retry below runs again even when nothing else changed.
+  const [joinFailures, setJoinFailures] = useState(0);
 
   const accept = useCallback(
     (raw: unknown) => {
@@ -52,6 +57,7 @@ export function useRoomActivity(
         joined.current = true;
       } catch {
         joined.current = false;
+        setJoinFailures((count) => count + 1);
       } finally {
         joining.current = null;
       }
@@ -110,9 +116,17 @@ export function useRoomActivity(
   const snapshot = query.data;
 
   // A game appeared (someone started one) before we were listening: join it so the rest arrives live.
+  // A failed join is tried again a few seconds later, for as long as there's a game and the connection is up.
+  const hasGame = Boolean(snapshot);
   useEffect(() => {
-    if (snapshot && link === "live" && !joined.current) void join();
-  }, [snapshot, link, join]);
+    if (!hasGame || link !== "live" || joined.current) return;
+    if (joinFailures === 0) {
+      void join();
+      return;
+    }
+    const timer = setTimeout(() => void join(), JOIN_RETRY_MS);
+    return () => clearTimeout(timer);
+  }, [hasGame, link, join, joinFailures]);
 
   // Safety net: if a deadline passes and nothing new arrives, read the game again (the server moves it on when asked).
   const endsAt = snapshot?.endsAt ?? null;

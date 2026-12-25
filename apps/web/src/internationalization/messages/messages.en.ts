@@ -147,6 +147,7 @@ export const en = {
       share: "{percent} picked this",
     },
     trivia: {
+      chatHeld: "Chat opens again once the answer is revealed.",
       answers: "Answers",
       hint: "Pick fast: quicker right answers score more.",
       locked: "Locked in. Waiting for the others…",

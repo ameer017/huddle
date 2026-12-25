@@ -104,7 +104,21 @@ export function ResultsPanel({
 }
 
 /** The game ended early because too many people left. */
-export function StoppedPanel({ avatarId, onClose }: { avatarId: string | null | undefined; onClose: () => void }) {
+export function StoppedPanel({
+  avatarId,
+  canStart,
+  starting,
+  error,
+  onAgain,
+  onClose,
+}: {
+  avatarId: string | null | undefined;
+  canStart: boolean;
+  starting: boolean;
+  error: string | null;
+  onAgain: () => void;
+  onClose: () => void;
+}) {
   const { t } = useInternationalization();
   return (
     <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-7 py-6 text-center md:mx-auto md:max-w-md">
@@ -119,9 +133,23 @@ export function StoppedPanel({ avatarId, onClose }: { avatarId: string | null | 
       </div>
       <h2 className="text-[25px] font-extrabold leading-tight tracking-[-0.02em] text-fg">{t("game.stopped.title")}</h2>
       <p className="text-[15px] leading-normal text-muted">{t("game.stopped.body")}</p>
-      <Button variant="secondary" size="lg" className="mt-2 w-full" onClick={onClose}>
-        {t("game.results.backToChat")}
-      </Button>
+      <div className="mt-2 flex w-full flex-col gap-2">
+        {error ? (
+          <p role="alert" className="rounded-[var(--radius-control)] bg-danger-soft px-3 py-2 text-[13px] font-semibold text-danger-fg">
+            {error}
+          </p>
+        ) : null}
+        {canStart ? (
+          <Button size="lg" onClick={onAgain} loading={starting}>
+            {t("game.results.again")}
+          </Button>
+        ) : (
+          <p className="text-[13px] font-semibold text-muted">{t("game.ready.waitHost")}</p>
+        )}
+        <Button variant="secondary" size="lg" onClick={onClose}>
+          {t("game.results.backToChat")}
+        </Button>
+      </div>
     </div>
   );
 }
