@@ -19,6 +19,13 @@ describe("parseMatchTicket", () => {
     expect(parseMatchTicket({ ...buildMatchTicket(), activity: "chess" })).toBeNull();
     expect(parseMatchTicket(null)).toBeNull();
   });
+
+  it("refuses times it can't read, so no timer or duration is ever NaN", () => {
+    expect(parseMatchTicket({ ...buildMatchTicket(), expiresAt: "soon" })).toBeNull();
+    expect(parseMatchTicket({ ...buildMatchTicket(), expiresAt: "" })).toBeNull();
+    expect(parseMatchTicket({ ...buildMatchTicket({ status: "matched" }), matchedAt: "not a date" })).toBeNull();
+    expect(parseMatchTicket({ ...buildMatchTicket({ status: "matched" }), matchedAt: new Date().toISOString() })?.matchedAt).not.toBeNull();
+  });
 });
 
 describe("matchmaking requests", () => {

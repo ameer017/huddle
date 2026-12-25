@@ -23,8 +23,8 @@ afterEach(() => {
   resetCsrfToken();
 });
 
-function render({ current = buildMatchTicket() as MatchTicket | null, fresh = false, startStatus = 200 } = {}) {
-  api = buildMatchmakingApi({ current, startStatus });
+function render({ current = buildMatchTicket() as MatchTicket | null, fresh = false, startStatus = 200, declineStatus = 204 } = {}) {
+  api = buildMatchmakingApi({ current, startStatus, declineStatus });
   vi.stubGlobal("fetch", api);
   const fake = buildFakeConnection();
   const queryClient = createTestQueryClient();
@@ -79,6 +79,16 @@ describe("MatchScreen", () => {
     await waitFor(() => expect(router.push).toHaveBeenCalledWith("/lobby"));
     expect(callsTo(api, "/api/matchmaking/tickets/current/decline")).toHaveLength(1);
     expect(router.push).not.toHaveBeenCalledWith("/rooms/room_match");
+  });
+
+  it("stays put and says so when turning down a match fails", async () => {
+    const user = userEvent.setup();
+    render({ current: buildMatchedTicket(), declineStatus: 503 });
+    await user.click(screen.getByRole("button", { name: "Not this time" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Couldn't turn down the match. Try again, or go to the room.");
+    expect(router.push).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Not this time" })).toBeEnabled();
+    expect(screen.getByRole("link", { name: "Go to the room" })).toBeInTheDocument();
   });
 
   it("leaves the queue and goes back to Discover", async () => {

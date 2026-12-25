@@ -232,6 +232,7 @@ export const fr: Messages = {
     matchedAt: "Groupe trouvé en {time}",
     go: "Aller au salon",
     notNow: "Pas cette fois",
+    declineFailed: "Impossible de refuser le groupe. Réessaie, ou va dans le salon.",
     timeoutTitle: "Personne n'est venu cette fois",
     timeoutBody: "Aucun groupe pour {game} ne s'est formé en 2 minutes. Réessaie, choisis un autre jeu, ou ouvre un salon et invite du monde.",
     droppedTitle: "Ta recherche s'est arrêtée",

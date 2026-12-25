@@ -26,8 +26,9 @@ export function buildMatchedTicket(overrides: Partial<MatchTicket> = {}): MatchT
 /**
  * A fetch for the matchmaking endpoints. `current` is what GET current answers (null is 404);
  * `startStatus` makes starting a search fail with that status. Starting a search answers a new queued ticket.
+ * `declineStatus` makes turning down a match fail with that status.
  */
-export function buildMatchmakingApi({ current = null as MatchTicket | null, startStatus = 200, leaveStatus = 204 } = {}) {
+export function buildMatchmakingApi({ current = null as MatchTicket | null, startStatus = 200, leaveStatus = 204, declineStatus = 204 } = {}) {
   const state = { current };
   const fetchImpl = vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
@@ -41,6 +42,7 @@ export function buildMatchmakingApi({ current = null as MatchTicket | null, star
       }
     }
     if (method === "POST" && url.pathname === "/api/matchmaking/tickets/current/decline") {
+      if (declineStatus !== 204) return buildJsonResponse(declineStatus, { title: "Matchmaking is unavailable.", status: declineStatus });
       state.current = null;
       return new Response(null, { status: 204 });
     }

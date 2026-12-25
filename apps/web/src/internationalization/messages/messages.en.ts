@@ -233,6 +233,7 @@ export const en = {
     matchedAt: "Matched in {time}",
     go: "Go to the room",
     notNow: "Not this time",
+    declineFailed: "Couldn't turn down the match. Try again, or go to the room.",
     timeoutTitle: "Nobody turned up this time",
     timeoutBody: "No {game} group came together in 2 minutes. Try again, pick another game, or start a room and invite people.",
     droppedTitle: "Your search stopped",

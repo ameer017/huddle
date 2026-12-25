@@ -202,7 +202,7 @@ function Waiting({ ticket, now, link, resumed, avatarId, nickname, onLeave, leav
   );
 }
 
-function Found({ ticket, avatarId, nickname, onNotNow, declining }: { ticket: MatchTicket; avatarId: string | null | undefined; nickname: string | null | undefined; onNotNow: () => void; declining: boolean }) {
+function Found({ ticket, avatarId, nickname, onNotNow, declining, declineFailed }: { ticket: MatchTicket; avatarId: string | null | undefined; nickname: string | null | undefined; onNotNow: () => void; declining: boolean; declineFailed: boolean }) {
   const { t } = useInternationalization();
   const clock = useClock();
   const activity = activityById(ticket.activity);
@@ -221,6 +221,11 @@ function Found({ ticket, avatarId, nickname, onNotNow, declining }: { ticket: Ma
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{t("matchmaking.foundBody", { game: t(activity.title) })}</p>
       </div>
       <div className="flex w-full max-w-xs flex-col gap-2.5">
+        {declineFailed ? (
+          <p role="alert" className="rounded-[var(--radius-card)] bg-danger-soft p-3 text-sm font-semibold text-danger-fg">
+            {t("matchmaking.declineFailed")}
+          </p>
+        ) : null}
         {ticket.roomPublicId ? (
           <Link href={roomPath(ticket.roomPublicId)} className={cx(linkButton, "bg-accent-fill text-on-accent hover:bg-accent-fill-hover")}>
             {t("matchmaking.go")}
@@ -404,9 +409,11 @@ export function MatchScreen({ fresh = false, connect }: { fresh?: boolean; conne
         avatarId={avatarId}
         nickname={nickname}
         declining={decline.isPending}
+        declineFailed={decline.isError}
         onNotNow={() => {
+          // Stop the automatic move into the room; leave only once the match is really turned down.
           setStaying(true);
-          decline.mutate(undefined, { onSettled: () => router.push("/lobby") });
+          decline.mutate(undefined, { onSuccess: () => router.push("/lobby") });
         }}
       />
     );

@@ -232,6 +232,7 @@ export const es: Messages = {
     matchedAt: "Grupo formado en {time}",
     go: "Ir a la sala",
     notNow: "Esta vez no",
+    declineFailed: "No se pudo rechazar el grupo. Inténtalo de nuevo o ve a la sala.",
     timeoutTitle: "Esta vez no apareció nadie",
     timeoutBody: "No se formó ningún grupo de {game} en 2 minutos. Inténtalo de nuevo, elige otro juego o abre una sala e invita a gente.",
     droppedTitle: "Tu búsqueda se detuvo",

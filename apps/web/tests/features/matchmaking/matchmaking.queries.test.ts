@@ -14,6 +14,13 @@ describe("settleTicket", () => {
     expect(settleTicket(queued, null, Date.now())?.status).toBe("expired");
   });
 
+  it("calls it expired only from its real expiry time, not a moment before", () => {
+    const queued = buildMatchTicket();
+    const expiresAt = Date.parse(queued.expiresAt);
+    expect(settleTicket(queued, null, expiresAt - 1_000)?.status).toBe("cancelled");
+    expect(settleTicket(queued, null, expiresAt)?.status).toBe("expired");
+  });
+
   it("calls it dropped when it vanished early, like after a lost connection", () => {
     expect(settleTicket(buildMatchTicket({ startedSecondsAgo: 30 }), null, Date.now())?.status).toBe("cancelled");
   });

@@ -18,7 +18,8 @@ export function settleTicket(previous: MatchTicket | null | undefined, fetched: 
   if (fetched) return fetched;
   if (!previous || previous.status === "matched") return null;
   if (previous.status !== "queued") return previous;
-  return { ...previous, status: now >= Date.parse(previous.expiresAt) - 2_000 ? "expired" : "cancelled" };
+  // Only once its own expiry time has passed is it "nobody turned up"; before that it was let go (lost connection, another tab).
+  return { ...previous, status: now >= Date.parse(previous.expiresAt) ? "expired" : "cancelled" };
 }
 
 /** This guest's open search, or how the last one ended. Polled while queued. */

@@ -78,13 +78,15 @@ const languages: readonly Locale[] = ["en", "fr", "pt", "es", "ar"];
 const optional = <T>(value: unknown, check: (value: unknown) => value is T): value is T | null | undefined => value === null || value === undefined || check(value);
 const isString = (value: unknown): value is string => typeof value === "string";
 const isNumber = (value: unknown): value is number => typeof value === "number" && Number.isFinite(value);
+/** A string the browser can read as a point in time, so durations from it are never NaN. */
+const isTimestamp = (value: unknown): value is string => typeof value === "string" && Number.isFinite(Date.parse(value));
 
 export function parseMatchTicket(body: unknown): MatchTicket | null {
   if (!isRecord(body)) return null;
   const { status, mode, activity, preferredGroupSize, language, expiresAt, matchedAt, roomPublicId } = body;
   if (!statuses.includes(status as TicketStatus) || (mode !== "quick" && mode !== "custom")) return null;
-  if (!activityIds.includes(activity as ActivityId) || !isString(expiresAt)) return null;
-  if (!optional(preferredGroupSize, isNumber) || !optional(matchedAt, isString) || !optional(roomPublicId, isString) || !optional(language, isString)) return null;
+  if (!activityIds.includes(activity as ActivityId) || !isTimestamp(expiresAt)) return null;
+  if (!optional(preferredGroupSize, isNumber) || !optional(matchedAt, isTimestamp) || !optional(roomPublicId, isString) || !optional(language, isString)) return null;
   return {
     status: status as TicketStatus,
     mode,
