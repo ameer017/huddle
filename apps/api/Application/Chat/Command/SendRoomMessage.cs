@@ -12,21 +12,18 @@ public sealed class SendRoomMessage
     private readonly IMessageStore _messages;
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
-    private readonly ChatHistory _history;
     private readonly TimeProvider _clock;
 
     public SendRoomMessage(
         IMessageStore messages,
         GuestSessionLookup sessions,
         RoomAccess access,
-        ChatHistory history,
         TimeProvider clock
     )
     {
         _messages = messages;
         _sessions = sessions;
         _access = access;
-        _history = history;
         _clock = clock;
     }
 
@@ -50,7 +47,6 @@ public sealed class SendRoomMessage
             throw new GuestOnboardingRequiredException();
         }
 
-        await _history.PruneAndListAsync(room, now, cancellationToken);
         var message = new Message(now, Guid.NewGuid(), room.Id, guest.Id, body ?? string.Empty);
         await _messages.AddAsync(message, cancellationToken);
         await _messages.SaveChangesAsync(cancellationToken);

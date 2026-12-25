@@ -2,12 +2,12 @@
 
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getCsrfToken, resetCsrfToken } from "@/features/guest/guest.api";
+import { getCsrfToken, resetCsrfToken, type GuestProfile } from "@/features/guest/guest.api";
 import { guestKeys } from "@/features/guest/guest.queries";
 import { apiBaseUrl } from "@/lib/lib.config";
-import { joinPublicRoom, MESSAGE_MAX, parseRoomSnapshot, RoomApiError, isRoomApiError, type RoomErrorKind, type RoomSnapshot } from "./rooms.api";
+import { joinPublicRoom, MESSAGE_MAX, parseRoomSnapshot, RoomApiError, isRoomApiError, type ChatMessage, type RoomErrorKind, type RoomSnapshot } from "./rooms.api";
 import { createSignalRConnection, hubErrorKind, isStaleTokenError, type RoomConnection, type RoomConnectionFactory } from "./rooms.hub";
-import { addMessage, addNotice, applyPresence, applyTyping, fromSnapshot, readPresenceEvent, removeTyping, type LiveRoom } from "./rooms.live-state";
+import { addMessage, addNotice, addPendingMessage, applyPresence, applyTyping, dropPendingMessage, fromSnapshot, readPresenceEvent, removeTyping, type LiveRoom } from "./rooms.live-state";
 import { roomKeys } from "./rooms.queries";
 
 /**
@@ -229,21 +229,28 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
     setAttempt((count) => count + 1);
   }, []);
 
-  /** Sends a message. Resolves false (and leaves the draft alone) if it didn't go through. */
+  /** Sends a message. The bubble shows straight away; a failure takes it back. */
   const send = useCallback(
     async (body: string): Promise<RoomErrorKind | null> => {
       const text = body.trim();
       const connection = connectionRef.current;
       if (!text || text.length > MESSAGE_MAX || !connection) return "invalid";
+      const guest = queryClient.getQueryData<GuestProfile>(guestKeys.session(baseUrl));
+      const pending: ChatMessage | null =
+        guest?.nickname && guest.avatarId
+          ? { senderPublicId: guest.publicId, nickname: guest.nickname, avatarId: guest.avatarId, body: text, createdAt: new Date().toISOString(), pendingId: crypto.randomUUID() }
+          : null;
+      if (pending) update((current) => addPendingMessage(current, pending));
       try {
         const message = await connection.invoke("SendMessage", publicId, text);
         update((current) => addMessage(current, message));
         return null;
       } catch (error) {
+        if (pending?.pendingId) update((current) => dropPendingMessage(current, pending.pendingId!));
         return hubErrorKind(error);
       }
     },
-    [publicId, update],
+    [baseUrl, publicId, queryClient, update],
   );
 
   // Typing: tell the room when typing starts (again every few seconds while it goes on) and when it stops.

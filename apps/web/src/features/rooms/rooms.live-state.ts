@@ -7,18 +7,34 @@ export type RoomNotice = { id: string; kind: "joined" | "left"; guest: PresenceG
 export type LiveRoom = RoomSnapshot & { notices: RoomNotice[] };
 
 export function fromSnapshot(snapshot: RoomSnapshot, previous?: LiveRoom): LiveRoom {
-  return { ...snapshot, notices: previous?.notices ?? [] };
+  const pending = (previous?.messages ?? []).filter(
+    (message) => message.pendingId && !snapshot.messages.some((confirmed) => confirmed.senderPublicId === message.senderPublicId && confirmed.body === message.body),
+  );
+  return { ...snapshot, messages: [...snapshot.messages, ...pending], notices: previous?.notices ?? [] };
 }
 
 const sameMessage = (a: ChatMessage, b: ChatMessage) => a.senderPublicId === b.senderPublicId && a.createdAt === b.createdAt && a.body === b.body;
+
+const withoutTyping = (room: LiveRoom, senderPublicId: string) => room.typing.filter((guest) => guest.publicId !== senderPublicId);
+
+/** Shows a message immediately, before the server has stamped it. */
+export function addPendingMessage(room: LiveRoom, message: ChatMessage): LiveRoom {
+  if (!message.pendingId) return room;
+  return { ...room, messages: [...room.messages, message], typing: withoutTyping(room, message.senderPublicId) };
+}
+
+/** Drops a pending message that never made it to the server. */
+export function dropPendingMessage(room: LiveRoom, pendingId: string): LiveRoom {
+  return { ...room, messages: room.messages.filter((message) => message.pendingId !== pendingId) };
+}
 
 /** Adds a message once, even if it arrives both as the reply to sending and as a broadcast. */
 export function addMessage(room: LiveRoom, raw: unknown): LiveRoom {
   const message = parseChatMessage(raw);
   if (!message || room.messages.some((existing) => sameMessage(existing, message))) return room;
-  // Whoever sent it has stopped typing.
-  const typing = room.typing.filter((guest) => guest.publicId !== message.senderPublicId);
-  return { ...room, messages: [...room.messages, message], typing };
+  const pendingIndex = room.messages.findIndex((existing) => existing.pendingId && existing.senderPublicId === message.senderPublicId && existing.body === message.body);
+  const messages = pendingIndex >= 0 ? room.messages.map((existing, index) => (index === pendingIndex ? message : existing)) : [...room.messages, message];
+  return { ...room, messages, typing: withoutTyping(room, message.senderPublicId) };
 }
 
 /** Reads a PresenceChanged event: who, and whether they joined or left. */
@@ -78,7 +94,7 @@ export type FeedItem = { type: "message"; message: ChatMessage; key: string } | 
 
 export function buildFeed(room: LiveRoom): FeedItem[] {
   const timed: { at: number; item: FeedItem }[] = [
-    ...room.messages.map((message, index) => ({ at: Date.parse(message.createdAt), item: { type: "message" as const, message, key: `m-${index}-${message.createdAt}` } })),
+    ...room.messages.map((message, index) => ({ at: Date.parse(message.createdAt), item: { type: "message" as const, message, key: message.pendingId ?? `m-${index}-${message.createdAt}` } })),
     ...room.notices.map((notice) => ({ at: Date.parse(notice.at), item: { type: "notice" as const, notice, key: notice.id } })),
   ];
   return timed.sort((a, b) => a.at - b.at).map(({ item }) => item);

@@ -39,6 +39,7 @@ public sealed class ProductionHostTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("samesite=none", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("partitioned", setCookie, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -65,6 +66,7 @@ public sealed class ProductionHostTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("samesite=lax", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("partitioned", setCookie, StringComparison.OrdinalIgnoreCase);
     }
 
     private static HttpClient CreateHttpClient(GuestSessionApiFactory factory) =>

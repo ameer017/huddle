@@ -90,6 +90,7 @@ export function RoomFeed({ room, myId }: { room: LiveRoom; myId: string | undefi
                   className={cx(
                     "whitespace-pre-wrap break-words rounded-2xl px-3.5 py-2 text-[15px] leading-snug",
                     mine ? "rounded-ee-md bg-accent-fill text-on-accent" : "rounded-es-md bg-elevated text-fg",
+                    message.pendingId && "opacity-70",
                   )}
                 >
                   {mine ? null : <span className="sr-only">{`${message.nickname}: `}</span>}

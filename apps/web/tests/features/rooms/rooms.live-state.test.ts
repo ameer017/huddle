@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addMessage, applyPresence, applyTyping, buildFeed } from "@/features/rooms/rooms.live-state";
+import { addMessage, addPendingMessage, applyPresence, applyTyping, buildFeed, dropPendingMessage } from "@/features/rooms/rooms.live-state";
 import { buildChatMessage, buildLiveRoom, buildPresenceGuest } from "@tests/factories/rooms.factory";
 
 describe("live room state", () => {
@@ -7,6 +7,15 @@ describe("live room state", () => {
     const message = buildChatMessage({ body: "Second", createdAt: "2026-12-24T20:06:00Z" });
     const once = addMessage(buildLiveRoom(), message);
     expect(addMessage(once, message).messages).toHaveLength(2);
+  });
+
+  it("replaces a pending bubble with the server's copy of the same message", () => {
+    const pending = buildChatMessage({ senderPublicId: "gst_test", nickname: "Calm Otter", avatarId: "fox", body: "Hi all", createdAt: "2026-12-24T20:10:00Z", pendingId: "pending-1" });
+    const confirmed = buildChatMessage({ senderPublicId: "gst_test", nickname: "Calm Otter", avatarId: "fox", body: "Hi all", createdAt: "2026-12-24T20:10:01Z" });
+    const shown = addPendingMessage(buildLiveRoom(), pending);
+    expect(shown.messages).toHaveLength(2);
+    expect(addMessage(shown, confirmed).messages).toEqual([expect.objectContaining({ body: "Hey!" }), confirmed]);
+    expect(dropPendingMessage(shown, "pending-1").messages).toHaveLength(1);
   });
 
   it("stops showing someone as typing once their message lands", () => {

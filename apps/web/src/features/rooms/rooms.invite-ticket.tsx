@@ -5,16 +5,23 @@ import { Button } from "@/components/ui/ui.button";
 import { Icon } from "@/components/ui/ui.icon";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { inviteLink } from "./rooms.invites";
+import { roomLink } from "./rooms.paths";
 
 const noSubscribe = () => () => undefined;
 
+type ShareTicketProps = {
+  link: string;
+  roomTitle: string;
+  admit: string;
+  linkLabel: string;
+};
+
 /**
- * A private room's invite, drawn as an admission ticket, with Copy and (where the device has it) Share.
+ * A room link drawn as an admission ticket, with Copy and (where the device has it) Share.
  * The link is shown in full so it can be selected and copied by hand too.
  */
-export function InviteTicket({ token, roomTitle }: { token: string; roomTitle: string }) {
+export function ShareTicket({ link, roomTitle, admit, linkLabel }: ShareTicketProps) {
   const { t } = useInternationalization();
-  const link = inviteLink(token);
   const [copied, setCopied] = useState<"idle" | "done" | "failed">("idle");
   // The share sheet exists on most phones but not on most desktops; the server never offers it.
   const canShare = useSyncExternalStore(
@@ -47,11 +54,11 @@ export function InviteTicket({ token, roomTitle }: { token: string; roomTitle: s
       <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-slate px-[18px] pb-4 pt-3.5 text-cream">
         <span aria-hidden="true" className="absolute -start-2.5 top-[46%] size-5 rounded-full bg-surface" />
         <span aria-hidden="true" className="absolute -end-2.5 top-[46%] size-5 rounded-full bg-surface" />
-        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-sand">{t("rooms.invite.admit")}</p>
+        <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-sand">{admit}</p>
         <p className="mt-1 truncate text-lg font-extrabold">{roomTitle}</p>
         <div aria-hidden="true" className="my-3 border-t-2 border-dashed border-cream/25" />
         <label className="block">
-          <span className="text-[12px] font-semibold opacity-75">{t("rooms.invite.link")}</span>
+          <span className="text-[12px] font-semibold opacity-75">{linkLabel}</span>
           <input
             readOnly
             value={link}
@@ -78,4 +85,16 @@ export function InviteTicket({ token, roomTitle }: { token: string; roomTitle: s
       </p>
     </div>
   );
+}
+
+/** A private room's invite, drawn as an admission ticket, with Copy and Share. */
+export function InviteTicket({ token, roomTitle }: { token: string; roomTitle: string }) {
+  const { t } = useInternationalization();
+  return <ShareTicket link={inviteLink(token)} roomTitle={roomTitle} admit={t("rooms.invite.admit")} linkLabel={t("rooms.invite.link")} />;
+}
+
+/** A public room's shareable address. Anyone who opens it can join. */
+export function PublicRoomTicket({ publicId, roomTitle }: { publicId: string; roomTitle: string }) {
+  const { t } = useInternationalization();
+  return <ShareTicket link={roomLink(publicId)} roomTitle={roomTitle} admit={t("rooms.invite.publicAdmit")} linkLabel={t("rooms.invite.publicLink")} />;
 }

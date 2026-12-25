@@ -96,20 +96,19 @@ public class RoomHub : Hub
     public async Task<ChatMessageView> SendMessage(string publicId, string body)
     {
         await RequireGuestAsync();
-        var snapshot = await AssociateAsync(publicId);
         ChatMessageView message;
         try
         {
-            message = await _send.ExecuteAsync(Token, snapshot.Room.PublicId, body);
+            message = await _send.ExecuteAsync(Token, publicId, body);
         }
         catch (Exception exception)
         {
             throw ToHubException(exception);
         }
 
-        await Clients
-            .Group(GroupName(snapshot.Room.PublicId))
-            .SendAsync("MessageReceived", message);
+        // Stay in the room group without rebuilding the full snapshot on every send.
+        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(publicId));
+        await Clients.Group(GroupName(publicId)).SendAsync("MessageReceived", message);
         return message;
     }
 

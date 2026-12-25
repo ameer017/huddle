@@ -56,6 +56,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=none", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("partitioned", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(ReadCookieValue(setCookie, GuestSessionCookie.Name), body);
     }
 
@@ -338,6 +339,7 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("secure", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("samesite=none", setCookie, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("partitioned", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(ReadCookieValue(setCookie, GuestCsrf.CookieName), token.Token);
     }
 

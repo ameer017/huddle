@@ -88,7 +88,7 @@ public class ChatServiceTests
             new Application.Guests.Command.AttestAge(guests, lookup, clock),
             new Application.Guests.Command.UpdateProfile(guests, lookup, clock),
             new CreateRoom(rooms, lookup, roomTokens, clock),
-            new SendRoomMessage(messages, lookup, access, history, clock),
+            new SendRoomMessage(messages, lookup, access, clock),
             new GetRoomSnapshot(
                 rooms,
                 guests,

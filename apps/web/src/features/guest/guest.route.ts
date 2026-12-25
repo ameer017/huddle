@@ -26,7 +26,8 @@ export function guestRedirect(need: GuestNeed, guest: GuestProfile | null, hadGu
     return hadGuest && !endedByGuest ? "/session-ended" : "/";
   }
   if (guest.hasCompletedOnboarding && guest.ageAttested) return need === "onboarded" ? null : "/lobby";
-  if (need === "entry") return null;
+  // A guest who already confirmed 18+ should finish the name-and-avatar step, not start over.
+  if (need === "entry") return guest.ageAttested ? "/welcome" : null;
   if (!guest.ageAttested) return "/";
   return need === "attested" ? null : "/welcome";
 }

@@ -15,7 +15,7 @@ export function guestSessionQueryOptions(baseUrl: string) {
     queryKey: guestKeys.session(baseUrl),
     queryFn: ({ signal }) => fetchGuestSession(baseUrl, { signal }),
     staleTime: 60_000,
-    // Try once more if the API was unreachable; any other failure won't fix itself.
-    retry: (failureCount, error) => failureCount < 1 && isGuestApiError(error, "unreachable"),
+    // Reloading on a slow link should keep trying before the guest is treated as gone.
+    retry: (failureCount, error) => failureCount < 2 && isGuestApiError(error, "unreachable"),
   });
 }
