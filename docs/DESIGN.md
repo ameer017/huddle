@@ -85,6 +85,10 @@ Random nicknames are an English adjective and animal ("Calm Otter"), in every la
 
 Every room is a door: an arched tile in one of four brand colours, picked from the room's id so it keeps the same colour everywhere, with the first letter of its name. On hover it gives a small knock. A row of seat dots, filled for the people inside, shows how busy a room is. A private room's invite is drawn as an admission ticket. Arrivals and departures appear in the chat as small pills ("Swift Puffin pulled up a chair"), typing as three bouncing dots under the person's avatar, and the first one in a room sees a table with empty seats and tap-to-send icebreakers. Inside a room the conversation gets the whole phone screen: no app header or bottom nav, just the room's header with Back, the people in it, and Leave. Every animation stops when the system asks for reduced motion.
 
+## Games
+
+A game lives inside its room, never on its own page, so the chat is always one glance away. On a phone the game takes the top and a few lines of chat stay below; during talk time it flips and the chat becomes the main thing, with the round's result above it. On desktop the game sits in the middle and the chat beside it. Every round has the same strip on top: the round number with little progress pips, a countdown ring that turns red in the last five seconds, and everyone's avatar, ticked once they've answered. Would You Rather uses two big coloured sides (muted blue and terracotta) that fill to their share when votes are revealed. Trivia answers are letter tiles that turn green or red only when the server reveals the answer. Find the Impostor has Mox, its masked mascot: a secret card you tap to look at and can hide again, a detective on the vote, and Mox losing the mask (or sneaking off) at the unmasking. The game screens never know an answer, role or word before the server sends it.
+
 ## Navigation
 
 Five destinations, always in this order: Discover, Activities, Hangouts, Communities, Profile. A fixed bottom bar on phones and a sidebar from `md` (768px) up. A destination that is not built yet (Communities today) is dimmed, marked Soon and is not a link.

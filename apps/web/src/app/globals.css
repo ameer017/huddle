@@ -19,6 +19,12 @@
   --slate: #273747;
   --cream: #f3f0e9;
   --sand: #d8cbb8;
+  /* Game sides and the impostor card: fixed brand fills with cream text, the same in both themes. */
+  --game-a: #4f6a84;
+  --game-b: #9a5639;
+  --game-card: #1c2836;
+  --game-civilian: #24364a;
+  --game-impostor: #7e4530;
 
   /* Light theme */
   --bg: #f3f0e9;
@@ -190,6 +196,11 @@
   --color-slate: var(--slate);
   --color-cream: var(--cream);
   --color-sand: var(--sand);
+  --color-game-a: var(--game-a);
+  --color-game-b: var(--game-b);
+  --color-game-card: var(--game-card);
+  --color-game-civilian: var(--game-civilian);
+  --color-game-impostor: var(--game-impostor);
   --color-feature-line: var(--feature-line);
   --color-logo: var(--logo);
   --color-logo-accent: var(--logo-accent);
@@ -371,6 +382,28 @@
 .animate-arrive {
   animation: huddle-arrive 350ms cubic-bezier(0.2, 0.9, 0.3, 1.3);
 }
+/* A revealed vote bar fills to its share; a role card rises in. */
+@keyframes huddle-grow {
+  from {
+    transform: scaleX(0.1);
+  }
+}
+@keyframes huddle-rise {
+  from {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+.animate-grow {
+  animation: huddle-grow 700ms var(--ease-out-soft);
+  transform-origin: 0 50%;
+}
+[dir="rtl"] .animate-grow {
+  transform-origin: 100% 50%;
+}
+.animate-rise {
+  animation: huddle-rise 400ms var(--ease-out-soft);
+}
 
 @media (prefers-reduced-motion: reduce) {
   .animate-sheet-in,
@@ -384,7 +417,9 @@
   .animate-orbit-back,
   .animate-seat,
   .animate-bob,
-  .animate-arrive {
+  .animate-arrive,
+  .animate-grow,
+  .animate-rise {
     animation: none;
   }
   *,

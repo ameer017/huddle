@@ -17,6 +17,10 @@ export type Activity = {
   art: StaticImageData;
   /** How many people a game needs, as the matchmaker uses it. */
   players: { min: number; max: number };
+  /** Rounds in one game, as the server plays it. */
+  rounds: number;
+  /** How the game plays, three short steps. */
+  rules: readonly [MessageKey, MessageKey, MessageKey];
 };
 
 /** The three MVP activities. This is the product catalogue, not live activity data. */
@@ -29,6 +33,8 @@ export const activities: readonly Activity[] = [
     accent: "blue",
     art: triviaBattleArt,
     players: { min: 2, max: 8 },
+    rounds: 5,
+    rules: ["activities.trivia.rule1", "activities.trivia.rule2", "activities.trivia.rule3"],
   },
   {
     id: "would-you-rather",
@@ -38,6 +44,8 @@ export const activities: readonly Activity[] = [
     accent: "terracotta",
     art: wouldYouRatherArt,
     players: { min: 2, max: 8 },
+    rounds: 5,
+    rules: ["activities.wouldYouRather.rule1", "activities.wouldYouRather.rule2", "activities.wouldYouRather.rule3"],
   },
   {
     id: "impostor",
@@ -47,6 +55,8 @@ export const activities: readonly Activity[] = [
     accent: "sand",
     art: findTheImpostorArt,
     players: { min: 4, max: 8 },
+    rounds: 3,
+    rules: ["activities.impostor.rule1", "activities.impostor.rule2", "activities.impostor.rule3"],
   },
 ];
 

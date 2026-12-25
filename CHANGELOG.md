@@ -63,6 +63,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Would You Rather prompts fetched from `https://dumbapis.com/would-you-rather` when a game starts, with the local catalog as fallback
 - Trivia Battle questions and categories fetched from Open Trivia DB, with `GET /api/trivia/categories` and an optional start category
 - Timed discussion after Trivia and Would You Rather reveals so players can talk in room chat before the next round
+- Web games inside the room: a ready screen with the rules, a host game picker (with Trivia categories), Would You Rather voting and the room's split, Trivia answers with the reveal and leaderboard, Find the Impostor role card, one-word clues, voting and the unmasking, timed talk time where chat takes over, final scores with Play again, and the early-stop screen. Everything comes from the server, and reconnecting or refreshing returns to the current round
+- Activities page shows player counts, rounds and how each game plays, with Find a match for each game
 
 ### Changed
 

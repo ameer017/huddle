@@ -25,7 +25,7 @@ afterEach(() => {
 function renderRoom(fake = buildFakeConnection()) {
   const queryClient = createTestQueryClient();
   queryClient.setQueryData(guestKeys.session(GUEST_API), buildGuestProfile());
-  const view = renderWithProviders(<RoomScreen publicId="room_late" connect={fake.connect} />, { queryClient });
+  const view = renderWithProviders(<RoomScreen publicId="room_late" connect={fake.connect} connectActivity={buildFakeConnection().connect} />, { queryClient });
   return Object.assign(fake, { unmount: view.unmount });
 }
 

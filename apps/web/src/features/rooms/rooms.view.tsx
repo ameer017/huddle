@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Icon } from "@/components/ui/ui.icon";
+import { GameInviteBar, GamePickSheet, GameStage, TalkHeader, useRoomGame } from "@/features/activities/activities.panel";
 import { StatusDot } from "@/components/ui/ui.status-dot";
 import { GuestAvatar } from "@/features/guest/guest.avatar";
 import { useGuestSession } from "@/features/guest/guest.use-session";
@@ -144,7 +145,16 @@ const failures: Partial<Record<RoomErrorKind, { title: MessageKey; description: 
 };
 
 /** A live room: the conversation, who's here, typing, and getting back in after a dropped connection. */
-export function RoomScreen({ publicId, connect }: { publicId: string; /** Tests pass a fake connection. */ connect?: RoomConnectionFactory }) {
+export function RoomScreen({
+  publicId,
+  connect,
+  connectActivity,
+}: {
+  publicId: string;
+  /** Tests pass fake connections. */
+  connect?: RoomConnectionFactory;
+  connectActivity?: RoomConnectionFactory;
+}) {
   const router = useRouter();
   const { data: guest } = useGuestSession();
   const live = useLiveRoom(publicId, { connect });
@@ -154,6 +164,8 @@ export function RoomScreen({ publicId, connect }: { publicId: string; /** Tests 
   const myId = guest?.publicId;
 
   const { room, status, failure, retry, send, typing, stopTyping } = live;
+  const isHost = room?.participants.some((person) => person.publicId === myId && person.role === "host") ?? false;
+  const game = useRoomGame({ publicId, roomType: room?.room.type ?? "public", isHost, connect: connectActivity });
   const markLeft = useLeaveOnExit(publicId, status === "closed" || status === "failed");
 
   const closeSheet = useCallback(() => setSheet(null), []);
@@ -188,30 +200,58 @@ export function RoomScreen({ publicId, connect }: { publicId: string; /** Tests 
     return <OpeningDoor />;
   }
 
-  const isHost = room.participants.some((person) => person.publicId === myId && person.role === "host");
   const empty = room.messages.length === 0 && room.presence.every((person) => person.publicId === myId);
   const paused = status !== "live";
+
+  const gameOn = game.layout === "full" || game.layout === "talk";
+  const composer = <RoomComposer paused={paused} onSend={send} onTyping={typing} onStopTyping={stopTyping} draft={draft} onDraftChange={setDraft} />;
 
   return (
     <div className="flex h-dvh min-h-0 flex-1">
       <div className="flex min-w-0 flex-1 flex-col">
         <RoomHeader room={room} onInfo={() => setSheet("info")} onPeople={() => setSheet("people")} onLeave={onLeave} leaving={leave.isPending} />
         <ConnectionBar status={status} onRetry={retry} />
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {empty ? <EmptyTable avatarId={guest?.avatarId} onPick={setDraft} /> : <RoomFeed room={room} myId={myId} />}
-        </div>
-        <RoomComposer paused={paused} onSend={send} onTyping={typing} onStopTyping={stopTyping} draft={draft} onDraftChange={setDraft} />
+        {game.layout === "strip" ? <GameInviteBar game={game} roomType={room.room.type} /> : null}
+        {gameOn ? (
+          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
+            <div className={cx("flex min-h-0 flex-col lg:max-h-none lg:flex-1", game.layout === "full" ? "flex-1" : "max-h-[46%] shrink-0")}>
+              <GameStage game={game} myId={myId} members={room.participants} myAvatarId={guest?.avatarId} />
+            </div>
+            <div
+              className={cx(
+                "flex min-h-0 flex-col border-t border-line bg-bg lg:h-auto lg:w-80 lg:shrink-0 xl:w-100 lg:border-s lg:border-t-0",
+                game.layout === "full" ? "h-38 shrink-0" : "flex-1",
+              )}
+            >
+              {game.layout === "talk" && game.snapshot ? <TalkHeader snapshot={game.snapshot} /> : null}
+              <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+                <RoomFeed room={room} myId={myId} />
+              </div>
+              {composer}
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+              {empty ? <EmptyTable avatarId={guest?.avatarId} onPick={setDraft} /> : <RoomFeed room={room} myId={myId} />}
+            </div>
+            {composer}
+          </>
+        )}
       </div>
 
-      <aside aria-labelledby="room-people" className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s border-line bg-bg px-5 py-5 lg:flex">
-        <h2 id="room-people" className="text-lg font-extrabold text-fg">
-          {/* Shares the sheet's heading */}
-          <PeopleHeading room={room} />
-        </h2>
-        <SeatDots occupancy={room.room.occupancy} capacity={room.room.capacity} />
-        <PeopleList room={room} myId={myId} />
-      </aside>
+      {gameOn ? null : (
+        <aside aria-labelledby="room-people" className="hidden w-80 shrink-0 flex-col gap-3 overflow-y-auto border-s border-line bg-bg px-5 py-5 lg:flex">
+          <h2 id="room-people" className="text-lg font-extrabold text-fg">
+            {/* Shares the sheet's heading */}
+            <PeopleHeading room={room} />
+          </h2>
+          <SeatDots occupancy={room.room.occupancy} capacity={room.room.capacity} />
+          <PeopleList room={room} myId={myId} />
+        </aside>
+      )}
 
+      <GamePickSheet game={game} present={room.participants.length} />
       <PeopleSheet open={sheet === "people"} onClose={closeSheet} room={room} myId={myId} />
       <InfoSheet open={sheet === "info"} onClose={closeSheet} room={room} isHost={isHost} onClosed={() => router.push("/rooms")} />
     </div>
