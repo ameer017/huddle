@@ -63,9 +63,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Would You Rather prompts fetched from `https://dumbapis.com/would-you-rather` when a game starts, with the local catalog as fallback
 - Trivia Battle questions and categories fetched from Open Trivia DB, with `GET /api/trivia/categories` and an optional start category
 - Timed discussion after Trivia and Would You Rather reveals so players can talk in room chat before the next round
+- Hidden-state, scoring, timer, submit-as-another-player, and activity reconnect tests for Trivia Battle, Would You Rather, and Find the Impostor
+- Impostor categories now contain more than one possible word, so the public category does not reveal the secret word
 
 ### Changed
 
+- Activity snapshots catch up every expired phase so a reconnect restores the round the server clock is actually in
+- Live activity snapshots are limited to active participants, so a later room joiner cannot read the current round
 - Web app pages moved into the `src/app/(app)` route group behind the guest gate; `/` is now the guest entry screen instead of a redirect to the lobby
 - Backend target set to the installed .NET 8 SDK 8.0.424
 - ASP.NET Core API refactored to a layered solution: `API`, `Application`, `Domain`, and `Persistence`

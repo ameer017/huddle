@@ -113,6 +113,8 @@ Game clients receive filtered views.
 - Trivia clients do not receive the correct option before reveal.
 - Would You Rather clients do not receive individual votes before reveal.
 - Impostor clients do not receive the secret word if they are the impostor, and do not receive the impostor identity before reveal.
+- Impostor categories contain more than one possible word, so the public category does not reveal the secret word.
+- After a game starts, only active activity participants receive snapshots. A later room joiner cannot read the live round.
 
 Tests must assert these absences. UI hiding is not a control.
 
@@ -150,7 +152,8 @@ Before a public MVP:
 - Authorization tests for rooms, invitations, and activities
 - Session expiry and cookie-flag tests
 - Private-room access tests
-- Hidden-state payload tests
+- Hidden-state payload tests that fail if trivia answers, Would You Rather votes, or impostor secrets appear in unauthorised views
+- Activity tests that fail if a client can set score or role, submit as another player, or restore a stale round after reconnect
 - Rate-limit tests for chat and session creation
 - Dependency and secret scanning in CI
 

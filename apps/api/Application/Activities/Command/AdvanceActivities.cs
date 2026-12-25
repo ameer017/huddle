@@ -66,18 +66,42 @@ public sealed class AdvanceActivities
             return false;
         }
 
-        var play = await _loader.LoadAsync(session, cancellationToken);
-        var now = _clock.GetUtcNow();
-        var module = await ModuleAsync(session, cancellationToken);
-        if (!play.CurrentRound.HasExpired(now) && !module.AllSubmitted(play))
+        var changed = false;
+        for (var step = 0; step < 32; step++)
         {
-            return false;
+            if (!session.IsLive)
+            {
+                break;
+            }
+
+            var play = await _loader.LoadAsync(session, cancellationToken);
+            var now = _clock.GetUtcNow();
+            var module = await ModuleAsync(session, cancellationToken);
+            var expired = play.CurrentRound.HasExpired(now);
+            if (!expired && !module.AllSubmitted(play))
+            {
+                break;
+            }
+
+            var advanceAt = expired ? play.CurrentRound.EndsAt : now;
+            module.Advance(play, advanceAt, _settings.Timing, Random.Shared);
+            await PersistNewRoundsAsync(play, cancellationToken);
+            await _sessions.SaveChangesAsync(cancellationToken);
+            changed = true;
         }
 
-        module.Advance(play, now, _settings.Timing, Random.Shared);
-        await PersistNewRoundsAsync(play, cancellationToken);
-        await _sessions.SaveChangesAsync(cancellationToken);
-        return true;
+        if (session.IsLive)
+        {
+            var play = await _loader.LoadAsync(session, cancellationToken);
+            var now = _clock.GetUtcNow();
+            var module = await ModuleAsync(session, cancellationToken);
+            if (play.CurrentRound.HasExpired(now) || module.AllSubmitted(play))
+            {
+                throw new InvalidOperationException("Activity could not catch up to the current phase.");
+            }
+        }
+
+        return changed;
     }
 
     private async Task AdvanceSessionAsync(
