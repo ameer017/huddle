@@ -3,10 +3,11 @@ import { PageHeader } from "@/components/shell/shell.page-header";
 import { ActivityCard } from "@/features/activities/activities.card";
 import { activities } from "@/features/activities/activities.catalog";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+import { privateRobots } from "@/lib/lib.seo";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getInternationalization();
-  return { title: t("nav.activities") };
+  return { title: t("nav.activities"), robots: privateRobots };
 }
 
 export default function ActivitiesPage() {

@@ -57,6 +57,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Hangouts lists rooms the guest is already in, including private rooms, and opens them without joining again
 - The private-room host can mint a new invite from Room details when this tab no longer has the link
 - Netlify and Fly.io config for a test deploy of the web app and API
+- robots.txt, a public-only sitemap, and baseline SEO metadata; guest, room, invite, and session pages stay out of the index
 
 ### Changed
 
