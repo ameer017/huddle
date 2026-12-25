@@ -65,6 +65,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Timed discussion after Trivia and Would You Rather reveals so players can talk in room chat before the next round
 - Hidden-state, scoring, timer, submit-as-another-player, and activity reconnect tests for Trivia Battle, Would You Rather, and Find the Impostor
 - Impostor categories now contain more than one possible word, so the public category does not reveal the secret word
+- Web games inside the room: a ready screen with the rules, a host game picker (with Trivia categories), Would You Rather voting and the room's split, Trivia answers with the reveal and leaderboard, Find the Impostor role card, one-word clues, voting and the unmasking, timed talk time where chat takes over, final scores with Play again, and the early-stop screen. Everything comes from the server, and reconnecting or refreshing returns to the current round
+- Activities page shows player counts, rounds and how each game plays, with Find a match for each game
 
 ### Changed
 

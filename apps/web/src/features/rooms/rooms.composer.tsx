@@ -12,6 +12,8 @@ const COUNTER_FROM = 400;
 type ComposerProps = {
   /** Paused while reconnecting: typing is kept, sending waits. */
   paused: boolean;
+  /** Why sending is held, shown above the box (Trivia answering, so nobody gives the answer away). */
+  heldNote?: string | null;
   onSend: (body: string) => Promise<RoomErrorKind | null>;
   onTyping: () => void;
   onStopTyping: () => void;
@@ -21,7 +23,7 @@ type ComposerProps = {
 };
 
 /** The message box, fixed above the phone's safe area. Enter sends, Shift+Enter adds a line. */
-export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, onDraftChange }: ComposerProps) {
+export function RoomComposer({ paused, heldNote = null, onSend, onTyping, onStopTyping, draft, onDraftChange }: ComposerProps) {
   const { t, format } = useInternationalization();
   const [ownDraft, setOwnDraft] = useState("");
   const value = draft ?? ownDraft;
@@ -33,7 +35,9 @@ export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, on
   const [error, setError] = useState<RoomErrorKind | null>(null);
   const inputId = useId();
   const errorId = useId();
-  const canSend = !paused && value.trim().length > 0 && value.length <= MESSAGE_MAX;
+  const noteId = useId();
+  const held = Boolean(heldNote);
+  const canSend = !paused && !held && value.trim().length > 0 && value.length <= MESSAGE_MAX;
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
@@ -63,6 +67,11 @@ export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, on
           {t(error === "rateLimited" ? "rooms.room.slowDown" : "rooms.room.sendFailed")}
         </p>
       ) : null}
+      {heldNote ? (
+        <p id={noteId} role="status" className="mb-2 px-1 text-[13px] font-semibold text-muted">
+          {heldNote}
+        </p>
+      ) : null}
       <div className="flex items-end gap-2">
         <label htmlFor={inputId} className="sr-only">
           {t("rooms.room.message")}
@@ -73,10 +82,10 @@ export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, on
           value={value}
           maxLength={MESSAGE_MAX}
           placeholder={t("rooms.room.messagePlaceholder")}
-          aria-describedby={error ? errorId : undefined}
+          aria-describedby={[error ? errorId : null, held ? noteId : null].filter(Boolean).join(" ") || undefined}
           onChange={(event) => {
             setValue(event.target.value);
-            if (event.target.value.trim()) onTyping();
+            if (event.target.value.trim() && !held) onTyping();
             else onStopTyping();
           }}
           onBlur={onStopTyping}

@@ -65,9 +65,12 @@ All in `apps/web/src/components/ui`:
 
 ## Logo
 
-The brand pack lives in `apps/web/public/brand/`: the full logo (`huddle-primary`, `huddle-black`, `huddle-white`) and the mark on its own (`huddle-icon`), each as SVG and PNG.
+The brand pack lives in `apps/web/public/brand/`, trimmed to the artwork:
 
-In the app the mark is drawn by `LogoMark` and follows the theme: slate with a muted-blue second head in light mode, cream with a light-blue second head in dark mode. The browser tab icon (`src/app/icon.svg`) switches the same way, and the home-screen icon (`src/app/apple-icon.tsx`) sits on cream.
+- Full logo, mark and "Huddle" wordmark: `huddle-logo-light.png` (navy, blue and terracotta, for light backgrounds) and `huddle-logo-dark.png` (cream and sand, for dark backgrounds). `huddle-primary.png` is the full-size light logo, used on share cards.
+- The mark on its own: `huddle-icon-light.png`, `huddle-icon-dark.png`, and one-colour `huddle-icon-black.png` and `huddle-icon-white.png`.
+
+In the app, `LogoFull` and `LogoMark` show the light or dark artwork to match the theme (the `.theme-light-only` and `.theme-dark-only` classes follow the same rules as the colour tokens). On the deep slate brand panel the dark artwork is used in both themes. The browser tab icon (`src/app/icon.svg`) switches with the system theme, and the home-screen icon (`src/app/apple-icon.png`) sits on cream.
 
 ## Guest avatars
 
@@ -84,6 +87,10 @@ Random nicknames are an English adjective and animal ("Calm Otter"), in every la
 ## Rooms
 
 Every room is a door: an arched tile in one of four brand colours, picked from the room's id so it keeps the same colour everywhere, with the first letter of its name. On hover it gives a small knock. A row of seat dots, filled for the people inside, shows how busy a room is. A private room's invite is drawn as an admission ticket. Arrivals and departures appear in the chat as small pills ("Swift Puffin pulled up a chair"), typing as three bouncing dots under the person's avatar, and the first one in a room sees a table with empty seats and tap-to-send icebreakers. Inside a room the conversation gets the whole phone screen: no app header or bottom nav, just the room's header with Back, the people in it, and Leave. Every animation stops when the system asks for reduced motion.
+
+## Games
+
+A game lives inside its room, never on its own page, so the chat is always one glance away. On a phone the game takes the top and a few lines of chat stay below; during talk time it flips and the chat becomes the main thing, with the round's result above it. On desktop the game sits in the middle and the chat beside it. Every round has the same strip on top: the round number with little progress pips, a countdown ring that turns red in the last five seconds, and everyone's avatar, ticked once they've answered. Would You Rather uses two big coloured sides (muted blue and terracotta) that fill to their share when votes are revealed. Trivia answers are letter tiles that turn green or red only when the server reveals the answer. Find the Impostor has Mox, its masked mascot: a secret card you tap to look at and can hide again, a detective on the vote, and Mox losing the mask (or sneaking off) at the unmasking. The game screens never know an answer, role or word before the server sends it.
 
 ## Navigation
 

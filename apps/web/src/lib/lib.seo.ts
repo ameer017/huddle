@@ -36,7 +36,7 @@ export function publicSitemapUrl(path: (typeof publicSitemapPaths)[number], orig
 
 /** Brand mark used on Open Graph and Twitter cards. Path is relative to metadataBase. */
 export const shareImagePath = "/brand/huddle-primary.png";
-export const shareImageSize = { width: 3200, height: 1100 } as const;
+export const shareImageSize = { width: 1840, height: 429 } as const;
 
 /** Open Graph and Twitter cards for a public page. Image paths resolve against metadataBase. */
 export function shareMetadata(
