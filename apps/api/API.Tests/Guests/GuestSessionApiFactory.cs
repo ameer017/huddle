@@ -1,3 +1,5 @@
+using Application.Activities.Core;
+using Domain.Activities;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -25,6 +27,7 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
     public int ChatTypingPermitLimit { get; init; } = 10_000;
     public int HubConnectPermitLimit { get; init; } = 10_000;
     public int MatchmakingPermitLimit { get; init; } = 10_000;
+    public int ActivityPermitLimit { get; init; } = 10_000;
     public int SmallerGroupWaitSeconds { get; init; } = 0;
     public int DisconnectGraceSeconds { get; init; } = 5;
     public int AcceptWindowSeconds { get; init; } = 30;
@@ -52,6 +55,10 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
             "RateLimiting:MatchmakingPermitLimit",
             MatchmakingPermitLimit.ToString()
         );
+        builder.UseSetting("RateLimiting:ActivityPermitLimit", ActivityPermitLimit.ToString());
+        builder.UseSetting("Activities:WorkerEnabled", "false");
+        builder.UseSetting("Activities:WorkerIntervalMs", "200");
+        builder.UseSetting("Activities:ImpostorRolesSeconds", "30");
         builder.UseSetting("RateLimiting:WindowSeconds", "60");
         builder.UseSetting("Matchmaking:SmallerGroupWaitSeconds", SmallerGroupWaitSeconds.ToString());
         builder.UseSetting("Matchmaking:DisconnectGraceSeconds", DisconnectGraceSeconds.ToString());
@@ -64,6 +71,10 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
         {
             services.RemoveAll<TimeProvider>();
             services.AddSingleton<TimeProvider>(Clock);
+            services.RemoveAll<IWouldYouRatherSource>();
+            services.AddSingleton<IWouldYouRatherSource, CatalogWouldYouRatherSource>();
+            services.RemoveAll<ITriviaSource>();
+            services.AddSingleton<ITriviaSource, CatalogTriviaSource>();
         });
     }
 
@@ -94,6 +105,30 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
             }
         }
     }
+}
+
+internal sealed class CatalogWouldYouRatherSource : IWouldYouRatherSource
+{
+    public Task<IReadOnlyList<WouldYouRatherPrompt>> DealAsync(
+        int count,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult(WouldYouRatherCatalog.Deal(count, new Random(7)));
+}
+
+internal sealed class CatalogTriviaSource : ITriviaSource
+{
+    public Task<IReadOnlyList<TriviaCategory>> ListCategoriesAsync(
+        CancellationToken cancellationToken = default
+    ) =>
+        Task.FromResult<IReadOnlyList<TriviaCategory>>(
+            [new TriviaCategory(17, "Science & Nature"), new TriviaCategory(22, "Geography")]
+        );
+
+    public Task<IReadOnlyList<TriviaQuestion>> DealAsync(
+        int count,
+        int? categoryId,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult(TriviaCatalog.Deal(count, new Random(7)));
 }
 
 public sealed class AdjustableTimeProvider : TimeProvider

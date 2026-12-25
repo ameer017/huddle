@@ -111,6 +111,8 @@ Tests:
 
 ## Phase 5 — Activities
 
+Status: backend modules are in place. The activity directory and game interfaces are a later frontend issue.
+
 Goal: the three launch games run as server-authoritative modules.
 
 Order:

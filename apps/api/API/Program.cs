@@ -1,3 +1,4 @@
+using API.Activities;
 using API.Chat;
 using API.Configuration;
 using API.Guests;
@@ -5,9 +6,11 @@ using API.Health;
 using API.Matchmaking;
 using API.RateLimiting;
 using Application;
+using Application.Activities.Core;
 using Application.Matchmaking.Core;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
 
 LocalEnvironment.Load();
@@ -28,7 +31,10 @@ builder.Services.AddApplication(builder.Configuration);
 builder.Services.AddSingleton<RoomHubRateLimitFilter>();
 builder.Services.AddSingleton<RoomHubNotifier>();
 builder.Services.AddSingleton<IMatchNotifier, LobbyHubNotifier>();
+builder.Services.RemoveAll<IActivityNotifier>();
+builder.Services.AddSingleton<IActivityNotifier, ActivityHubNotifier>();
 builder.Services.AddHostedService<MatchmakingWorker>();
+builder.Services.AddHostedService<ActivityWorker>();
 builder.Services.AddSingleton<RoomPresenceHeartbeat>();
 builder.Services.AddHostedService(provider =>
     provider.GetRequiredService<RoomPresenceHeartbeat>()
@@ -107,6 +113,7 @@ app.MapHealthChecks(
 app.MapControllers();
 app.MapHub<RoomHub>("/hubs/room");
 app.MapHub<LobbyHub>("/hubs/lobby");
+app.MapHub<ActivityHub>("/hubs/activity");
 
 app.Run();
 

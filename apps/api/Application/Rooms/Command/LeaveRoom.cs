@@ -1,3 +1,5 @@
+using Application.Activities.Command;
+using Application.Activities.Core;
 using Application.Guests.Core;
 using Application.Matchmaking.Command;
 using Application.Rooms.Core;
@@ -11,6 +13,7 @@ public sealed class LeaveRoom
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
     private readonly DeclineMatch _decline;
+    private readonly AbandonActivity _abandon;
     private readonly TimeProvider _clock;
 
     public LeaveRoom(
@@ -18,6 +21,7 @@ public sealed class LeaveRoom
         GuestSessionLookup sessions,
         RoomAccess access,
         DeclineMatch decline,
+        AbandonActivity abandon,
         TimeProvider clock
     )
     {
@@ -25,6 +29,7 @@ public sealed class LeaveRoom
         _sessions = sessions;
         _access = access;
         _decline = decline;
+        _abandon = abandon;
         _clock = clock;
     }
 
@@ -42,6 +47,8 @@ public sealed class LeaveRoom
             return;
         }
 
+        await using (await ActivityRoomGate.AcquireAsync(current.Id, cancellationToken))
+        {
         await _rooms.ExecuteInTransactionAsync(
             async ct =>
             {
@@ -80,9 +87,11 @@ public sealed class LeaveRoom
                 }
 
                 await _rooms.SaveChangesAsync(ct);
+                await _abandon.SyncMembershipAsync(room.Id, guest.Id, ct);
             },
             cancellationToken
         );
+        }
     }
 
     private async Task RevokeInvitationsAsync(

@@ -1,6 +1,8 @@
+using Application.Activities.Command;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
 using Application.Rooms.Command;
+using Application.Tests.Activities;
 using Application.Rooms.Core;
 using Application.Rooms.Queries;
 using Application.Tests.Matchmaking;
@@ -228,7 +230,13 @@ public class RoomServiceTests
             new CreateRoom(rooms, lookup, roomTokens, clock),
             new JoinPublicRoom(rooms, lookup, access, membership),
             new JoinInvitation(rooms, lookup, roomTokens, membership, clock),
-            new CloseRoom(rooms, lookup, access, clock),
+            new CloseRoom(
+                rooms,
+                lookup,
+                access,
+                new AbandonActivity(new UnusedActivitySessionStore(), rooms, clock),
+                clock
+            ),
             new ListPublicRooms(rooms, lookup, clock),
             new ListMyRooms(rooms, lookup, clock),
             new ReissueInvitation(rooms, lookup, access, roomTokens, clock),

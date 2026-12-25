@@ -1,3 +1,6 @@
+using Application.Activities.Command;
+using Application.Activities.Core;
+using Application.Activities.Queries;
 using Application.Chat.Command;
 using Application.Chat.Core;
 using Application.Chat.Queries;
@@ -10,6 +13,7 @@ using Application.Matchmaking.Queries;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Application.Rooms.Queries;
+using Domain.Activities;
 using Domain.Matchmaking;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -60,6 +64,29 @@ public static class DependencyInjection
         services.AddScoped<GetCurrentTicket>();
         services.AddScoped<MatchQueues>();
         services.AddScoped<CleanupMatchmaking>();
+        services.AddSingleton(ReadActivitySettings(configuration));
+        services.AddHttpClient<IWouldYouRatherSource, DumbApisWouldYouRatherSource>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(5);
+            client.MaxResponseContentBufferSize = 64 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.AddSingleton<TriviaCategoryCache>();
+        services.AddHttpClient<ITriviaSource, OpenTriviaDbSource>(client =>
+        {
+            client.Timeout = TimeSpan.FromSeconds(8);
+            client.MaxResponseContentBufferSize = 64 * 1024;
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+        services.TryAddSingleton<IActivityNotifier, NullActivityNotifier>();
+        services.AddScoped<ActivityPlayLoader>();
+        services.AddScoped<ActivityViewFactory>();
+        services.AddScoped<EnsurePendingActivity>();
+        services.AddScoped<AbandonActivity>();
+        services.AddScoped<AdvanceActivities>();
+        services.AddScoped<CleanupActivities>();
+        services.AddScoped<StartActivity>();
+        services.AddScoped<SubmitActivityAction>();
+        services.AddScoped<GetActivitySnapshot>();
+        services.AddScoped<GetTriviaCategories>();
         return services;
     }
 
@@ -98,6 +125,118 @@ public static class DependencyInjection
             WorkerInterval = TimeSpan.FromMilliseconds(
                 ReadInt(configuration, "Matchmaking:WorkerIntervalMs", 500)
             ),
+        };
+
+    private static ActivitySettings ReadActivitySettings(IConfiguration configuration) =>
+        new()
+        {
+            WorkerEnabled = !string.Equals(
+                configuration["Activities:WorkerEnabled"],
+                "false",
+                StringComparison.OrdinalIgnoreCase
+            ),
+            WorkerInterval = TimeSpan.FromMilliseconds(
+                ReadInt(configuration, "Activities:WorkerIntervalMs", 500)
+            ),
+            WouldYouRatherUrl = string.IsNullOrWhiteSpace(
+                configuration["Activities:WouldYouRatherUrl"]
+            )
+                ? DumbApisWouldYouRatherSource.DefaultUrl
+                : configuration["Activities:WouldYouRatherUrl"]!,
+            TriviaUrl = string.IsNullOrWhiteSpace(configuration["Activities:TriviaUrl"])
+                ? OpenTriviaDbSource.DefaultQuestionsUrl
+                : configuration["Activities:TriviaUrl"]!,
+            TriviaCategoriesUrl = string.IsNullOrWhiteSpace(
+                configuration["Activities:TriviaCategoriesUrl"]
+            )
+                ? OpenTriviaDbSource.DefaultCategoriesUrl
+                : configuration["Activities:TriviaCategoriesUrl"]!,
+            Timing = new ActivityTiming
+            {
+                RoundCount = ReadInt(configuration, "Activities:RoundCount", ActivityLimits.RoundCount),
+                ImpostorRoundCount = ReadInt(
+                    configuration,
+                    "Activities:ImpostorRoundCount",
+                    ActivityLimits.ImpostorRoundCount
+                ),
+                WouldYouRatherVote = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:WouldYouRatherVoteSeconds",
+                        (int)ActivityLimits.WouldYouRatherVote.TotalSeconds
+                    )
+                ),
+                WouldYouRatherReveal = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:WouldYouRatherRevealSeconds",
+                        (int)ActivityLimits.WouldYouRatherReveal.TotalSeconds
+                    )
+                ),
+                WouldYouRatherDiscussion = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:WouldYouRatherDiscussionSeconds",
+                        (int)ActivityLimits.WouldYouRatherDiscussion.TotalSeconds
+                    )
+                ),
+                TriviaAnswer = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:TriviaAnswerSeconds",
+                        (int)ActivityLimits.TriviaAnswer.TotalSeconds
+                    )
+                ),
+                TriviaReveal = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:TriviaRevealSeconds",
+                        (int)ActivityLimits.TriviaReveal.TotalSeconds
+                    )
+                ),
+                TriviaDiscussion = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:TriviaDiscussionSeconds",
+                        (int)ActivityLimits.TriviaDiscussion.TotalSeconds
+                    )
+                ),
+                ImpostorRoles = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:ImpostorRolesSeconds",
+                        (int)ActivityLimits.ImpostorRoles.TotalSeconds
+                    )
+                ),
+                ImpostorClue = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:ImpostorClueSeconds",
+                        (int)ActivityLimits.ImpostorClue.TotalSeconds
+                    )
+                ),
+                ImpostorDiscussion = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:ImpostorDiscussionSeconds",
+                        (int)ActivityLimits.ImpostorDiscussion.TotalSeconds
+                    )
+                ),
+                ImpostorVote = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:ImpostorVoteSeconds",
+                        (int)ActivityLimits.ImpostorVote.TotalSeconds
+                    )
+                ),
+                ImpostorReveal = TimeSpan.FromSeconds(
+                    ReadInt(
+                        configuration,
+                        "Activities:ImpostorRevealSeconds",
+                        (int)ActivityLimits.ImpostorReveal.TotalSeconds
+                    )
+                ),
+            },
         };
 
     private static int ReadInt(IConfiguration configuration, string key, int fallback) =>

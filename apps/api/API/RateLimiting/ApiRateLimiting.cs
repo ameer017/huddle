@@ -13,6 +13,7 @@ public static class ApiRateLimiting
     public const string ChatTypingPolicy = "chat-typing";
     public const string HubConnectPolicy = "hub-connect";
     public const string MatchmakingPolicy = "matchmaking";
+    public const string ActivityPolicy = "activity";
 
     public static IServiceCollection AddApiRateLimiting(
         this IServiceCollection services,
@@ -50,6 +51,11 @@ public static class ApiRateLimiting
                 [MatchmakingPolicy] = ReadLimit(
                     configuration,
                     "RateLimiting:MatchmakingPermitLimit",
+                    30
+                ),
+                [ActivityPolicy] = ReadLimit(
+                    configuration,
+                    "RateLimiting:ActivityPermitLimit",
                     30
                 ),
             },
@@ -105,6 +111,10 @@ public static class ApiRateLimiting
             options.AddPolicy(
                 MatchmakingPolicy,
                 context => store.GetHttpPartition(MatchmakingPolicy, context)
+            );
+            options.AddPolicy(
+                ActivityPolicy,
+                context => store.GetHttpPartition(ActivityPolicy, context)
             );
         });
 

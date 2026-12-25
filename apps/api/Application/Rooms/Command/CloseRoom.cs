@@ -1,3 +1,5 @@
+using Application.Activities.Command;
+using Application.Activities.Core;
 using Application.Guests.Core;
 using Application.Rooms.Core;
 using Domain.Rooms;
@@ -9,18 +11,21 @@ public sealed class CloseRoom
     private readonly IRoomStore _rooms;
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
+    private readonly AbandonActivity _abandon;
     private readonly TimeProvider _clock;
 
     public CloseRoom(
         IRoomStore rooms,
         GuestSessionLookup sessions,
         RoomAccess access,
+        AbandonActivity abandon,
         TimeProvider clock
     )
     {
         _rooms = rooms;
         _sessions = sessions;
         _access = access;
+        _abandon = abandon;
         _clock = clock;
     }
 
@@ -31,7 +36,10 @@ public sealed class CloseRoom
     )
     {
         var guest = await _sessions.RequireOnboardedAsync(rawToken, cancellationToken);
+        var (preview, _) = await _access.RequireMembershipAsync(publicId, guest, cancellationToken);
 
+        await using (await ActivityRoomGate.AcquireAsync(preview.Id, cancellationToken))
+        {
         await _rooms.ExecuteInTransactionAsync(
             async ct =>
             {
@@ -63,8 +71,10 @@ public sealed class CloseRoom
                 }
 
                 await _rooms.SaveChangesAsync(ct);
+                await _abandon.ForRoomAsync(room.Id, ct);
             },
             cancellationToken
         );
+        }
     }
 }

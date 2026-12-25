@@ -1,3 +1,5 @@
+using Application.Activities.Command;
+using Application.Activities.Core;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
 using Domain.Matchmaking;
@@ -12,6 +14,7 @@ public sealed class DeclineMatch
     private readonly IActivityStore _activities;
     private readonly GuestSessionLookup _sessions;
     private readonly IMatchNotifier _notifier;
+    private readonly AbandonActivity _abandon;
     private readonly TimeProvider _clock;
 
     public DeclineMatch(
@@ -20,6 +23,7 @@ public sealed class DeclineMatch
         IActivityStore activities,
         GuestSessionLookup sessions,
         IMatchNotifier notifier,
+        AbandonActivity abandon,
         TimeProvider clock
     )
     {
@@ -28,6 +32,7 @@ public sealed class DeclineMatch
         _activities = activities;
         _sessions = sessions;
         _notifier = notifier;
+        _abandon = abandon;
         _clock = clock;
     }
 
@@ -51,6 +56,31 @@ public sealed class DeclineMatch
     {
         var now = _clock.GetUtcNow();
         var released = new List<Guid>();
+        if (ticket.RoomId is Guid lockedRoomId)
+        {
+            await using (await ActivityRoomGate.AcquireAsync(lockedRoomId, cancellationToken))
+            {
+                await DeclineInTransactionAsync(ticket, now, released, cancellationToken);
+            }
+        }
+        else
+        {
+            await DeclineInTransactionAsync(ticket, now, released, cancellationToken);
+        }
+
+        foreach (var guestSessionId in released)
+        {
+            await _notifier.NotifyTicketChangedAsync(guestSessionId, null, cancellationToken);
+        }
+    }
+
+    private async Task DeclineInTransactionAsync(
+        MatchmakingTicket ticket,
+        DateTimeOffset now,
+        List<Guid> released,
+        CancellationToken cancellationToken
+    )
+    {
         await _tickets.ExecuteInTransactionAsync(
             async ct =>
             {
@@ -65,6 +95,7 @@ public sealed class DeclineMatch
                     );
                     membership?.Leave(now);
                     await _rooms.SaveChangesAsync(ct);
+                    await _abandon.SyncMembershipAsync(roomId, ticket.GuestSessionId, ct);
 
                     var remaining = await _rooms.CountActiveParticipantsAsync(roomId, ct);
                     var room = await _rooms.GetByIdAsync(roomId, ct);
@@ -95,10 +126,5 @@ public sealed class DeclineMatch
             },
             cancellationToken
         );
-
-        foreach (var guestSessionId in released)
-        {
-            await _notifier.NotifyTicketChangedAsync(guestSessionId, null, cancellationToken);
-        }
     }
 }
