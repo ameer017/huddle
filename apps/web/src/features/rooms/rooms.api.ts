@@ -25,7 +25,7 @@ export type CreatedRoom = RoomSummary & { invitationToken: string | null };
 
 export type RoomParticipant = { publicId: string; nickname: string; avatarId: string; role: "host" | "member"; joinedAt: string };
 
-export type ChatMessage = { senderPublicId: string; nickname: string; avatarId: string; body: string; createdAt: string };
+export type ChatMessage = { senderPublicId: string; nickname: string; avatarId: string; body: string; createdAt: string; pendingId?: string };
 
 /** Someone connected to the room right now (the API's presence list). */
 export type PresenceGuest = { publicId: string; nickname: string; avatarId: string };

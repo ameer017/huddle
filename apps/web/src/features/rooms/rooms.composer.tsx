@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Icon } from "@/components/ui/ui.icon";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { cx } from "@/lib/lib.cx";
@@ -26,22 +26,27 @@ export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, on
   const [ownDraft, setOwnDraft] = useState("");
   const value = draft ?? ownDraft;
   const setValue = onDraftChange ?? setOwnDraft;
-  const [sending, setSending] = useState(false);
+  const valueRef = useRef(value);
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
   const [error, setError] = useState<RoomErrorKind | null>(null);
   const inputId = useId();
   const errorId = useId();
-  const canSend = !paused && !sending && value.trim().length > 0 && value.length <= MESSAGE_MAX;
+  const canSend = !paused && value.trim().length > 0 && value.length <= MESSAGE_MAX;
 
   const submit = async (event?: FormEvent) => {
     event?.preventDefault();
     if (!canSend) return;
-    setSending(true);
+    const text = value;
     setError(null);
     onStopTyping();
-    const failure = await onSend(value);
-    setSending(false);
-    if (failure) setError(failure);
-    else setValue("");
+    // Clear straight away so the next line can be typed while this one is in flight.
+    setValue("");
+    const failure = await onSend(text);
+    if (!failure) return;
+    setError(failure);
+    if (!valueRef.current.trim()) setValue(text);
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -87,11 +92,7 @@ export function RoomComposer({ paused, onSend, onTyping, onStopTyping, draft, on
             canSend ? "bg-accent-fill text-on-accent hover:bg-accent-fill-hover" : "cursor-not-allowed bg-elevated text-faint",
           )}
         >
-          {sending ? (
-            <span aria-hidden="true" className="size-4 animate-spin rounded-full border-[2.5px] border-current border-t-transparent" />
-          ) : (
-            <Icon name="send" size={20} strokeWidth={2} className="rtl:-scale-x-100" />
-          )}
+          <Icon name="send" size={20} strokeWidth={2} className="rtl:-scale-x-100" />
         </button>
       </div>
       {value.length >= COUNTER_FROM ? (

@@ -10,7 +10,7 @@ import { RestoringScreen, UnreachableScreen } from "./guest.status-screens";
  */
 export function GuestGate({ children }: { children: ReactNode }) {
   const route = useGuestRoute("onboarded");
-  if (route.status === "unreachable") return <UnreachableScreen onRetry={route.retry} retrying={route.retrying} />;
-  if (route.status === "loading") return <RestoringScreen />;
+  if (route.status === "unreachable") return <UnreachableScreen framed={false} onRetry={route.retry} retrying={route.retrying} />;
+  if (route.status === "loading") return <RestoringScreen framed={false} />;
   return children;
 }

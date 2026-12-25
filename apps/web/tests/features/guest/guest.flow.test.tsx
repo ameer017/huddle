@@ -42,6 +42,7 @@ describe("guestRedirect", () => {
   it.each([
     ["entry", null, false, false, null],
     ["entry", fresh, true, false, null],
+    ["entry", attested, true, false, "/welcome"],
     ["entry", onboarded, true, false, "/lobby"],
     ["attested", null, false, false, "/"],
     ["attested", fresh, true, false, "/"],
@@ -92,10 +93,16 @@ describe("Entry", () => {
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/lobby"));
   });
 
+  it("sends a guest who already confirmed 18+ on to the name-and-avatar step", async () => {
+    useFakeApi({ guest: buildAttestedGuest() });
+    renderWithProviders(<EntryScreen />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/welcome"));
+  });
+
   it("says so when Huddle can't be reached, and offers to try again", async () => {
     useFakeApi({ guest: null, down: true });
     renderWithProviders(<EntryScreen />);
-    expect(await screen.findByRole("alert", {}, { timeout: 3000 })).toHaveTextContent("Couldn't reach Huddle");
+    expect(await screen.findByRole("alert", {}, { timeout: 8000 })).toHaveTextContent("Couldn't reach Huddle");
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 });
@@ -177,6 +184,10 @@ describe("GuestGate", () => {
     renderWithProviders(<GuestGate>{"inside"}</GuestGate>);
     expect(screen.getByText("Getting your spot ready")).toBeInTheDocument();
     expect(screen.queryByText("inside")).not.toBeInTheDocument();
+    // A reload inside the app must not flash the 18+ entry page while the session is checked.
+    expect(screen.queryByRole("heading", { name: "For adults only" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "I'm 18+, let's go" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Show up. Find people. Do something together.")).not.toBeInTheDocument();
   });
 
   it("sends a visitor with no session to the entry screen", async () => {

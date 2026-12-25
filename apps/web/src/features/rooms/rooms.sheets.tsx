@@ -10,7 +10,7 @@ import { useInternationalization } from "@/internationalization/internationaliza
 import { cx } from "@/lib/lib.cx";
 import type { LiveRoom } from "./rooms.live-state";
 import { DoorTile } from "./rooms.door";
-import { InviteTicket } from "./rooms.invite-ticket";
+import { InviteTicket, PublicRoomTicket } from "./rooms.invite-ticket";
 import { inviteToken } from "./rooms.invites";
 import { SeatDots } from "./rooms.seats";
 import { timeLeft } from "./rooms.time";
@@ -116,7 +116,10 @@ export function InfoSheet({ open, onClose, room, isHost, onClosed }: { open: boo
             <p className="rounded-card bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t(isHost ? "rooms.room.inviteGoneHost" : "rooms.room.inviteGone")}</p>
           )
         ) : (
-          <p className="rounded-card bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t("rooms.room.publicNote")}</p>
+          <>
+            <PublicRoomTicket publicId={summary.publicId} roomTitle={summary.title} />
+            <p className="rounded-card bg-elevated p-3.5 text-sm leading-relaxed text-muted">{t("rooms.room.publicNote")}</p>
+          </>
         )}
 
         {isPrivate && isHost ? (

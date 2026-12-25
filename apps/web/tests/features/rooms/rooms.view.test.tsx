@@ -51,6 +51,35 @@ describe("RoomScreen", () => {
     expect(box).toHaveValue("");
   });
 
+  it("shows a sent message before the server answers", async () => {
+    const user = userEvent.setup();
+    let release: ((value: unknown) => void) | undefined;
+    renderRoom(
+      buildFakeConnection({
+        handlers: {
+          SendMessage: () =>
+            new Promise((resolve) => {
+              release = resolve;
+            }),
+        },
+      }),
+    );
+    const box = await screen.findByLabelText("Message");
+    await user.type(box, "On its way{Enter}");
+    expect(await screen.findByText("On its way")).toBeInTheDocument();
+    expect(box).toHaveValue("");
+    release?.(buildChatMessage({ senderPublicId: "gst_test", nickname: "Calm Otter", avatarId: "fox", body: "On its way", createdAt: "2026-12-24T20:11:00Z" }));
+    expect(await screen.findAllByText("On its way")).toHaveLength(1);
+  });
+
+  it("lets anyone copy a public room's link from Room details", async () => {
+    const user = userEvent.setup();
+    renderRoom();
+    await user.click(await screen.findByRole("button", { name: "Room details" }));
+    expect(await screen.findByDisplayValue(/\/rooms\/room_late$/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Copy link" })).toBeInTheDocument();
+  });
+
   it("shows live arrivals and who's typing", async () => {
     const fake = renderRoom();
     await screen.findByText("Hey!");
