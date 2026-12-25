@@ -130,6 +130,7 @@ public sealed class StartActivity
                     }
 
                     var play = await _loader.LoadAsync(session, ct);
+                    await SyncParticipantsAsync(play, room, now, ct);
                     if (play.ActivePlayers.Count < activity.MinPlayers)
                     {
                         throw new ActivityConflictException("Not enough players to start.");
@@ -186,6 +187,33 @@ public sealed class StartActivity
         }
 
         module.Start(play, now, _settings.Timing, Random.Shared);
+    }
+
+    private async Task SyncParticipantsAsync(
+        ActivityPlay play,
+        Room room,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var members = await _rooms.ListActiveParticipantsAsync(room.Id, cancellationToken);
+        var existing = play.Participants.Select(player => player.GuestSessionId).ToHashSet();
+        foreach (var member in members)
+        {
+            if (!existing.Add(member.GuestSessionId))
+            {
+                continue;
+            }
+
+            var participant = new ActivityParticipant(
+                now,
+                Guid.NewGuid(),
+                play.Session.Id,
+                member.GuestSessionId
+            );
+            play.Participants.Add(participant);
+            await _sessions.AddParticipantAsync(participant, cancellationToken);
+        }
     }
 
     private async Task<Activity> ResolveActivityAsync(

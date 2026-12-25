@@ -349,7 +349,7 @@ public sealed class ImpostorModule : IActivityModule
         );
     }
 
-    private static void Reveal(ActivityPlay play, DateTimeOffset now, ActivityTiming timing)
+    private void Reveal(ActivityPlay play, DateTimeOffset now, ActivityTiming timing)
     {
         var secret = CurrentSecret(play);
         var caught = Outcome(play, secret) == "civilians";
@@ -372,10 +372,12 @@ public sealed class ImpostorModule : IActivityModule
             now.Add(timing.ImpostorReveal),
             play.CurrentRound.PublicState
         );
+        var publicState = ActivityJson.Serialize(PublicView(play, EmptyIds));
+        play.CurrentRound.SetPublicState(publicState);
         play.Session.SetRound(
             play.Session.CurrentRound,
             ActivitySessionStatus.Revealing,
-            play.CurrentRound.PublicState
+            publicState
         );
     }
 

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Domain.Activities;
 using Domain.Matchmaking;
 
@@ -112,6 +113,201 @@ public class ActivityModuleTests
         Assert.False(string.IsNullOrWhiteSpace(civilianView.Word));
         Assert.Null(publicView.Word);
         Assert.Null(publicView.ImpostorPublicId);
+        Assert.All(
+            ImpostorCatalog.Words.GroupBy(word => word.Category),
+            group => Assert.True(group.Count() >= 2)
+        );
+        Assert.DoesNotContain(
+            civilianView.Word!,
+            JsonSerializer.Serialize(impostorView),
+            StringComparison.OrdinalIgnoreCase
+        );
+        foreach (var candidate in ImpostorCatalog.WordsInCategory(publicView.Category))
+        {
+            Assert.DoesNotContain(
+                candidate,
+                JsonSerializer.Serialize(publicView),
+                StringComparison.OrdinalIgnoreCase
+            );
+            Assert.DoesNotContain(
+                candidate,
+                JsonSerializer.Serialize(impostorView),
+                StringComparison.OrdinalIgnoreCase
+            );
+        }
+    }
+
+    [Fact]
+    public void Trivia_hides_other_players_answers_until_reveal()
+    {
+        var module = new TriviaModule();
+        var play = Start(module, 2);
+        var question = CurrentTriviaQuestion(play);
+        play.Responses.Add(
+            module.Accept(
+                play,
+                play.ActivePlayers[0],
+                new ActivityAction(null, question.CorrectIndex, null, null),
+                Now,
+                Reverse(play)
+            )
+        );
+
+        var view = (TriviaPublicState)module.PublicView(play, Ids(play));
+        var otherPrivate = (TriviaPrivateState)module.PrivateView(play, play.ActivePlayers[1], Ids(play));
+
+        Assert.Null(view.CorrectIndex);
+        Assert.Null(view.Answers);
+        Assert.Null(otherPrivate.OptionIndex);
+        Assert.All(play.Participants, player => Assert.Equal(0, player.Score));
+    }
+
+    [Fact]
+    public void Trivia_scores_correct_answers_only_on_reveal()
+    {
+        var module = new TriviaModule();
+        var play = Start(module, 2);
+        var question = CurrentTriviaQuestion(play);
+        play.Responses.Add(
+            module.Accept(
+                play,
+                play.ActivePlayers[0],
+                new ActivityAction(null, question.CorrectIndex, null, null),
+                Now,
+                Reverse(play)
+            )
+        );
+        play.Responses.Add(
+            module.Accept(
+                play,
+                play.ActivePlayers[1],
+                new ActivityAction(null, (question.CorrectIndex + 1) % 4, null, null),
+                Now,
+                Reverse(play)
+            )
+        );
+
+        Assert.All(play.Participants, player => Assert.Equal(0, player.Score));
+        module.Advance(play, Now, new ActivityTiming(), new Random(7));
+        var view = (TriviaPublicState)module.PublicView(play, Ids(play));
+
+        Assert.Equal(question.CorrectIndex, view.CorrectIndex);
+        Assert.True(play.ActivePlayers[0].Score >= ActivityLimits.TriviaCorrectScore);
+        Assert.Equal(0, play.ActivePlayers[1].Score);
+    }
+
+    [Fact]
+    public void Impostor_hides_clues_and_votes_until_the_allowed_phase()
+    {
+        var module = new ImpostorModule();
+        var play = Start(module, 4);
+        var timing = new ActivityTiming();
+        module.Advance(play, Now, timing, new Random(7));
+        play.Responses.Add(
+            module.Accept(
+                play,
+                play.ActivePlayers[0],
+                new ActivityAction(null, null, "orbit", null),
+                Now,
+                Reverse(play)
+            )
+        );
+
+        var duringClues = (ImpostorPublicState)module.PublicView(play, Ids(play));
+        Assert.Null(duringClues.Clues);
+        Assert.Null(duringClues.Votes);
+        Assert.Null(duringClues.Word);
+        Assert.Null(duringClues.ImpostorPublicId);
+
+        foreach (var player in play.ActivePlayers.Skip(1))
+        {
+            play.Responses.Add(
+                module.Accept(
+                    play,
+                    player,
+                    new ActivityAction(null, null, "orbit", null),
+                    Now,
+                    Reverse(play)
+                )
+            );
+        }
+
+        module.Advance(play, Now, timing, new Random(7));
+        module.Advance(play, Now, timing, new Random(7));
+        var target = play.ActivePlayers[1];
+        play.Responses.Add(
+            module.Accept(
+                play,
+                play.ActivePlayers[0],
+                new ActivityAction(null, null, null, target.GuestSessionId.ToString("N")),
+                Now,
+                Reverse(play)
+            )
+        );
+        var duringVotes = (ImpostorPublicState)module.PublicView(play, Ids(play));
+
+        Assert.Equal(ActivityPhases.Voting, play.CurrentRound.Phase);
+        Assert.NotNull(duringVotes.Clues);
+        Assert.Null(duringVotes.Votes);
+        Assert.Null(duringVotes.Word);
+        Assert.Null(duringVotes.ImpostorPublicId);
+        Assert.All(play.Participants, player => Assert.Equal(0, player.Score));
+    }
+
+    [Fact]
+    public void Impostor_scores_on_the_server_after_reveal()
+    {
+        var module = new ImpostorModule();
+        var play = Start(module, 4);
+        var timing = new ActivityTiming();
+        var impostor = play.Participants.Single(player => player.Role == ImpostorCatalog.ImpostorRole);
+        module.Advance(play, Now, timing, new Random(7));
+        foreach (var player in play.ActivePlayers)
+        {
+            play.Responses.Add(
+                module.Accept(
+                    play,
+                    player,
+                    new ActivityAction(null, null, "orbit", null),
+                    Now,
+                    Reverse(play)
+                )
+            );
+        }
+
+        module.Advance(play, Now, timing, new Random(7));
+        module.Advance(play, Now, timing, new Random(7));
+        foreach (var player in play.ActivePlayers)
+        {
+            var target = player.GuestSessionId == impostor.GuestSessionId
+                ? play.ActivePlayers.First(item => item.GuestSessionId != impostor.GuestSessionId)
+                : impostor;
+            play.Responses.Add(
+                module.Accept(
+                    play,
+                    player,
+                    new ActivityAction(null, null, null, target.GuestSessionId.ToString("N")),
+                    Now,
+                    Reverse(play)
+                )
+            );
+        }
+
+        module.Advance(play, Now, timing, new Random(7));
+        var view = (ImpostorPublicState)module.PublicView(play, Ids(play));
+
+        Assert.Equal("civilians", view.Outcome);
+        Assert.Equal(0, impostor.Score);
+        Assert.All(
+            play.Participants.Where(player => player.GuestSessionId != impostor.GuestSessionId),
+            player => Assert.Equal(ActivityLimits.ImpostorCivilianScore, player.Score)
+        );
+    }
+
+    private static TriviaQuestion CurrentTriviaQuestion(ActivityPlay play)
+    {
+        var deck = ActivityJson.Deserialize<TriviaDeck>(play.Session.SecretState);
+        return deck.Questions[play.Session.CurrentRound - 1];
     }
 
     private static ActivityPlay Start(IActivityModule module, int playerCount)

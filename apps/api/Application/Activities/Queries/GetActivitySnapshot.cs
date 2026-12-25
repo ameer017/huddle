@@ -74,6 +74,14 @@ public sealed class GetActivitySnapshot
             await _sessions.GetByRoomIdAsync(room.Id, cancellationToken)
             ?? throw new ActivityNotFoundException();
         var play = await _loader.LoadAsync(session, cancellationToken);
+        if (
+            session.Status != ActivitySessionStatus.Pending
+            && play.Participants.All(player => player.GuestSessionId != guest.Id || !player.IsActive)
+        )
+        {
+            throw new ActivityNotFoundException();
+        }
+
         return await _views.CreateAsync(room.PublicId, play, guest.Id, cancellationToken);
     }
 
@@ -102,7 +110,12 @@ public sealed class GetActivitySnapshot
             {
                 views.Add((guest, await ForGuestAsync(guest, publicId, cancellationToken)));
             }
-            catch (Exception)
+            catch (Exception exception)
+                when (exception
+                    is ActivityNotFoundException
+                        or RoomNotFoundException
+                        or RoomAccessDeniedException
+                )
             {
                 // A member who left during fan-out should not block the rest of the room.
             }

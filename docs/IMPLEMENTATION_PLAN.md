@@ -111,7 +111,7 @@ Tests:
 
 ## Phase 5 — Activities
 
-Status: backend modules are in place. The activity directory and game interfaces are a later frontend issue.
+Status: backend modules are in place. Hidden-state, scoring, timer, submit-as-another-player, and reconnect tests cover the three games. The activity directory and game interfaces are a later frontend issue.
 
 Goal: the three launch games run as server-authoritative modules.
 
