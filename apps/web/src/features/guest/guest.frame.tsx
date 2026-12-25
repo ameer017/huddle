@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { LogoMark } from "@/components/shell/shell.logo";
+import { LogoFull } from "@/components/shell/shell.logo";
 import { ThemeToggle } from "@/features/theme/theme.toggle";
 import { LanguageMenu } from "@/internationalization/internationalization.language-control";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
@@ -65,11 +65,8 @@ function BrandPanel() {
   const { t } = useInternationalization();
   return (
     <section aria-hidden="true" className="hidden flex-col justify-between gap-10 bg-slate px-16 py-12 text-cream md:flex">
-      <div className="flex items-center gap-3">
-        <LogoMark size={34} onSlate />
-        <span className="text-2xl font-extrabold tracking-[-0.02em]" dir="ltr">
-          huddle
-        </span>
+      <div className="flex items-center">
+        <LogoFull height={36} onSlate />
       </div>
       <AvatarCluster variant="wide" onSlate className="mx-0" />
       <div className="max-w-520px">
@@ -113,11 +110,8 @@ export function GuestTopBar({ start }: { start: ReactNode }) {
 
 export function GuestBrand() {
   return (
-    <span className="inline-flex min-h-11 items-center gap-2.5">
-      <LogoMark />
-      <span className="text-[22px] font-extrabold tracking-[-0.03em] text-fg" dir="ltr">
-        huddle
-      </span>
+    <span className="inline-flex min-h-11 items-center">
+      <LogoFull />
     </span>
   );
 }

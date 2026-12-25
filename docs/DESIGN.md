@@ -65,9 +65,12 @@ All in `apps/web/src/components/ui`:
 
 ## Logo
 
-The brand pack lives in `apps/web/public/brand/`: the full logo (`huddle-primary`, `huddle-black`, `huddle-white`) and the mark on its own (`huddle-icon`), each as SVG and PNG.
+The brand pack lives in `apps/web/public/brand/`, trimmed to the artwork:
 
-In the app the mark is drawn by `LogoMark` and follows the theme: slate with a muted-blue second head in light mode, cream with a light-blue second head in dark mode. The browser tab icon (`src/app/icon.svg`) switches the same way, and the home-screen icon (`src/app/apple-icon.tsx`) sits on cream.
+- Full logo, mark and "Huddle" wordmark: `huddle-logo-light.png` (navy, blue and terracotta, for light backgrounds) and `huddle-logo-dark.png` (cream and sand, for dark backgrounds). `huddle-primary.png` is the full-size light logo, used on share cards.
+- The mark on its own: `huddle-icon-light.png`, `huddle-icon-dark.png`, and one-colour `huddle-icon-black.png` and `huddle-icon-white.png`.
+
+In the app, `LogoFull` and `LogoMark` show the light or dark artwork to match the theme (the `.theme-light-only` and `.theme-dark-only` classes follow the same rules as the colour tokens). On the deep slate brand panel the dark artwork is used in both themes. The browser tab icon (`src/app/icon.svg`) switches with the system theme, and the home-screen icon (`src/app/apple-icon.png`) sits on cream.
 
 ## Guest avatars
 

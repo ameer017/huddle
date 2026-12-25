@@ -64,8 +64,6 @@
   --shadow-pop: 0 20px 44px rgb(39 55 71 / 0.14);
   --shadow-feature: 0 14px 30px -20px rgb(39 55 71 / 0.55);
   --feature-line: #273747;
-  --logo: #273747; /* brand mark: body and first head */
-  --logo-accent: #66809a; /* brand mark: second head */
 }
 
 
@@ -109,8 +107,6 @@
   --shadow-pop: 0 20px 50px rgb(0 0 0 / 0.45);
   --shadow-feature: none;
   --feature-line: #34495d;
-  --logo: #f3f0e9;
-  --logo-accent: #8aa1b8;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -153,8 +149,6 @@
     --shadow-pop: 0 20px 50px rgb(0 0 0 / 0.45);
     --shadow-feature: none;
     --feature-line: #34495d;
-  --logo: #f3f0e9;
-  --logo-accent: #8aa1b8;
   }
 }
 
@@ -202,8 +196,6 @@
   --color-game-civilian: var(--game-civilian);
   --color-game-impostor: var(--game-impostor);
   --color-feature-line: var(--feature-line);
-  --color-logo: var(--logo);
-  --color-logo-accent: var(--logo-accent);
   --color-nav: var(--nav-bg);
   --color-scrim: var(--scrim);
 
@@ -313,6 +305,25 @@
   }
   30% {
     transform: rotate(-8deg);
+  }
+}
+
+/* Light and dark logo artwork: one shows at a time, following the same theme rules as the colour tokens. */
+.theme-dark-only {
+  display: none;
+}
+[data-theme="dark"] .theme-light-only {
+  display: none;
+}
+[data-theme="dark"] .theme-dark-only {
+  display: inline-block;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-light-only {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .theme-dark-only {
+    display: inline-block;
   }
 }
 
