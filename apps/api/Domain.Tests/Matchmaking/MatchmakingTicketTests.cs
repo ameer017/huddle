@@ -103,7 +103,7 @@ public class MatchmakingTicketTests
                 GuestId,
                 MatchmakingMode.Custom,
                 ActivityCatalog.Impostor,
-                3,
+                1,
                 "en"
             )
         );

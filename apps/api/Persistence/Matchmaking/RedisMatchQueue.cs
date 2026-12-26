@@ -107,7 +107,6 @@ public class RedisMatchQueue : IMatchQueue
             var payload = await db.StringGetAsync(TicketKey(id.ToString()));
             if (payload.IsNullOrEmpty)
             {
-                await db.SortedSetRemoveAsync(QueueRedisKey(queueKey), id);
                 continue;
             }
 
@@ -147,7 +146,7 @@ public class RedisMatchQueue : IMatchQueue
 
     private const string EnqueueScript = """
         local existing = redis.call('GET', KEYS[1])
-        if existing then
+        if existing and existing ~= ARGV[1] then
           return existing
         end
         redis.call('SET', KEYS[1], ARGV[1], 'EX', ARGV[4])

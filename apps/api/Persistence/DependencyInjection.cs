@@ -2,6 +2,7 @@ using Domain.Activities;
 using Domain.Chat;
 using Domain.Guests;
 using Domain.Matchmaking;
+using Domain.Presence;
 using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -11,6 +12,7 @@ using Persistence.Activities;
 using Persistence.Chat;
 using Persistence.Guests;
 using Persistence.Matchmaking;
+using Persistence.Presence;
 using Persistence.Rooms;
 using StackExchange.Redis;
 
@@ -42,6 +44,7 @@ public static class DependencyInjection
         services.AddSingleton<IMatchQueue, RedisMatchQueue>();
         services.AddSingleton<IMatchLobbyPresence, RedisMatchLobbyPresence>();
         services.AddSingleton<IRoomPresence, RedisRoomPresence>();
+        services.AddSingleton<ILobbyPresence, RedisLobbyPresence>();
         services.AddSingleton<IConnectionMultiplexer>(_ =>
         {
             var redisOptions = ConfigurationOptions.Parse(redis);

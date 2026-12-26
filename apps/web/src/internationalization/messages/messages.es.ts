@@ -42,8 +42,11 @@ export const es: Messages = {
     },
     people: {
       title: "Personas en línea",
+      count: "Personas en línea: {count}",
       emptyTitle: "Todavía no hay nadie por aquí",
-      emptyDescription: "La presencia en vivo llega con las salas. Entonces verás personas reales aquí, nunca perfiles de relleno.",
+      emptyDescription: "Cuando alguien esté en Huddle, aparecerá aquí. Solo personas reales, nunca perfiles de relleno.",
+      errorTitle: "No se pudo ver quién está en línea",
+      errorDescription: "Huddle no respondió. Revisa tu conexión e inténtalo de nuevo.",
     },
     rooms: {
       title: "Salas",
@@ -370,6 +373,8 @@ export const es: Messages = {
     checking: "Revisando tu búsqueda…",
     searchingTitle: "Buscando gente para {game}",
     searchingBody: "Te guardamos un sitio en una mesa de hasta {max}. Entrarás en cuanto se forme un grupo.",
+    needMoreTitle: "Faltan jugadores",
+    needMoreBody: "{count} de {min} sitios ocupados. Quédate aquí para que podamos sentar a todos.",
     wideningTitle: "Abriendo a grupos más pequeños",
     wideningBody: "Nadie ha llenado una mesa completa todavía, así que ahora vale cualquier grupo de {min} o más.",
     clock: "{time} · hasta {limit}",

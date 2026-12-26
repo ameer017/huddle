@@ -30,8 +30,8 @@ describe("game helpers", () => {
 
   it("checks each game's minimum", () => {
     expect(enoughPlayers("would-you-rather", 2)).toBe(true);
-    expect(enoughPlayers("impostor", 3)).toBe(false);
-    expect(enoughPlayers("impostor", 4)).toBe(true);
+    expect(enoughPlayers("impostor", 1)).toBe(false);
+    expect(enoughPlayers("impostor", 2)).toBe(true);
   });
 
   it("counts down in whole seconds and never below zero", () => {

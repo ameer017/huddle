@@ -28,7 +28,7 @@ public static class ActivityCatalog
         ImpostorId,
         "impostor",
         "Find the Impostor",
-        4,
+        2,
         8,
         enabled: true
     );

@@ -10,6 +10,8 @@ using Application.Guests.Queries;
 using Application.Matchmaking.Command;
 using Application.Matchmaking.Core;
 using Application.Matchmaking.Queries;
+using Application.Presence.Command;
+using Application.Presence.Queries;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Application.Rooms.Queries;
@@ -62,6 +64,8 @@ public static class DependencyInjection
         services.AddScoped<LeaveQueue>();
         services.AddScoped<DeclineMatch>();
         services.AddScoped<GetCurrentTicket>();
+        services.AddScoped<HeartbeatLobbyPresence>();
+        services.AddScoped<ListLobbyPresence>();
         services.AddScoped<MatchQueues>();
         services.AddScoped<CleanupMatchmaking>();
         services.AddSingleton(ReadActivitySettings(configuration));

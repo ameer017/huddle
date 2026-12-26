@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useLobbyHeartbeat } from "@/features/lobby/lobby.presence";
 import { useGuestRoute } from "./guest.route";
 import { RestoringScreen, UnreachableScreen } from "./guest.status-screens";
 
@@ -12,5 +13,10 @@ export function GuestGate({ children }: { children: ReactNode }) {
   const route = useGuestRoute("onboarded");
   if (route.status === "unreachable") return <UnreachableScreen framed={false} onRetry={route.retry} retrying={route.retrying} />;
   if (route.status === "loading") return <RestoringScreen framed={false} />;
+  return <OnboardedApp>{children}</OnboardedApp>;
+}
+
+function OnboardedApp({ children }: { children: ReactNode }) {
+  useLobbyHeartbeat();
   return children;
 }

@@ -69,7 +69,7 @@ describe("a game in the room", { timeout: 15_000 }, () => {
   });
 
   it("holds Start until enough players are here", async () => {
-    const pending = buildActivitySnapshotJson({ activity: "impostor", status: "pending", phase: "lobby", endsAt: null, players: [buildActivityPlayerJson(), OWL] });
+    const pending = buildActivitySnapshotJson({ activity: "impostor", status: "pending", phase: "lobby", endsAt: null, players: [buildActivityPlayerJson()] });
     renderGame({ activity: pending, room: buildGameRoomSnapshot({ type: "matched" }) });
     expect(await screen.findByText("Need more players")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Waiting for more people…" })).toHaveAttribute("aria-disabled", "true");

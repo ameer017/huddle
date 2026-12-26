@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { GuestAvatar } from "@/features/guest/guest.avatar";
 import { cx } from "@/lib/lib.cx";
+import type { MatchWaitingGuest } from "./matchmaking.api";
 
 /** Seats evenly spaced around a circle, starting at the top. */
 export function seatPositions(count: number, box: number, seat: number, radius: number): { x: number; y: number }[] {
@@ -12,28 +13,45 @@ export function seatPositions(count: number, box: number, seat: number, radius: 
   });
 }
 
-type TableProps = { avatarId: string | null | undefined; nickname?: string | null; empty: number; dimmed?: boolean; large?: boolean };
+type TableProps = {
+  avatarId: string | null | undefined;
+  nickname?: string | null;
+  waiting?: MatchWaitingGuest[];
+  myPublicId?: string | null;
+  empty: number;
+  dimmed?: boolean;
+  large?: boolean;
+};
 
 /**
- * You at a table with empty seats around it. The seats stay empty on purpose: the API doesn't say who else is waiting,
- * so the picture never pretends anyone is.
+ * You at a table with the other people already waiting in this queue, then empty seats.
+ * Only real waiters from the API are drawn; empty seats stay empty.
  */
-export function MatchTable({ avatarId, nickname, empty, dimmed = false, large = false }: TableProps) {
+export function MatchTable({ avatarId, nickname, waiting = [], myPublicId, empty, dimmed = false, large = false }: TableProps) {
   const box = large ? 340 : 250;
   const seat = large ? 44 : 34;
   const avatar = large ? 116 : 84;
+  const others = waiting.filter((guest) => guest.publicId !== myPublicId);
+  const seats = Math.max(empty, others.length);
   return (
     <div aria-hidden="true" className={cx("relative mx-auto shrink-0 transition-opacity", dimmed && "opacity-55")} style={{ width: box, height: box }}>
       <span className="animate-orbit absolute inset-0 rounded-full border-2 border-dashed border-line-strong" />
       <span className="animate-orbit-back absolute rounded-full border-2 border-dashed border-line" style={{ inset: box * 0.176 }} />
       <span className="absolute rounded-full bg-sand-soft" style={{ inset: box * 0.312 }} />
-      {seatPositions(empty, box, seat, box * 0.432).map((position, index) => (
-        <span
-          key={index}
-          className="animate-seat absolute rounded-full border-2 border-dashed border-line-strong bg-bg"
-          style={{ left: position.x, top: position.y, width: seat, height: seat, animationDelay: `${(index * 0.3).toFixed(1)}s` }}
-        />
-      ))}
+      {seatPositions(seats, box, seat, box * 0.432).map((position, index) => {
+        const guest = others[index];
+        return guest ? (
+          <span key={guest.publicId} className="absolute rounded-full shadow-[0_0_0_4px_var(--bg)]" style={{ left: position.x, top: position.y }}>
+            <GuestAvatar avatarId={guest.avatarId} nickname={guest.nickname} size={seat} decorative className="block" />
+          </span>
+        ) : (
+          <span
+            key={`empty-${index}`}
+            className="animate-seat absolute rounded-full border-2 border-dashed border-line-strong bg-bg"
+            style={{ left: position.x, top: position.y, width: seat, height: seat, animationDelay: `${(index * 0.3).toFixed(1)}s` }}
+          />
+        );
+      })}
       <span className="animate-bob absolute rounded-full shadow-[0_0_0_5px_var(--bg)]" style={{ left: (box - avatar) / 2, top: (box - avatar) / 2 }}>
         <GuestAvatar avatarId={avatarId} nickname={nickname} size={avatar} decorative className="block" />
       </span>

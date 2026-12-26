@@ -66,6 +66,7 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
         builder.UseSetting("Matchmaking:WorkerIntervalMs", WorkerIntervalMs.ToString());
         builder.UseSetting("Matchmaking:WorkerEnabled", "true");
         builder.UseSetting("Matchmaking:RedisPrefix", _redisPrefix);
+        builder.UseSetting("Presence:RedisPrefix", $"pr{_redisPrefix}");
         builder.UseSetting("Web:Origin", "http://localhost:3000");
         builder.ConfigureTestServices(services =>
         {

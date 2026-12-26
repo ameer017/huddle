@@ -226,6 +226,21 @@ public class MatchmakingControllerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Two_impostor_guests_can_match()
+    {
+        var first = await OnboardAsync("Maple", "fox");
+        var second = await OnboardAsync("Otto", "moon");
+        await QuickAsync(first.Client, "impostor");
+        await QuickAsync(second.Client, "impostor");
+
+        var firstTicket = await WaitForMatchAsync(first.Client);
+        var secondTicket = await WaitForMatchAsync(second.Client);
+
+        Assert.Equal("matched", firstTicket.Status);
+        Assert.Equal(firstTicket.RoomPublicId, secondTicket.RoomPublicId);
+    }
+
+    [Fact]
     public async Task Concurrent_matchers_place_each_guest_in_one_room()
     {
         var first = await OnboardAsync("Maple", "fox");

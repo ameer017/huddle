@@ -64,9 +64,9 @@ describe("QuickMatchCard", () => {
     await user.click(screen.getByRole("button", { name: "Custom" }));
     const sheet = await screen.findByRole("dialog", { name: "Custom match" });
     await user.click(within(sheet).getByRole("radio", { name: /Find the Impostor/ }));
-    expect(within(sheet).getByText("Find the Impostor takes 4 to 8 players")).toBeInTheDocument();
+    expect(within(sheet).getByText("Find the Impostor takes 2 to 8 players")).toBeInTheDocument();
     const fewer = within(sheet).getByRole("button", { name: "Fewer players" });
-    expect(fewer).toBeDisabled();
+    expect(fewer).not.toBeDisabled();
     await user.click(within(sheet).getByRole("button", { name: "More players" }));
     await user.click(within(sheet).getByRole("radio", { name: "Español" }));
     await user.click(within(sheet).getByRole("button", { name: "Find my group" }));

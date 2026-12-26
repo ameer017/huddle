@@ -123,12 +123,13 @@ type WaitingProps = {
   resumed: boolean;
   avatarId: string | null | undefined;
   nickname: string | null | undefined;
+  myPublicId: string | null | undefined;
   onLeave: () => void;
   leaving: boolean;
   leaveFailed: boolean;
 };
 
-function Waiting({ ticket, now, link, resumed, avatarId, nickname, onLeave, leaving, leaveFailed }: WaitingProps) {
+function Waiting({ ticket, now, link, resumed, avatarId, nickname, myPublicId, onLeave, leaving, leaveFailed }: WaitingProps) {
   const { t } = useInternationalization();
   const clock = useClock();
   const activity = activityById(ticket.activity);
@@ -137,6 +138,9 @@ function Waiting({ ticket, now, link, resumed, avatarId, nickname, onLeave, leav
   const game = t(activity.title);
   // A custom search asks for one size, so that's the table; a quick one fills up to the game's maximum.
   const tableSize = ticket.preferredGroupSize ?? activity.players.max;
+  const seated = ticket.waiting.length > 0 ? ticket.waiting.length : 1;
+  const needed = tableSize;
+  const short = seated < needed;
   const filters = ticket.language ? `${players(ticket, activity, t)} · ${localeInfo[ticket.language].label}` : players(ticket, activity, t);
 
   return (
@@ -156,20 +160,24 @@ function Waiting({ ticket, now, link, resumed, avatarId, nickname, onLeave, leav
       <div className="flex flex-1 items-center justify-center gap-14 px-6 pb-4 pt-3 md:px-10">
         <section aria-labelledby="search-title" className="flex w-full max-w-[460px] flex-col items-center text-center">
           <div className="md:hidden">
-            <MatchTable avatarId={avatarId} nickname={nickname} empty={tableSize - 1} dimmed={link === "reconnecting"} />
+            <MatchTable avatarId={avatarId} nickname={nickname} waiting={ticket.waiting} myPublicId={myPublicId} empty={Math.max(0, tableSize - 1)} dimmed={link === "reconnecting"} />
           </div>
           <div className="hidden md:block">
-            <MatchTable avatarId={avatarId} nickname={nickname} empty={tableSize - 1} dimmed={link === "reconnecting"} large />
+            <MatchTable avatarId={avatarId} nickname={nickname} waiting={ticket.waiting} myPublicId={myPublicId} empty={Math.max(0, tableSize - 1)} dimmed={link === "reconnecting"} large />
           </div>
           <p className="mt-3 inline-flex h-8 items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-sm font-extrabold tabular-nums text-fg">
             <span aria-hidden="true" className={cx("animate-soft-pulse size-2 rounded-full", link === "reconnecting" ? "bg-warn" : "bg-accent")} />
             <span aria-hidden="true">{t("matchmaking.clock", { time: clock(elapsed), limit: clock(QUEUE_TTL_MS) })}</span>
           </p>
           <h1 id="search-title" aria-live="polite" className="mt-3.5 text-[26px] font-extrabold leading-tight tracking-[-0.025em] text-fg md:text-[32px]">
-            {widening ? t("matchmaking.wideningTitle") : t("matchmaking.searchingTitle", { game })}
+            {short ? t("matchmaking.needMoreTitle") : widening ? t("matchmaking.wideningTitle") : t("matchmaking.searchingTitle", { game })}
           </h1>
           <p className="mt-2 text-[15px] leading-relaxed text-muted md:text-base">
-            {widening ? t("matchmaking.wideningBody", { min: activity.players.min }) : t("matchmaking.searchingBody", { max: tableSize })}
+            {short
+              ? t("matchmaking.needMoreBody", { count: seated, min: needed })
+              : widening
+                ? t("matchmaking.wideningBody", { min: activity.players.min })
+                : t("matchmaking.searchingBody", { max: tableSize })}
           </p>
           <div className="mt-6 w-full">
             <Steps
@@ -395,6 +403,7 @@ export function MatchScreen({ fresh = false, connect }: { fresh?: boolean; conne
         resumed={!fresh && !restarted}
         avatarId={avatarId}
         nickname={nickname}
+        myPublicId={guest?.publicId}
         leaving={leave.isPending}
         leaveFailed={leave.isError && !isMatchApiError(leave.error, "conflict")}
         onLeave={() => leave.mutate(undefined, { onSuccess: () => router.push("/lobby") })}

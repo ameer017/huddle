@@ -54,7 +54,7 @@ export const activities: readonly Activity[] = [
     icon: "eye",
     accent: "sand",
     art: findTheImpostorArt,
-    players: { min: 4, max: 8 },
+    players: { min: 2, max: 8 },
     rounds: 3,
     rules: ["activities.impostor.rule1", "activities.impostor.rule2", "activities.impostor.rule3"],
   },

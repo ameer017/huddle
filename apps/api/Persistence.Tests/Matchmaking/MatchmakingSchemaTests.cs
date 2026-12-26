@@ -48,7 +48,7 @@ public class MatchmakingSchemaTests : IAsyncLifetime
         );
         Assert.Contains(
             activities,
-            activity => activity.Slug == "impostor" && activity.MinPlayers == 4
+            activity => activity.Slug == "impostor" && activity.MinPlayers == 2
         );
     }
 

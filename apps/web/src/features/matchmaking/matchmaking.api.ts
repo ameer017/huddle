@@ -12,6 +12,9 @@ export const DISCONNECT_GRACE_MS = 15_000;
 export type TicketStatus = "queued" | "matched" | "cancelled" | "expired" | "declined";
 export type MatchMode = "quick" | "custom";
 
+/** Someone waiting in the same queue, as the API describes them. */
+export type MatchWaitingGuest = { publicId: string; nickname: string; avatarId: string };
+
 /** A guest's search, as the API describes it. Interests are left out: the matcher doesn't use them. */
 export type MatchTicket = {
   status: TicketStatus;
@@ -22,6 +25,7 @@ export type MatchTicket = {
   expiresAt: string;
   matchedAt: string | null;
   roomPublicId: string | null;
+  waiting: MatchWaitingGuest[];
 };
 
 export type CustomMatchInput = { activity: ActivityId; groupSize: number; language: Locale };
@@ -83,10 +87,12 @@ const isTimestamp = (value: unknown): value is string => typeof value === "strin
 
 export function parseMatchTicket(body: unknown): MatchTicket | null {
   if (!isRecord(body)) return null;
-  const { status, mode, activity, preferredGroupSize, language, expiresAt, matchedAt, roomPublicId } = body;
+  const { status, mode, activity, preferredGroupSize, language, expiresAt, matchedAt, roomPublicId, waiting } = body;
   if (!statuses.includes(status as TicketStatus) || (mode !== "quick" && mode !== "custom")) return null;
   if (!activityIds.includes(activity as ActivityId) || !isTimestamp(expiresAt)) return null;
   if (!optional(preferredGroupSize, isNumber) || !optional(matchedAt, isTimestamp) || !optional(roomPublicId, isString) || !optional(language, isString)) return null;
+  const guests = parseWaiting(waiting);
+  if (!guests) return null;
   return {
     status: status as TicketStatus,
     mode,
@@ -96,7 +102,19 @@ export function parseMatchTicket(body: unknown): MatchTicket | null {
     expiresAt,
     matchedAt: matchedAt ?? null,
     roomPublicId: roomPublicId ?? null,
+    waiting: guests,
   };
+}
+
+function parseWaiting(value: unknown): MatchWaitingGuest[] | null {
+  if (value === null || value === undefined) return [];
+  if (!Array.isArray(value)) return null;
+  const guests: MatchWaitingGuest[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || !isString(item.publicId) || !isString(item.nickname) || !isString(item.avatarId)) return null;
+    guests.push({ publicId: item.publicId, nickname: item.nickname, avatarId: item.avatarId });
+  }
+  return guests;
 }
 
 function ticketFrom(status: number, ok: boolean, body: unknown): MatchTicket {

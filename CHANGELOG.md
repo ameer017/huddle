@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Live Discover presence: onboarded guests heartbeat while the app is open, and the greeting shows how many people are online
+- Matchmaking tickets include the public guests waiting in the same queue, and the waiting screen seats those avatars
 - Phase 0 product, architecture, implementation, and security documentation
 - Contribution guidelines, code of conduct, security reporting policy, and GitHub issue and pull request templates
 - Local Docker Compose stack for PostgreSQL 18.7 and Redis 8.12.2
@@ -70,6 +72,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Find the Impostor now starts at 2 players, matching Trivia Battle and Would You Rather
 - Activity snapshots catch up every expired phase so a reconnect restores the round the server clock is actually in
 - Live activity snapshots are limited to active participants, so a later room joiner cannot read the current round
 - Web app pages moved into the `src/app/(app)` route group behind the guest gate; `/` is now the guest entry screen instead of a redirect to the lobby

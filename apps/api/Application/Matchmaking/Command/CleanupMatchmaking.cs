@@ -67,15 +67,6 @@ public sealed class CleanupMatchmaking
         var queued = await _tickets.ListQueuedAsync(cancellationToken);
         foreach (var ticket in queued.Where(ticket => !ticket.HasExpired(now)))
         {
-            var redisId = await _queue.GetGuestTicketIdAsync(
-                ticket.GuestSessionId,
-                cancellationToken
-            );
-            if (redisId == ticket.Id)
-            {
-                continue;
-            }
-
             var activity = await _activities.GetByIdAsync(ticket.ActivityId, cancellationToken);
             if (activity is null)
             {
