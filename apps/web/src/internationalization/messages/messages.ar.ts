@@ -42,8 +42,11 @@ export const ar: Messages = {
     },
     people: {
       title: "المتصلون الآن",
+      count: "المتصلون الآن: {count}",
       emptyTitle: "لا أحد هنا بعد",
-      emptyDescription: "يبدأ الحضور المباشر مع الغرف. عندها سترى أشخاصًا حقيقيين هنا، وليس أسماء وهمية.",
+      emptyDescription: "عندما يكون أحد في Huddle سيظهر هنا. أشخاص حقيقيون فقط، وليس أسماء وهمية.",
+      errorTitle: "تعذّر معرفة المتصلين",
+      errorDescription: "لم يردّ Huddle. تحقق من اتصالك ثم حاول مرة أخرى.",
     },
     rooms: {
       title: "غرف اللقاء",
@@ -370,6 +373,8 @@ export const ar: Messages = {
     checking: "جارٍ التحقق من بحثك…",
     searchingTitle: "نبحث عن أشخاص للعب {game}",
     searchingBody: "نحجز لك مقعدًا على طاولة تتسع حتى {max}. ستدخل مباشرة عندما تكتمل مجموعة.",
+    needMoreTitle: "نحتاج لاعبين أكثر",
+    needMoreBody: "امتلأ {count} من {min} مقاعد. ابق هنا حتى نجلس الجميع.",
     wideningTitle: "نفتح المجال لمجموعات أصغر",
     wideningBody: "لم تكتمل طاولة بعد، لذا تكفي الآن أي مجموعة من {min} أو أكثر.",
     clock: "{time} · حتى {limit}",

@@ -42,8 +42,11 @@ export const fr: Messages = {
     },
     people: {
       title: "En ligne",
+      count: "En ligne : {count}",
       emptyTitle: "Personne ici pour l'instant",
-      emptyDescription: "La présence en direct arrive avec les salons. Tu verras alors de vraies personnes ici, jamais de faux profils.",
+      emptyDescription: "Quand quelqu'un est sur Huddle, il apparaît ici. Uniquement de vraies personnes, jamais de faux profils.",
+      errorTitle: "Impossible de voir qui est en ligne",
+      errorDescription: "Huddle n'a pas répondu. Vérifie ta connexion et réessaie.",
     },
     rooms: {
       title: "Salons",
@@ -370,6 +373,8 @@ export const fr: Messages = {
     checking: "Vérification de ta recherche…",
     searchingTitle: "On cherche des gens pour {game}",
     searchingBody: "On te garde une place à une table de {max} maximum. Tu entres dès qu'un groupe se forme.",
+    needMoreTitle: "Il manque des joueurs",
+    needMoreBody: "{count} places sur {min} sont prises. Reste ici pour qu'on puisse asseoir tout le monde.",
     wideningTitle: "On ouvre aux petits groupes",
     wideningBody: "Personne n'a encore rempli une table complète, alors un groupe de {min} ou plus suffit maintenant.",
     clock: "{time} · jusqu'à {limit}",

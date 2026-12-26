@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import LobbyPage from "@/app/(app)/lobby/page";
 import { guestKeys } from "@/features/guest/guest.queries";
 import { buildGuestProfile, GUEST_API } from "@tests/factories/guest.factory";
+import { buildJsonResponse } from "@tests/factories/http.factory";
 import { buildRoomsApiFactory, buildRoomSummary } from "@tests/factories/rooms.factory";
 import { createTestQueryClient } from "@tests/support/query.client";
 import { renderWithProviders } from "@tests/support/render.providers";
@@ -24,9 +25,24 @@ async function render({ joined }: { joined?: string } = {}) {
 describe("Lobby", () => {
   it("shows honest empty states instead of people or rooms", async () => {
     await render();
-    expect(screen.getByRole("heading", { name: "People online" })).toBeInTheDocument();
-    expect(screen.getByText("Nobody's showing here yet")).toBeInTheDocument();
+    expect(await screen.findByText("People online: 0")).toBeInTheDocument();
     expect(await screen.findByText("No rooms are open right now")).toBeInTheDocument();
+  });
+
+  it("shows how many guests are already online", async () => {
+    const rooms = buildRoomsApiFactory({ rooms: [] });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = new URL(String(input));
+        if ((init?.method ?? "GET") === "GET" && url.pathname === "/api/presence") {
+          return buildJsonResponse(200, [{ publicId: "gst_owl", nickname: "Night Owl", avatarId: "owl" }]);
+        }
+        return rooms(input, init);
+      }),
+    );
+    await render();
+    expect(await screen.findByText("People online: 1")).toBeInTheDocument();
   });
 
   it("says so when rooms can't load, with Try again, instead of the empty state", async () => {

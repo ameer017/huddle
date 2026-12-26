@@ -200,7 +200,7 @@ Owns room lifecycle, membership, capacity, invitations, host controls, and room 
 
 ### Presence
 
-Owns connection tracking and online counts. Presence is derived from live connections with Redis TTLs. SQLite may store last-seen timestamps, but "who is online now" is a Redis question.
+Owns connection tracking and online counts. Presence is derived from live connections with Redis TTLs. SQLite may store last-seen timestamps, but "who is online now" is a Redis question. Discover lists onboarded guests who have heartbeated recently. Room presence stays scoped to the current room.
 
 ### Chat
 

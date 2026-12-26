@@ -95,6 +95,8 @@ export function buildRoomsApiFactory({
     const url = new URL(String(input));
     const method = init.method ?? "GET";
     if (url.pathname === "/api/guest/csrf") return buildJsonResponse(200, { token: CSRF_TOKEN });
+    if (method === "GET" && url.pathname === "/api/presence") return buildJsonResponse(200, []);
+    if (method === "POST" && url.pathname === "/api/presence/heartbeat") return new Response(null, { status: 204 });
     if (method === "GET" && url.pathname === "/api/rooms") return buildJsonResponse(200, rooms);
     if (method === "GET" && url.pathname === "/api/rooms/mine") return buildJsonResponse(200, mine);
     if (method === "POST" && /\/join$/.test(url.pathname)) {

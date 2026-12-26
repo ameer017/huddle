@@ -1,37 +1,25 @@
 "use client";
 
-import { EmptyState } from "@/components/ui/ui.empty-state";
-import { SectionHeader } from "@/components/ui/ui.section-header";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
-import { lobbyPanel, lobbyPanelBody } from "./lobby.panel";
-
-const ghostOpacity = [1, 0.85, 0.7, 0.56, 0.44, 0.33, 0.24, 0.16];
+import { useOnlineGuests } from "./lobby.presence";
 
 /**
- * Presence is not built yet (Phase 3), so this section never shows people or counts.
- * The dashed outlines are decoration, hidden from assistive tech.
+ * Live lobby presence as a count in the Discover greeting. The number comes from the API, never a placeholder.
  */
 export function PeopleOnline() {
   const { t } = useInternationalization();
+  const online = useOnlineGuests();
+
+  if (online.isPending) return null;
+  if (online.isError) {
+    return <p className="shrink-0 text-sm font-semibold text-muted">{t("lobby.people.errorTitle")}</p>;
+  }
+
+  const count = online.data?.length ?? 0;
   return (
-    <section aria-labelledby="people-online" className={lobbyPanel}>
-      <SectionHeader id="people-online" title={t("lobby.people.title")} aside={<span className="text-[13px] font-semibold text-muted">{t("common.liveSoon")}</span>} />
-      <div className={lobbyPanelBody}>
-        <div aria-hidden="true" className="flex gap-2 overflow-hidden md:gap-2.5">
-          {ghostOpacity.map((opacity, index) => (
-            <span
-              key={opacity}
-              className={`size-11 shrink-0 rounded-full border-[1.5px] border-dashed border-line-strong bg-elevated md:size-12 ${index >= 6 ? "hidden md:block" : ""}`}
-              style={{ opacity }}
-            />
-          ))}
-        </div>
-        <EmptyState
-          align="start"
-          title={t("lobby.people.emptyTitle")}
-          description={t("lobby.people.emptyDescription")}
-        />
-      </div>
-    </section>
+    <p className="flex shrink-0 items-center gap-2 text-sm font-semibold text-muted">
+      <span aria-hidden="true" className="size-2 rounded-full bg-ok" />
+      <span>{t("lobby.people.count", { count })}</span>
+    </p>
   );
 }

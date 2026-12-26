@@ -14,6 +14,7 @@ export function buildMatchTicket({ startedSecondsAgo = 5, ...overrides }: Partia
     expiresAt: new Date(Date.now() - startedSecondsAgo * 1_000 + 120_000).toISOString(),
     matchedAt: null,
     roomPublicId: null,
+    waiting: [],
     ...overrides,
   };
 }

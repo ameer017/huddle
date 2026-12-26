@@ -15,7 +15,7 @@ public class ActivityTests
         Assert.Equal(2, ActivityCatalog.WouldYouRather.MinPlayers);
         Assert.Equal(8, ActivityCatalog.WouldYouRather.MaxPlayers);
         Assert.Equal("impostor", ActivityCatalog.Impostor.Slug);
-        Assert.Equal(4, ActivityCatalog.Impostor.MinPlayers);
+        Assert.Equal(2, ActivityCatalog.Impostor.MinPlayers);
         Assert.Equal(8, ActivityCatalog.Impostor.MaxPlayers);
         Assert.All(ActivityCatalog.All, activity => Assert.True(activity.Enabled));
     }
@@ -32,9 +32,9 @@ public class ActivityTests
     [Fact]
     public void AllowsGroupSize_accepts_sizes_inside_the_activity_range()
     {
-        Assert.True(ActivityCatalog.Impostor.AllowsGroupSize(4));
+        Assert.True(ActivityCatalog.Impostor.AllowsGroupSize(2));
         Assert.True(ActivityCatalog.Impostor.AllowsGroupSize(8));
-        Assert.False(ActivityCatalog.Impostor.AllowsGroupSize(3));
+        Assert.False(ActivityCatalog.Impostor.AllowsGroupSize(1));
         Assert.False(ActivityCatalog.Impostor.AllowsGroupSize(9));
     }
 

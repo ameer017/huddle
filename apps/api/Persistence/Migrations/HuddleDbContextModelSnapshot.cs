@@ -324,7 +324,7 @@ namespace Persistence.Migrations
                             Id = new Guid("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3"),
                             Enabled = true,
                             MaxPlayers = 8,
-                            MinPlayers = 4,
+                            MinPlayers = 2,
                             Name = "Find the Impostor",
                             Slug = "impostor"
                         });

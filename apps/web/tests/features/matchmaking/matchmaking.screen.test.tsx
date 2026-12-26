@@ -39,7 +39,8 @@ describe("MatchScreen", () => {
 
   it("holds your seat while it looks for people, and only claims game and language matching", async () => {
     const fake = render({ fresh: true });
-    expect(screen.getByRole("heading", { name: "Finding people for Trivia Battle" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Need more players" })).toBeInTheDocument();
+    expect(screen.getByText("1 of 8 seats filled. Stay here so we can seat everyone.")).toBeInTheDocument();
     expect(screen.getAllByText("Matched on game and language only. No profiles, no guessing what you're like.").length).toBeGreaterThan(0);
     expect(screen.getByRole("list", { name: "Progress" })).toBeInTheDocument();
     await waitFor(() => expect(fake.connect).toHaveBeenCalledWith(GUEST_API, "csrf-test-token"));
@@ -51,8 +52,48 @@ describe("MatchScreen", () => {
     expect(screen.getByText("Welcome back. Same search, same place in the queue.")).toBeInTheDocument();
   });
 
-  it("opens up to smaller groups after 20 seconds", () => {
-    render({ current: buildMatchTicket({ startedSecondsAgo: 25 }) });
+  it("shows the other waiter and asks for more players when two people are queued for a larger table", () => {
+    render({
+      current: buildMatchTicket({
+        activity: "impostor",
+        mode: "custom",
+        preferredGroupSize: 4,
+        language: "en",
+        waiting: [
+          { publicId: "gst_test", nickname: "Calm Otter", avatarId: "fox" },
+          { publicId: "gst_owl", nickname: "Night Owl", avatarId: "owl" },
+        ],
+      }),
+    });
+    expect(screen.getByRole("heading", { name: "Need more players" })).toBeInTheDocument();
+    expect(screen.getByText("2 of 4 seats filled. Stay here so we can seat everyone.")).toBeInTheDocument();
+  });
+
+  it("keeps asking for more players while two people wait at a larger table", () => {
+    render({
+      current: buildMatchTicket({
+        startedSecondsAgo: 25,
+        waiting: [
+          { publicId: "gst_test", nickname: "Calm Otter", avatarId: "fox" },
+          { publicId: "gst_owl", nickname: "Night Owl", avatarId: "owl" },
+        ],
+      }),
+    });
+    expect(screen.getByRole("heading", { name: "Need more players" })).toBeInTheDocument();
+    expect(screen.getByText("2 of 8 seats filled. Stay here so we can seat everyone.")).toBeInTheDocument();
+  });
+
+  it("opens up to smaller groups after 20 seconds once the table is full", () => {
+    render({
+      current: buildMatchTicket({
+        startedSecondsAgo: 25,
+        waiting: Array.from({ length: 8 }, (_, index) => ({
+          publicId: index === 0 ? "gst_test" : `gst_wait_${index}`,
+          nickname: index === 0 ? "Calm Otter" : `Waiter ${index}`,
+          avatarId: "fox",
+        })),
+      }),
+    });
     expect(screen.getByRole("heading", { name: "Opening up to smaller groups" })).toBeInTheDocument();
     expect(screen.getByText("Nobody's filled a full table yet, so any group of 2 or more works now.")).toBeInTheDocument();
   });
@@ -107,7 +148,7 @@ describe("MatchScreen", () => {
     expect(await screen.findByRole("heading", { name: "Nobody turned up this time" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Start a room" })).toHaveAttribute("href", "/rooms");
     await user.click(screen.getByRole("button", { name: "Search again" }));
-    expect(await screen.findByRole("heading", { name: "Finding people for Trivia Battle" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Need more players" })).toBeInTheDocument();
     expect(callsTo(api, "/api/matchmaking/quick")[0]?.body).toEqual({ activity: "trivia" });
     expect(screen.queryByText(/Welcome back/)).not.toBeInTheDocument();
   });

@@ -9,5 +9,6 @@ public sealed record MatchTicketView(
     IReadOnlyList<string> Interests,
     DateTimeOffset ExpiresAt,
     DateTimeOffset? MatchedAt,
-    string? RoomPublicId
+    string? RoomPublicId,
+    IReadOnlyList<MatchWaitingGuestView> Waiting
 );

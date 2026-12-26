@@ -43,8 +43,11 @@ export const en = {
     },
     people: {
       title: "People online",
+      count: "People online: {count}",
       emptyTitle: "Nobody's showing here yet",
-      emptyDescription: "Live presence switches on with rooms. When it does, you'll see real people here, never placeholders.",
+      emptyDescription: "When someone is in Huddle, they'll show up here. Only real people, never placeholders.",
+      errorTitle: "Couldn't load who's online",
+      errorDescription: "Huddle didn't answer. Check your connection and try again.",
     },
     rooms: {
       title: "Hangout rooms",
@@ -371,6 +374,8 @@ export const en = {
     checking: "Checking your search…",
     searchingTitle: "Finding people for {game}",
     searchingBody: "Holding a seat for you at a table of up to {max}. You'll go straight in when a group forms.",
+    needMoreTitle: "Need more players",
+    needMoreBody: "{count} of {min} seats filled. Stay here so we can seat everyone.",
     wideningTitle: "Opening up to smaller groups",
     wideningBody: "Nobody's filled a full table yet, so any group of {min} or more works now.",
     clock: "{time} · up to {limit}",

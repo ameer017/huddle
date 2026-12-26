@@ -9,7 +9,8 @@ public static class MatchTicketMapper
         MatchmakingTicket ticket,
         Activity activity,
         IReadOnlyList<MatchmakingPreference> preferences,
-        Room? room
+        Room? room,
+        IReadOnlyList<MatchWaitingGuestView> waiting
     ) =>
         new(
             ToApiValue(ticket.Status),
@@ -20,7 +21,8 @@ public static class MatchTicketMapper
             preferences.Select(preference => preference.InterestKey).OrderBy(key => key).ToList(),
             ticket.ExpiresAt,
             ticket.MatchedAt,
-            room?.PublicId
+            room?.PublicId,
+            waiting
         );
 
     public static string ToApiValue(MatchmakingTicketStatus status) =>
