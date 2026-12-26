@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Fly Deploy GitHub Action that releases the API to Fly.io after CI succeeds on `main`
 - Live Discover presence: onboarded guests heartbeat while the app is open, and the greeting shows how many people are online
 - Matchmaking tickets include the public guests waiting in the same queue, and the waiting screen seats those avatars
 - Phase 0 product, architecture, implementation, and security documentation

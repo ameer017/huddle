@@ -197,11 +197,11 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions lints commit messages, starts Redis with Compose and waits for it to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`.
+GitHub Actions lints commit messages, starts Redis with Compose and waits for it to become healthy, then restores, builds, and tests the backend. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`. After CI succeeds on `main`, the Fly Deploy workflow builds and releases the API to `api-huddle`. That workflow reads the `FLY_API_TOKEN` repository secret. Netlify continues to deploy the web app from its own GitHub connection.
 
 ## Test deploy
 
-The web app is configured for Netlify in `netlify.toml`. The API is configured for Fly.io in `fly.toml`, with the image built from `Dockerfile`. Redis stays on the hosted instance. SQLite lives on a Fly volume at `/data/Huddle.db`.
+The web app is configured for Netlify in `netlify.toml`. The API is configured for Fly.io in `fly.toml`, with the image built from `Dockerfile`. Redis stays on the hosted instance. SQLite lives on a Fly volume at `/data/Huddle.db`. Pushes to `main` deploy the API automatically after CI passes. A manual `fly deploy` is still valid for a one-off release.
 
 Netlify must run the Next.js Runtime (`@netlify/plugin-nextjs`). The deploy log should say it is using that runtime, and the deploy should upload functions. If Netlify only uploads the raw `.next` folder, every route returns Page not found.
 
