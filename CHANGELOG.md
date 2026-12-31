@@ -8,6 +8,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Guest report, block, and mute, plus host kick and mute, with audit events and room bans
+- Host mutes persist across leave and rejoin, kicks drop live presence, and activity snapshots hide blocked or muted players
+- Redis-backed IP rate limits shared across API instances, with flood blocks after chat or report floods
 - Fly Deploy GitHub Action that releases the API to Fly.io after CI succeeds on `main`
 - Live Discover presence: onboarded guests heartbeat while the app is open, and the greeting shows how many people are online
 - Matchmaking tickets include the public guests waiting in the same queue, and the waiting screen seats those avatars

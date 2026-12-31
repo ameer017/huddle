@@ -1,25 +1,37 @@
 using System.Threading.RateLimiting;
+using Domain.Moderation;
 
 namespace API.RateLimiting;
 
-public sealed class ApiRateLimitStore : IDisposable
+public sealed class ApiRateLimitStore
 {
-    private readonly Dictionary<string, PartitionedRateLimiter<string>> _policies;
+    private readonly IRateLimitCounter _counter;
+    private readonly IReadOnlyDictionary<string, int> _permitLimits;
+    private readonly TimeSpan _window;
 
-    public ApiRateLimitStore(IReadOnlyDictionary<string, int> permitLimits, TimeSpan window)
+    public ApiRateLimitStore(
+        IRateLimitCounter counter,
+        IReadOnlyDictionary<string, int> permitLimits,
+        TimeSpan window
+    )
     {
-        _policies = permitLimits.ToDictionary(
-            pair => pair.Key,
-            pair => CreateLimiter(pair.Value, window)
-        );
+        _counter = counter;
+        _permitLimits = permitLimits;
+        _window = window;
     }
 
     public RateLimitPartition<string> GetHttpPartition(string policy, HttpContext context)
     {
-        var key = ClientKey(context);
+        var key = PartitionKey(policy, context);
         return RateLimitPartition.Get(
             key,
-            partitionKey => new PartitionRateLimiter(RequirePolicy(policy), partitionKey)
+            partitionKey =>
+                new RedisFixedWindowRateLimiter(
+                    _counter,
+                    partitionKey,
+                    RequireLimit(policy),
+                    _window
+                )
         );
     }
 
@@ -29,43 +41,89 @@ public sealed class ApiRateLimitStore : IDisposable
         CancellationToken cancellationToken = default
     )
     {
-        using var lease = await RequirePolicy(policy)
-            .AcquireAsync(ClientKey(context), 1, cancellationToken);
-        return lease.IsAcquired;
+        if (await IsFloodedAsync(context, cancellationToken) && IsFloodSensitive(policy))
+        {
+            return false;
+        }
+
+        try
+        {
+            var current = await _counter.IncrementAsync(
+                PartitionKey(policy, context),
+                _window,
+                cancellationToken
+            );
+            if (current <= RequireLimit(policy))
+            {
+                return true;
+            }
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+
+        if (IsFloodSensitive(policy))
+        {
+            await MarkFloodedCoreAsync(context, cancellationToken);
+        }
+
+        return false;
     }
 
-    public void Dispose()
+    public Task MarkFloodedAsync(
+        HttpContext? context,
+        CancellationToken cancellationToken = default
+    ) => MarkFloodedCoreAsync(context, cancellationToken);
+
+    public async Task<bool> IsFloodedAsync(
+        HttpContext? context,
+        CancellationToken cancellationToken = default
+    )
     {
-        foreach (var limiter in _policies.Values)
+        try
         {
-            limiter.Dispose();
+            return await _counter.ExistsAsync(FloodKey(context), cancellationToken);
+        }
+        catch (Exception)
+        {
+            return true;
         }
     }
 
     public static string ClientKey(HttpContext? context) =>
         context?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    private PartitionedRateLimiter<string> RequirePolicy(string policy)
+    private async Task MarkFloodedCoreAsync(HttpContext? context, CancellationToken cancellationToken)
     {
-        if (_policies.TryGetValue(policy, out var limiter))
+        try
         {
-            return limiter;
+            await _counter.SetAsync(
+                FloodKey(context),
+                ModerationLimits.FloodBlock,
+                cancellationToken
+            );
+        }
+        catch (Exception)
+        {
+        }
+    }
+
+    private string PartitionKey(string policy, HttpContext? context) =>
+        $"{policy}:{ClientKey(context)}";
+
+    private static string FloodKey(HttpContext? context) => $"flood:{ClientKey(context)}";
+
+    private int RequireLimit(string policy)
+    {
+        if (_permitLimits.TryGetValue(policy, out var limit))
+        {
+            return limit;
         }
 
         throw new InvalidOperationException($"Rate limit policy '{policy}' is not registered.");
     }
 
-    private static PartitionedRateLimiter<string> CreateLimiter(int permitLimit, TimeSpan window) =>
-        PartitionedRateLimiter.Create<string, string>(key =>
-            RateLimitPartition.GetFixedWindowLimiter(
-                key,
-                _ => new FixedWindowRateLimiterOptions
-                {
-                    PermitLimit = permitLimit,
-                    Window = window,
-                    QueueLimit = 0,
-                    AutoReplenishment = true,
-                }
-            )
-        );
+    private static bool IsFloodSensitive(string policy) =>
+        policy is ApiRateLimiting.ChatSendPolicy or ApiRateLimiting.ReportPolicy;
 }

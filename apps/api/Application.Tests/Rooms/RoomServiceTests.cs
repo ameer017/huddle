@@ -1,8 +1,10 @@
 using Application.Activities.Command;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
+using Application.Moderation.Core;
 using Application.Rooms.Command;
 using Application.Tests.Activities;
+using Application.Tests.Moderation;
 using Application.Rooms.Core;
 using Application.Rooms.Queries;
 using Application.Tests.Matchmaking;
@@ -219,7 +221,10 @@ public class RoomServiceTests
         var clock = new FixedTimeProvider(Now);
         var lookup = new GuestSessionLookup(guests, guestTokens, clock);
         var access = new RoomAccess(rooms, clock);
-        var membership = new RoomMembership(rooms, clock);
+        var moderation = new InMemoryModerationStore();
+        var safety = new RoomSafety(moderation, guests, rooms);
+        var audit = new AuditWriter(moderation, clock);
+        var membership = new RoomMembership(rooms, safety, clock);
         return new RoomHarness(
             guests,
             rooms,
@@ -232,14 +237,16 @@ public class RoomServiceTests
             new JoinInvitation(rooms, lookup, roomTokens, membership, clock),
             new CloseRoom(
                 rooms,
+                moderation,
                 lookup,
                 access,
                 new AbandonActivity(new UnusedActivitySessionStore(), rooms, clock),
+                audit,
                 clock
             ),
             new ListPublicRooms(rooms, lookup, clock),
             new ListMyRooms(rooms, lookup, clock),
-            new ReissueInvitation(rooms, lookup, access, roomTokens, clock),
+            new ReissueInvitation(rooms, moderation, lookup, access, roomTokens, audit, clock),
             new GetRoom(
                 rooms,
                 lookup,

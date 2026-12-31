@@ -77,4 +77,24 @@ public class RoomParticipant
 
         Role = RoomRole.Member;
     }
+
+    public void Mute()
+    {
+        if (!IsActive)
+        {
+            throw new InvalidOperationException("Participant is not active.");
+        }
+
+        IsMuted = true;
+    }
+
+    public void Unmute()
+    {
+        if (!IsActive)
+        {
+            throw new InvalidOperationException("Participant is not active.");
+        }
+
+        IsMuted = false;
+    }
 }

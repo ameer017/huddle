@@ -3,7 +3,9 @@ using Application.Chat.Core;
 using Application.Chat.Queries;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
+using Application.Moderation.Core;
 using Application.Tests.Matchmaking;
+using Application.Tests.Moderation;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Domain.Chat;
@@ -83,12 +85,14 @@ public class ChatServiceTests
         var lookup = new GuestSessionLookup(guests, guestTokens, clock);
         var access = new RoomAccess(rooms, clock);
         var history = new ChatHistory(messages, guests);
+        var moderation = new InMemoryModerationStore();
+        var safety = new RoomSafety(moderation, guests, rooms);
         return new ChatHarness(
             new Application.Guests.Command.CreateSession(guests, guestTokens, lookup, clock),
             new Application.Guests.Command.AttestAge(guests, lookup, clock),
             new Application.Guests.Command.UpdateProfile(guests, lookup, clock),
             new CreateRoom(rooms, lookup, roomTokens, clock),
-            new SendRoomMessage(messages, lookup, access, clock),
+            new SendRoomMessage(messages, lookup, access, safety, clock),
             new GetRoomSnapshot(
                 rooms,
                 guests,
@@ -97,6 +101,7 @@ public class ChatServiceTests
                 access,
                 history,
                 new AcceptMatch(new UnusedMatchmakingStore(), new UnusedMatchLobby(), new MatchmakingSettings()),
+                safety,
                 clock
             )
         );
@@ -216,6 +221,11 @@ public class ChatServiceTests
             string roomPublicId,
             CancellationToken cancellationToken = default
         ) => Task.FromResult<IReadOnlyList<string>>([]);
+
+        public Task<IReadOnlyList<RoomConnection>> ListRoomConnectionsAsync(
+            string roomPublicId,
+            CancellationToken cancellationToken = default
+        ) => Task.FromResult<IReadOnlyList<RoomConnection>>([]);
 
         public Task<IReadOnlyList<PresenceGuest>> ListAsync(
             string roomPublicId,

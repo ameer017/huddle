@@ -400,6 +400,183 @@ namespace Persistence.Migrations
                     b.ToTable("MatchmakingTickets", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Moderation.ModerationAuditEvent", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ActorGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("TargetGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ActorGuestSessionId");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("TargetGuestSessionId");
+
+                    b.ToTable("ModerationAuditEvents", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.ModerationReport", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Details")
+                        .HasMaxLength(1000)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Reason")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("ReporterGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<Guid>("TargetGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt");
+
+                    b.HasIndex("RoomId");
+
+                    b.HasIndex("TargetGuestSessionId");
+
+                    b.HasIndex("ReporterGuestSessionId", "TargetGuestSessionId", "RoomId")
+                        .IsUnique();
+
+                    b.ToTable("ModerationReports", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.RoomBan", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestSessionId");
+
+                    b.HasIndex("RoomId", "GuestSessionId")
+                        .IsUnique();
+
+                    b.ToTable("RoomBans", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.RoomHostMute", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("GuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuestSessionId");
+
+                    b.HasIndex("RoomId", "GuestSessionId")
+                        .IsUnique();
+
+                    b.ToTable("RoomHostMutes", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.UserBlock", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BlockedGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("BlockerGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BlockedGuestSessionId");
+
+                    b.HasIndex("BlockerGuestSessionId", "BlockedGuestSessionId")
+                        .IsUnique();
+
+                    b.ToTable("UserBlocks", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.UserMute", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MutedGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MuterGuestSessionId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("RoomId")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MutedGuestSessionId");
+
+                    b.HasIndex("MuterGuestSessionId");
+
+                    b.HasIndex("RoomId", "MuterGuestSessionId", "MutedGuestSessionId")
+                        .IsUnique();
+
+                    b.ToTable("UserMutes", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Rooms.Room", b =>
                 {
                     b.Property<Guid>("Id")
@@ -635,6 +812,112 @@ namespace Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("RoomId")
                         .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.ModerationAuditEvent", b =>
+                {
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("ActorGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("TargetGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("Domain.Moderation.ModerationReport", b =>
+                {
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("ReporterGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("TargetGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Moderation.RoomBan", b =>
+                {
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("GuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Moderation.RoomHostMute", b =>
+                {
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("GuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Moderation.UserBlock", b =>
+                {
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("BlockedGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("BlockerGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Moderation.UserMute", b =>
+                {
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("MutedGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Guests.GuestSession", null)
+                        .WithMany()
+                        .HasForeignKey("MuterGuestSessionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Rooms.Room", null)
+                        .WithMany()
+                        .HasForeignKey("RoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Domain.Rooms.Room", b =>

@@ -27,6 +27,11 @@ public interface IRoomPresence
         CancellationToken cancellationToken = default
     );
 
+    Task<IReadOnlyList<RoomConnection>> ListRoomConnectionsAsync(
+        string roomPublicId,
+        CancellationToken cancellationToken = default
+    );
+
     Task<IReadOnlyList<PresenceGuest>> ListAsync(
         string roomPublicId,
         CancellationToken cancellationToken = default

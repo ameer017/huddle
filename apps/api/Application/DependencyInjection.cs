@@ -10,6 +10,8 @@ using Application.Guests.Queries;
 using Application.Matchmaking.Command;
 using Application.Matchmaking.Core;
 using Application.Matchmaking.Queries;
+using Application.Moderation.Command;
+using Application.Moderation.Core;
 using Application.Presence.Command;
 using Application.Presence.Queries;
 using Application.Rooms.Command;
@@ -91,6 +93,14 @@ public static class DependencyInjection
         services.AddScoped<SubmitActivityAction>();
         services.AddScoped<GetActivitySnapshot>();
         services.AddScoped<GetTriviaCategories>();
+        services.AddScoped<AuditWriter>();
+        services.AddScoped<RoomSafety>();
+        services.AddScoped<SharedRoom>();
+        services.AddScoped<ReportParticipant>();
+        services.AddScoped<BlockParticipant>();
+        services.AddScoped<MuteParticipant>();
+        services.AddScoped<KickParticipant>();
+        services.AddScoped<HostMuteParticipant>();
         return services;
     }
 

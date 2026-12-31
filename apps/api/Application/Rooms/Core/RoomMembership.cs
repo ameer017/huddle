@@ -1,3 +1,4 @@
+using Application.Moderation.Core;
 using Domain.Rooms;
 
 namespace Application.Rooms.Core;
@@ -5,11 +6,13 @@ namespace Application.Rooms.Core;
 public sealed class RoomMembership
 {
     private readonly IRoomStore _rooms;
+    private readonly RoomSafety _safety;
     private readonly TimeProvider _clock;
 
-    public RoomMembership(IRoomStore rooms, TimeProvider clock)
+    public RoomMembership(IRoomStore rooms, RoomSafety safety, TimeProvider clock)
     {
         _rooms = rooms;
+        _safety = safety;
         _clock = clock;
     }
 
@@ -29,6 +32,8 @@ public sealed class RoomMembership
         {
             return RoomMapper.ToSummary(room, occupancy);
         }
+
+        await _safety.EnsureNotBannedAsync(room.Id, guestSessionId, cancellationToken);
 
         var now = _clock.GetUtcNow();
         try
@@ -51,6 +56,11 @@ public sealed class RoomMembership
             guestSessionId,
             RoomRole.Member
         );
+        if (await _safety.IsHostMutedAsync(room.Id, guestSessionId, cancellationToken))
+        {
+            participant.Mute();
+        }
+
         await _rooms.AddParticipantAsync(participant, cancellationToken);
         room.Touch();
         await _rooms.SaveChangesAsync(cancellationToken);

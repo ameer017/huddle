@@ -1,3 +1,4 @@
+using Application.Moderation.Core;
 using Domain.Activities;
 using Domain.Guests;
 using Domain.Matchmaking;
@@ -8,11 +9,17 @@ public sealed class ActivityViewFactory
 {
     private readonly IGuestSessionStore _guests;
     private readonly IActivityStore _activities;
+    private readonly RoomSafety _safety;
 
-    public ActivityViewFactory(IGuestSessionStore guests, IActivityStore activities)
+    public ActivityViewFactory(
+        IGuestSessionStore guests,
+        IActivityStore activities,
+        RoomSafety safety
+    )
     {
         _guests = guests;
         _activities = activities;
+        _safety = safety;
     }
 
     public async Task<ActivitySnapshot> CreateAsync(
@@ -69,7 +76,7 @@ public sealed class ActivityViewFactory
             }
         }
 
-        return new ActivitySnapshot(
+        var snapshot = new ActivitySnapshot(
             roomPublicId,
             activity.Slug,
             ActivityMapper.ToApiValue(play.Session.Status),
@@ -80,6 +87,94 @@ public sealed class ActivityViewFactory
             module.PublicView(play, publicIds),
             privateState
         );
+        if (viewerGuestSessionId is not Guid filterViewerId)
+        {
+            return snapshot;
+        }
+
+        return await FilterAsync(
+            snapshot,
+            filterViewerId,
+            play.Session.RoomId,
+            identities,
+            cancellationToken
+        );
+    }
+
+    private async Task<ActivitySnapshot> FilterAsync(
+        ActivitySnapshot snapshot,
+        Guid viewerGuestSessionId,
+        Guid roomId,
+        IReadOnlyDictionary<Guid, GuestIdentity> identities,
+        CancellationToken cancellationToken
+    )
+    {
+        var hidden = await _safety.HiddenGuestIdsAsync(
+            viewerGuestSessionId,
+            roomId,
+            cancellationToken
+        );
+        if (hidden.Count == 0)
+        {
+            return snapshot;
+        }
+
+        var hiddenPublicIds = hidden
+            .Where(identities.ContainsKey)
+            .Select(id => identities[id].PublicId)
+            .ToHashSet(StringComparer.Ordinal);
+        var players = snapshot
+            .Players.Where(player => !hiddenPublicIds.Contains(player.PublicId))
+            .ToList();
+        return snapshot with
+        {
+            Players = players,
+            PublicState = FilterPublicState(snapshot.PublicState, hiddenPublicIds),
+        };
+    }
+
+    private static object FilterPublicState(object publicState, IReadOnlySet<string> hiddenPublicIds)
+    {
+        if (publicState is ImpostorPublicState impostor)
+        {
+            return impostor with
+            {
+                Clues = impostor
+                    .Clues?.Where(clue => !hiddenPublicIds.Contains(clue.PublicId))
+                    .ToList(),
+                Votes = impostor
+                    .Votes?.Where(vote =>
+                        !hiddenPublicIds.Contains(vote.PublicId)
+                        && !hiddenPublicIds.Contains(vote.TargetPublicId)
+                    )
+                    .ToList(),
+            };
+        }
+
+        if (publicState is WouldYouRatherPublicState wouldYouRather)
+        {
+            return wouldYouRather with
+            {
+                Votes = wouldYouRather
+                    .Votes?.Where(vote => !hiddenPublicIds.Contains(vote.PublicId))
+                    .ToList(),
+            };
+        }
+
+        if (publicState is TriviaPublicState trivia)
+        {
+            return trivia with
+            {
+                Answers = trivia
+                    .Answers?.Where(answer => !hiddenPublicIds.Contains(answer.PublicId))
+                    .ToList(),
+                Leaderboard = trivia
+                    .Leaderboard.Where(score => !hiddenPublicIds.Contains(score.PublicId))
+                    .ToList(),
+            };
+        }
+
+        return publicState;
     }
 
     public async Task<IReadOnlyDictionary<string, Guid>> ReverseIdsAsync(
