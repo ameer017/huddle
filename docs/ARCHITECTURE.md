@@ -669,7 +669,7 @@ Secrets never enter source control. `.env.example` documents names only.
 These are the risks that are still open. Session theft controls, private-room authorization, hidden-state filtering, matchmaking locks, honest presence, Redis rate limits, and the SignalR backplane are already in the product and covered by tests.
 
 1. **Unsupported .NET 8 runtime.** The API, SDK pin, and container images still target .NET 8, which left Microsoft support on 10 November 2026. Issue #62 tracks the move to .NET 10 LTS.
-2. **Anonymous abuse.** A new guest session is a new identity. Rate limits, reports, blocks, mutes, and host tools reduce abuse; they do not make identity durable. Issue #63 tracks this residual limit.
+2. **Anonymous abuse.** A new guest session is a new identity. Logout, a cleared cookie, or expiry drops room bans, blocks, and mutes that were bound to the previous session. The public MVP accepts that residual limit and keeps the current rate limits and moderation tools. Those controls reduce abuse; they do not make identity durable. Stronger bot or session-creation friction waits for observed abuse or a later review that finds the current limits too weak. Device fingerprinting is out of scope.
 3. **Chat retention vs safety.** Chat history expires on the documented windows. A report stores reason and details, but it does not snapshot the surrounding messages, so later review can lose evidence. Issue #64 tracks the report snapshot.
 4. **Missing Content Security Policy.** API responses set frame, referrer, and content-type headers. The web app and API still have no Content Security Policy. Issue #65 tracks that header.
 5. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
@@ -684,3 +684,4 @@ These are the risks that are still open. Session theft controls, private-room au
 5. No direct messages in the initial release.
 6. Communities and persistent accounts remain placeholders until the hangout loop works. Issue #66 tracks that constraint.
 7. Backend target remains .NET 8 until #62 moves it to .NET 10 LTS.
+8. The public MVP accepts the residual anonymous-abuse limit in section 16: a new guest session is a new identity, the current rate limits and moderation tools stay in place, and device fingerprinting stays out of scope.

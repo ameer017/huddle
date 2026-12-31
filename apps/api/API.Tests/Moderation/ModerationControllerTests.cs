@@ -125,6 +125,35 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
     }
 
     [Fact]
+    public async Task New_guest_session_can_rejoin_a_room_after_the_previous_session_was_kicked()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        var firstJoin = await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        var hostKick = await host.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/kick",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        var sameSessionRejoin = await guest.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/join",
+            null
+        );
+        var returning = await OnboardAsync("Rio", "bear");
+        var newSessionRejoin = await returning.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/join",
+            null
+        );
+
+        Assert.Equal(HttpStatusCode.OK, firstJoin.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, hostKick.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, sameSessionRejoin.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, newSessionRejoin.StatusCode);
+        Assert.NotEqual(guest.Profile.PublicId, returning.Profile.PublicId);
+    }
+
+    [Fact]
     public async Task Host_mute_still_blocks_chat_after_the_guest_rejoins()
     {
         var host = await OnboardAsync("Maple", "fox");
