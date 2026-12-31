@@ -123,6 +123,18 @@ public class RedisRoomPresence : IRoomPresence
         return connections.Select(connection => connection.ConnectionId).ToList();
     }
 
+    public async Task<IReadOnlyList<RoomConnection>> ListRoomConnectionsAsync(
+        string roomPublicId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var connections = await ReadRoomConnectionsAsync(roomPublicId);
+        return connections
+            .Select(connection => new RoomConnection(connection.ConnectionId, connection.GuestPublicId))
+            .ToList();
+    }
+
     public async Task<IReadOnlyList<PresenceGuest>> ListAsync(
         string roomPublicId,
         CancellationToken cancellationToken = default

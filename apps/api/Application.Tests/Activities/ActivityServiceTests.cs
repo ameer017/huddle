@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Application.Activities.Core;
+using Application.Moderation.Core;
 using Domain.Activities;
 
 namespace Application.Tests.Activities;
@@ -149,5 +150,59 @@ public class ActivityServiceTests
 
         Assert.Equal("discussion", discussion.Phase);
         Assert.NotNull(Assert.IsType<TriviaPublicState>(discussion.PublicState).CorrectIndex);
+    }
+
+    [Fact]
+    public async Task Block_hides_the_other_player_from_the_activity_snapshot()
+    {
+        var harness = await ActivityTestHarness.StartedAsync("trivia", 2);
+        await harness.Block.ExecuteAsync(
+            harness.Host.RawToken,
+            new ModerationTargetRequest(harness.GuestPublicId, harness.RoomPublicId)
+        );
+
+        var snapshot = await harness.SnapshotFor(harness.Host);
+
+        Assert.DoesNotContain(
+            snapshot.Players,
+            player => player.PublicId == harness.GuestPublicId
+        );
+        Assert.Contains(snapshot.Players, player => player.PublicId == harness.HostPublicId);
+    }
+
+    [Fact]
+    public async Task Impostor_vote_against_a_blocked_player_is_rejected()
+    {
+        var harness = await ActivityTestHarness.StartedAsync("impostor", 4);
+        harness.Clock.Advance(ActivityLimits.ImpostorRoles + TimeSpan.FromSeconds(1));
+        await harness.Advance.ExecuteAsync();
+        foreach (var player in harness.Players)
+        {
+            await harness.Submit.ExecuteAsync(
+                player.RawToken,
+                harness.RoomPublicId,
+                new SubmitActivityRequest(null, null, "orbit", null, null, null, null)
+            );
+        }
+
+        harness.Clock.Advance(ActivityLimits.ImpostorClue + TimeSpan.FromSeconds(1));
+        await harness.Advance.ExecuteAsync();
+        harness.Clock.Advance(ActivityLimits.ImpostorDiscussion + TimeSpan.FromSeconds(1));
+        await harness.Advance.ExecuteAsync();
+
+        await harness.Block.ExecuteAsync(
+            harness.Host.RawToken,
+            new ModerationTargetRequest(harness.GuestPublicId, harness.RoomPublicId)
+        );
+
+        var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            harness.Submit.ExecuteAsync(
+                harness.Host.RawToken,
+                harness.RoomPublicId,
+                new SubmitActivityRequest(null, null, null, harness.GuestPublicId, null, null, null)
+            )
+        );
+
+        Assert.Contains("Vote target is not in this activity.", error.Message);
     }
 }

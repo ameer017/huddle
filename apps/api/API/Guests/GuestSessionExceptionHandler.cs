@@ -1,6 +1,7 @@
 using Application.Activities.Core;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
+using Application.Moderation.Core;
 using Application.Rooms.Core;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -76,6 +77,36 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
                 httpContext,
                 "Room is not available.",
                 StatusCodes.Status409Conflict
+            );
+            return true;
+        }
+
+        if (exception is ModerationTargetNotFoundException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Participant was not found.",
+                StatusCodes.Status404NotFound
+            );
+            return true;
+        }
+
+        if (exception is RoomMutedException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "You are muted in this room.",
+                StatusCodes.Status403Forbidden
+            );
+            return true;
+        }
+
+        if (exception is RoomBannedException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "You cannot join this room.",
+                StatusCodes.Status403Forbidden
             );
             return true;
         }

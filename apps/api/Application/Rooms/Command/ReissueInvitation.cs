@@ -1,5 +1,7 @@
 using Application.Guests.Core;
+using Application.Moderation.Core;
 using Application.Rooms.Core;
+using Domain.Moderation;
 using Domain.Rooms;
 
 namespace Application.Rooms.Command;
@@ -7,23 +9,29 @@ namespace Application.Rooms.Command;
 public sealed class ReissueInvitation
 {
     private readonly IRoomStore _rooms;
+    private readonly IModerationStore _moderation;
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
     private readonly IRoomTokenService _tokens;
+    private readonly AuditWriter _audit;
     private readonly TimeProvider _clock;
 
     public ReissueInvitation(
         IRoomStore rooms,
+        IModerationStore moderation,
         GuestSessionLookup sessions,
         RoomAccess access,
         IRoomTokenService tokens,
+        AuditWriter audit,
         TimeProvider clock
     )
     {
         _rooms = rooms;
+        _moderation = moderation;
         _sessions = sessions;
         _access = access;
         _tokens = tokens;
+        _audit = audit;
         _clock = clock;
     }
 
@@ -66,6 +74,13 @@ public sealed class ReissueInvitation
                 foreach (var invitation in invitations)
                 {
                     invitation.Revoke(now);
+                    await _audit.WriteAsync(
+                        guest.Id,
+                        AuditActions.InvitationRevoke,
+                        null,
+                        current.Id,
+                        ct
+                    );
                 }
 
                 invitationToken = _tokens.CreateInvitationToken();
@@ -80,6 +95,7 @@ public sealed class ReissueInvitation
                     ct
                 );
                 await _rooms.SaveChangesAsync(ct);
+                await _moderation.SaveChangesAsync(ct);
                 room = current;
                 occupancy = await _rooms.CountActiveParticipantsAsync(current.Id, ct);
             },

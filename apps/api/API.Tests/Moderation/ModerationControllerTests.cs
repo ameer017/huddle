@@ -1,0 +1,343 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using API.Guests;
+using API.Tests.Guests;
+using Application.Chat.Core;
+using Application.Guests.Core;
+using Application.Moderation.Core;
+using Application.Rooms.Core;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace API.Tests.Moderation;
+
+public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
+{
+    private readonly GuestSessionApiFactory _factory;
+
+    public ModerationControllerTests(GuestSessionApiFactory factory)
+    {
+        _factory = factory;
+    }
+
+    [Fact]
+    public async Task Guest_can_report_block_and_mute_another_participant()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        var report = await host.Client.PostAsync(
+            "/api/reports",
+            JsonBody(
+                new ReportRequest(guest.Profile.PublicId, created.PublicId, "spam", "Repeated the same line.")
+            )
+        );
+        var block = await host.Client.PostAsync(
+            "/api/blocks",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        var mute = await host.Client.PostAsync(
+            "/api/mutes",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        var reportBody = await report.Content.ReadAsStringAsync();
+
+        Assert.Equal(HttpStatusCode.NoContent, report.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, block.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, mute.StatusCode);
+        Assert.DoesNotContain("guestSessionId", reportBody, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(host.Profile.PublicId, reportBody);
+    }
+
+    [Fact]
+    public async Task Block_hides_messages_from_the_blocked_guest_in_the_same_room()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/blocks",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await using var hostHub = await ConnectAsync(host);
+        await using var guestHub = await ConnectAsync(guest);
+        var received = new TaskCompletionSource<ChatMessageView>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        hostHub.On<ChatMessageView>("MessageReceived", message => received.TrySetResult(message));
+        await hostHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "can you hear me");
+        var leaked = await Task.WhenAny(received.Task, Task.Delay(750));
+        var snapshot = await hostHub.InvokeAsync<RoomSnapshot>("GetSnapshot", created.PublicId);
+
+        Assert.NotSame(received.Task, leaked);
+        Assert.DoesNotContain(snapshot.Messages, message => message.Body == "can you hear me");
+        Assert.DoesNotContain(
+            snapshot.Participants,
+            participant => participant.PublicId == guest.Profile.PublicId
+        );
+    }
+
+    [Fact]
+    public async Task Host_kick_and_mute_are_authorized_on_the_server()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var stranger = await OnboardAsync("Nell", "cat");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await stranger.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        var memberKick = await guest.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/kick",
+            JsonBody(new ModerationTargetRequest(stranger.Profile.PublicId, created.PublicId))
+        );
+        var hostMute = await host.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/mute",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await using var guestHub = await ConnectAsync(guest);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        var mutedSend = await Assert.ThrowsAsync<HubException>(() =>
+            guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "still here")
+        );
+        var hostKick = await host.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/kick",
+            JsonBody(new ModerationTargetRequest(stranger.Profile.PublicId, created.PublicId))
+        );
+        var rejoin = await stranger.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        Assert.Equal(HttpStatusCode.Forbidden, memberKick.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, hostMute.StatusCode);
+        Assert.Contains("You are muted in this room.", mutedSend.Message);
+        Assert.Equal(HttpStatusCode.NoContent, hostKick.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, rejoin.StatusCode);
+    }
+
+    [Fact]
+    public async Task Host_mute_still_blocks_chat_after_the_guest_rejoins()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/mute",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/leave", null);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        await using var guestHub = await ConnectAsync(guest);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        var mutedSend = await Assert.ThrowsAsync<HubException>(() =>
+            guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "back again")
+        );
+
+        Assert.Contains("You are muted in this room.", mutedSend.Message);
+    }
+
+    [Fact]
+    public async Task Kick_removes_the_guest_from_live_room_delivery()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        await using var hostHub = await ConnectAsync(host);
+        await using var guestHub = await ConnectAsync(guest);
+        var received = new TaskCompletionSource<ChatMessageView>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        guestHub.On<ChatMessageView>("MessageReceived", message => received.TrySetResult(message));
+        await hostHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+
+        var kick = await host.Client.PostAsync(
+            $"/api/rooms/{created.PublicId}/kick",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await hostHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "after the kick");
+        var leaked = await Task.WhenAny(received.Task, Task.Delay(750));
+        var kickedSend = await Assert.ThrowsAsync<HubException>(() =>
+            guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "still here")
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, kick.StatusCode);
+        Assert.NotSame(received.Task, leaked);
+        Assert.Contains("Room was not found.", kickedSend.Message);
+    }
+
+    [Fact]
+    public async Task Public_participant_list_requires_room_membership()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var stranger = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+
+        var members = await stranger.Client.GetAsync($"/api/rooms/{created.PublicId}/participants");
+
+        Assert.Equal(HttpStatusCode.NotFound, members.StatusCode);
+    }
+
+    [Fact]
+    public async Task Report_rate_limit_is_shared_across_api_instances_through_redis()
+    {
+        var prefix = $"rlshare{Guid.NewGuid():N}";
+        await using var first = new GuestSessionApiFactory
+        {
+            ReportPermitLimit = 1,
+            RateLimitRedisPrefix = prefix,
+        };
+        await using var second = new GuestSessionApiFactory
+        {
+            ReportPermitLimit = 1,
+            RateLimitRedisPrefix = prefix,
+        };
+        var reporter = await OnboardAsync("Maple", "fox", first);
+        var target = await OnboardAsync("Rio", "bear", first);
+        var created = await CreateRoomAsync(reporter, "Late night hangout", "public", 12);
+        await target.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+
+        var accepted = await reporter.Client.PostAsync(
+            "/api/reports",
+            JsonBody(new ReportRequest(target.Profile.PublicId, created.PublicId, "spam", null))
+        );
+
+        var otherReporter = await OnboardAsync("Maple", "fox", second);
+        var otherTarget = await OnboardAsync("Rio", "bear", second);
+        var otherRoom = await CreateRoomAsync(otherReporter, "Coffee hangout", "public", 8);
+        await otherTarget.Client.PostAsync($"/api/rooms/{otherRoom.PublicId}/join", null);
+        var limited = await otherReporter.Client.PostAsync(
+            "/api/reports",
+            JsonBody(new ReportRequest(otherTarget.Profile.PublicId, otherRoom.PublicId, "spam", null))
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, accepted.StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, limited.StatusCode);
+        Assert.Equal("application/problem+json", limited.Content.Headers.ContentType?.MediaType);
+    }
+
+    private async Task<HubConnection> ConnectAsync(GuestClient guest)
+    {
+        var connection = new HubConnectionBuilder()
+            .WithUrl(
+                new Uri(_factory.Server.BaseAddress!, "/hubs/room"),
+                options =>
+                {
+                    options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                    options.Transports = HttpTransportType.LongPolling;
+                    options.Headers["Cookie"] =
+                        $"{GuestSessionCookie.Name}={guest.GuestCookie}; {GuestCsrf.CookieName}={guest.CsrfCookie}";
+                    options.Headers[GuestCsrf.HeaderName] = guest.CsrfToken;
+                    options.Headers["Origin"] = AllowedOrigin();
+                }
+            )
+            .Build();
+        await connection.StartAsync();
+        return connection;
+    }
+
+    private string AllowedOrigin()
+    {
+        var configuration = _factory.Services.GetRequiredService<IConfiguration>();
+        return configuration["WEB_BASE_URL"] ?? configuration["Web:Origin"] ?? "http://localhost:3000";
+    }
+
+    private async Task<GuestClient> OnboardAsync(
+        string nickname,
+        string avatarId,
+        GuestSessionApiFactory? factory = null
+    )
+    {
+        var host = factory ?? _factory;
+        var client = host.CreateClient();
+        var csrfResponse = await client.GetAsync("/api/guest/csrf");
+        var csrf = JsonSerializer.Deserialize<GuestCsrfToken>(
+            await csrfResponse.Content.ReadAsStringAsync(),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        );
+        Assert.Equal(HttpStatusCode.OK, csrfResponse.StatusCode);
+        Assert.NotNull(csrf);
+        client.DefaultRequestHeaders.Add(GuestCsrf.HeaderName, csrf.Token);
+        var created = await client.PostAsync("/api/guest/create-session", null);
+        var guestCookie = ReadCookieValue(
+            ReadSetCookie(created, GuestSessionCookie.Name),
+            GuestSessionCookie.Name
+        );
+        var csrfCookie = ReadCookieValue(
+            ReadSetCookie(csrfResponse, GuestCsrf.CookieName),
+            GuestCsrf.CookieName
+        );
+        await client.PostAsync("/api/guest/attest-age", null);
+        var profileResponse = await client.PatchAsync(
+            "/api/guest/update-profile",
+            JsonBody(new GuestProfileUpdate(nickname, avatarId))
+        );
+        var profile = JsonSerializer.Deserialize<GuestProfile>(
+            await profileResponse.Content.ReadAsStringAsync(),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        );
+        Assert.Equal(HttpStatusCode.OK, profileResponse.StatusCode);
+        Assert.NotNull(profile);
+        return new GuestClient(client, profile, guestCookie, csrfCookie, csrf.Token);
+    }
+
+    private static async Task<CreatedRoom> CreateRoomAsync(
+        GuestClient guest,
+        string title,
+        string type,
+        int capacity
+    )
+    {
+        var response = await guest.Client.PostAsync(
+            "/api/rooms",
+            JsonBody(new CreateRoomRequest(title, type, capacity))
+        );
+        var created = JsonSerializer.Deserialize<CreatedRoom>(
+            await response.Content.ReadAsStringAsync(),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+        );
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.NotNull(created);
+        return created;
+    }
+
+    private static StringContent JsonBody(object value) =>
+        new(JsonSerializer.Serialize(value), Encoding.UTF8, "application/json");
+
+    private static string ReadSetCookie(HttpResponseMessage response, string name)
+    {
+        Assert.True(response.Headers.TryGetValues("Set-Cookie", out var values));
+        return Assert.Single(
+            values,
+            value => value.StartsWith($"{name}=", StringComparison.Ordinal)
+        );
+    }
+
+    private static string ReadCookieValue(string setCookie, string name)
+    {
+        var start = name.Length + 1;
+        var end = setCookie.IndexOf(';', start);
+        return end < 0 ? setCookie[start..] : setCookie[start..end];
+    }
+
+    private sealed record GuestClient(
+        HttpClient Client,
+        GuestProfile Profile,
+        string GuestCookie,
+        string CsrfCookie,
+        string CsrfToken
+    );
+}

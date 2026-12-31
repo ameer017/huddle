@@ -2,6 +2,7 @@ using Domain.Activities;
 using Domain.Chat;
 using Domain.Guests;
 using Domain.Matchmaking;
+using Domain.Moderation;
 using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +25,12 @@ public class HuddleDbContext : DbContext
     public DbSet<ActivityParticipant> ActivityParticipants => Set<ActivityParticipant>();
     public DbSet<ActivityRound> ActivityRounds => Set<ActivityRound>();
     public DbSet<ActivityResponse> ActivityResponses => Set<ActivityResponse>();
+    public DbSet<ModerationReport> ModerationReports => Set<ModerationReport>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<UserMute> UserMutes => Set<UserMute>();
+    public DbSet<RoomBan> RoomBans => Set<RoomBan>();
+    public DbSet<RoomHostMute> RoomHostMutes => Set<RoomHostMute>();
+    public DbSet<ModerationAuditEvent> ModerationAuditEvents => Set<ModerationAuditEvent>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -301,6 +308,150 @@ public class HuddleDbContext : DbContext
                 .HasOne<GuestSession>()
                 .WithMany()
                 .HasForeignKey(entity => entity.GuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ModerationReport>(report =>
+        {
+            report.ToTable("ModerationReports");
+            report.HasKey(entity => entity.Id);
+            report.Property(entity => entity.Id).ValueGeneratedNever();
+            report.Property(entity => entity.Details).HasMaxLength(ModerationLimits.MaxDetailsLength);
+            report.HasIndex(entity => entity.CreatedAt);
+            report.HasIndex(entity => entity.RoomId);
+            report
+                .HasIndex(entity => new
+                {
+                    entity.ReporterGuestSessionId,
+                    entity.TargetGuestSessionId,
+                    entity.RoomId,
+                })
+                .IsUnique();
+            report
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.ReporterGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            report
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.TargetGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            report
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<UserBlock>(block =>
+        {
+            block.ToTable("UserBlocks");
+            block.HasKey(entity => entity.Id);
+            block.Property(entity => entity.Id).ValueGeneratedNever();
+            block
+                .HasIndex(entity => new { entity.BlockerGuestSessionId, entity.BlockedGuestSessionId })
+                .IsUnique();
+            block
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.BlockerGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            block
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.BlockedGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<UserMute>(mute =>
+        {
+            mute.ToTable("UserMutes");
+            mute.HasKey(entity => entity.Id);
+            mute.Property(entity => entity.Id).ValueGeneratedNever();
+            mute
+                .HasIndex(entity => new
+                {
+                    entity.RoomId,
+                    entity.MuterGuestSessionId,
+                    entity.MutedGuestSessionId,
+                })
+                .IsUnique();
+            mute
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            mute
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.MuterGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            mute
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.MutedGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RoomBan>(ban =>
+        {
+            ban.ToTable("RoomBans");
+            ban.HasKey(entity => entity.Id);
+            ban.Property(entity => entity.Id).ValueGeneratedNever();
+            ban.HasIndex(entity => new { entity.RoomId, entity.GuestSessionId }).IsUnique();
+            ban
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            ban
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.GuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<RoomHostMute>(mute =>
+        {
+            mute.ToTable("RoomHostMutes");
+            mute.HasKey(entity => entity.Id);
+            mute.Property(entity => entity.Id).ValueGeneratedNever();
+            mute.HasIndex(entity => new { entity.RoomId, entity.GuestSessionId }).IsUnique();
+            mute
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            mute
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.GuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ModerationAuditEvent>(auditEvent =>
+        {
+            auditEvent.ToTable("ModerationAuditEvents");
+            auditEvent.HasKey(entity => entity.Id);
+            auditEvent.Property(entity => entity.Id).ValueGeneratedNever();
+            auditEvent.Property(entity => entity.Action).IsRequired().HasMaxLength(32);
+            auditEvent.HasIndex(entity => entity.CreatedAt);
+            auditEvent.HasIndex(entity => entity.RoomId);
+            auditEvent
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.ActorGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            auditEvent
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.TargetGuestSessionId)
+                .OnDelete(DeleteBehavior.Restrict);
+            auditEvent
+                .HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

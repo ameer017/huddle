@@ -47,7 +47,8 @@ Cross-device recovery is not offered for guests. That limitation is a security p
 - Private rooms: join requires a valid, unexpired, unrevoked invitation token and available capacity. The API accepts the token in the request body. Only the host may mint a replacement invite, and that revokes the previous token. SQLite stores the token hash only.
 - Matched rooms: join requires an assigned match ticket for that guest.
 - Host actions: only the current host membership may kick, mute, or close, and only in room types that support hosts.
-- Activity actions: only active participants in the current session may submit, and only in the current phase.
+- Activity actions: only active participants in the current session may submit, and only in the current phase. Activity snapshots hide blocked or muted players, their clues, votes, and answers. A vote against a hidden player is rejected.
+- Participant lists require active room membership. Public room metadata can still be read without joining.
 
 Knowing a room public ID is never sufficient authorization.
 
@@ -68,7 +69,7 @@ Proposed initial limits, to be confirmed in implementation:
 
 ## Abuse controls
 
-Anonymous identity is cheap to recreate. Controls therefore focus on rate, room safety, and reporting rather than on pretending guests are durable accounts.
+Anonymous identity is cheap to recreate. Controls therefore focus on rate, room safety, and reporting rather than on pretending guests are durable accounts. Room bans, blocks, personal mutes, and host mutes are bound to the current guest session. A new guest session is a new identity.
 
 - Rate-limit session creation, room joins, messages, typing, matchmaking, reports, and activity submissions. Chat sends are limited to 30 per minute per IP, typing to 60 per minute per IP, and matchmaking writes to 30 per minute per IP.
 - Use Redis counters so limits survive multiple API instances.
@@ -78,7 +79,7 @@ Anonymous identity is cheap to recreate. Controls therefore focus on rate, room 
 - Record audit events for kicks, bans, report status changes, and invitation revocation.
 - Do not provide unrestricted stranger direct messages in the initial release.
 
-Session-creation friction starts as IP-based rate limits on guest CSRF issue, session creation, and other guest writes. Stronger bot controls can be added if abuse appears. Redis counters should replace the in-memory limiter before the API runs as more than one instance.
+Session-creation friction starts as IP-based rate limits on guest CSRF issue, session creation, and other guest writes. Stronger bot controls can be added if abuse appears. Rate-limit counters live in Redis so they apply across API instances. After a chat or report flood, that IP is blocked from those writes for 60 seconds.
 
 ## CSRF, CORS, and cookies
 

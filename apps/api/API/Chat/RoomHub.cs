@@ -3,6 +3,7 @@ using Application.Chat.Command;
 using Application.Chat.Core;
 using Application.Chat.Queries;
 using Application.Guests.Core;
+using Application.Moderation.Core;
 using Application.Rooms.Core;
 using Domain.Chat;
 using Microsoft.AspNetCore.SignalR;
@@ -17,6 +18,7 @@ public class RoomHub : Hub
     private readonly GuestSessionLookup _sessions;
     private readonly IRoomPresence _presence;
     private readonly RoomPresenceHeartbeat _heartbeat;
+    private readonly RoomHubNotifier _realtime;
 
     public RoomHub(
         GetRoomSnapshot snapshot,
@@ -24,7 +26,8 @@ public class RoomHub : Hub
         SetRoomTyping typing,
         GuestSessionLookup sessions,
         IRoomPresence presence,
-        RoomPresenceHeartbeat heartbeat
+        RoomPresenceHeartbeat heartbeat,
+        RoomHubNotifier realtime
     )
     {
         _snapshot = snapshot;
@@ -33,6 +36,7 @@ public class RoomHub : Hub
         _sessions = sessions;
         _presence = presence;
         _heartbeat = heartbeat;
+        _realtime = realtime;
     }
 
     public override async Task OnConnectedAsync()
@@ -79,17 +83,15 @@ public class RoomHub : Hub
         await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(roomPublicId));
         if (left is { LastConnection: true })
         {
-            await Clients
-                .Group(GroupName(left.RoomPublicId))
-                .SendAsync(
-                    "PresenceChanged",
-                    new PresenceChanged(
-                        left.Guest.PublicId,
-                        left.Guest.Nickname,
-                        left.Guest.AvatarId,
-                        "left"
-                    )
-                );
+            await _realtime.NotifyPresenceAsync(
+                left.RoomPublicId,
+                new PresenceChanged(
+                    left.Guest.PublicId,
+                    left.Guest.Nickname,
+                    left.Guest.AvatarId,
+                    "left"
+                )
+            );
         }
     }
 
@@ -108,7 +110,7 @@ public class RoomHub : Hub
 
         // Stay in the room group without rebuilding the full snapshot on every send.
         await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(publicId));
-        await Clients.Group(GroupName(publicId)).SendAsync("MessageReceived", message);
+        await _realtime.NotifyMessageAsync(publicId, message);
         return message;
     }
 
@@ -140,17 +142,15 @@ public class RoomHub : Hub
             );
             if (previous.LastConnection)
             {
-                await Clients
-                    .Group(GroupName(previous.RoomPublicId))
-                    .SendAsync(
-                        "PresenceChanged",
-                        new PresenceChanged(
-                            previous.Guest.PublicId,
-                            previous.Guest.Nickname,
-                            previous.Guest.AvatarId,
-                            "left"
-                        )
-                    );
+                await _realtime.NotifyPresenceAsync(
+                    previous.RoomPublicId,
+                    new PresenceChanged(
+                        previous.Guest.PublicId,
+                        previous.Guest.Nickname,
+                        previous.Guest.AvatarId,
+                        "left"
+                    )
+                );
             }
         }
 
@@ -164,12 +164,10 @@ public class RoomHub : Hub
 
         if (!alreadyPresent)
         {
-            await Clients
-                .OthersInGroup(GroupName(snapshot.Room.PublicId))
-                .SendAsync(
-                    "PresenceChanged",
-                    new PresenceChanged(guest.PublicId, guest.Nickname!, guest.AvatarId!, "joined")
-                );
+            await _realtime.NotifyPresenceAsync(
+                snapshot.Room.PublicId,
+                new PresenceChanged(guest.PublicId, guest.Nickname!, guest.AvatarId!, "joined")
+            );
         }
 
         try
@@ -195,12 +193,10 @@ public class RoomHub : Hub
             throw ToHubException(exception);
         }
 
-        await Clients
-            .OthersInGroup(GroupName(snapshot.Room.PublicId))
-            .SendAsync(
-                "TypingChanged",
-                new TypingChanged(guest.PublicId, guest.Nickname, guest.AvatarId, typing)
-            );
+        await _realtime.NotifyTypingAsync(
+            snapshot.Room.PublicId,
+            new TypingChanged(guest.PublicId, guest.Nickname, guest.AvatarId, typing)
+        );
     }
 
     private async Task LeavePresenceAsync()
@@ -217,17 +213,15 @@ public class RoomHub : Hub
             return;
         }
 
-        await Clients
-            .Group(GroupName(left.RoomPublicId))
-            .SendAsync(
-                "PresenceChanged",
-                new PresenceChanged(
-                    left.Guest.PublicId,
-                    left.Guest.Nickname,
-                    left.Guest.AvatarId,
-                    "left"
-                )
-            );
+        await _realtime.NotifyPresenceAsync(
+            left.RoomPublicId,
+            new PresenceChanged(
+                left.Guest.PublicId,
+                left.Guest.Nickname,
+                left.Guest.AvatarId,
+                "left"
+            )
+        );
     }
 
     private async Task<Domain.Guests.GuestSession> RequireGuestAsync()
@@ -257,6 +251,10 @@ public class RoomHub : Hub
             RoomNotFoundException => new HubException("Room was not found."),
             RoomAccessDeniedException => new HubException("Room access is denied."),
             RoomNotJoinableException => new HubException("Room is not available."),
+            RoomMutedException => new HubException("You are muted in this room."),
+            RoomBannedException => new HubException("You cannot join this room."),
+            ModerationTargetNotFoundException => new HubException("Participant was not found."),
+            InvalidOperationException invalidOperation => new HubException(invalidOperation.Message),
             ArgumentException argumentException => new HubException(
                 PublicValidationTitle(argumentException)
             ),

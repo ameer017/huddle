@@ -648,6 +648,9 @@ REST examples:
 - `GET /api/trivia/categories`
 - `POST /api/reports`
 - `POST /api/blocks`
+- `POST /api/mutes`
+- `POST /api/rooms/{publicId}/kick`
+- `POST /api/rooms/{publicId}/mute`
 
 SignalR examples:
 

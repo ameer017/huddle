@@ -3,8 +3,11 @@ using Application.Activities.Command;
 using Application.Activities.Core;
 using Application.Activities.Queries;
 using Application.Guests.Core;
+using Application.Moderation.Command;
+using Application.Moderation.Core;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
+using Application.Tests.Moderation;
 using Domain.Activities;
 using Domain.Guests;
 using Domain.Matchmaking;
@@ -28,7 +31,9 @@ internal sealed class ActivityTestHarness
         StartActivity start,
         SubmitActivityAction submit,
         GetActivitySnapshot snapshot,
-        AdvanceActivities advance
+        AdvanceActivities advance,
+        BlockParticipant block,
+        InMemoryModerationStore moderation
     )
     {
         Guests = guests;
@@ -43,6 +48,8 @@ internal sealed class ActivityTestHarness
         Submit = submit;
         Snapshot = snapshot;
         Advance = advance;
+        Block = block;
+        Moderation = moderation;
     }
 
     public InMemoryGuestSessionStore Guests { get; }
@@ -57,6 +64,8 @@ internal sealed class ActivityTestHarness
     public SubmitActivityAction Submit { get; }
     public GetActivitySnapshot Snapshot { get; }
     public AdvanceActivities Advance { get; }
+    public BlockParticipant Block { get; }
+    public InMemoryModerationStore Moderation { get; }
     public List<GuestSessionIssue> Players { get; } = [];
     public string RoomPublicId { get; set; } = "";
     public GuestSessionIssue Host => Players[0];
@@ -75,9 +84,11 @@ internal sealed class ActivityTestHarness
         var clock = new AdjustableTimeProvider(Now);
         var lookup = new GuestSessionLookup(guests, guestTokens, clock);
         var access = new RoomAccess(rooms, clock);
-        var membership = new RoomMembership(rooms, clock);
+        var moderation = new InMemoryModerationStore();
+        var safety = new RoomSafety(moderation, guests, rooms);
+        var membership = new RoomMembership(rooms, safety, clock);
         var loader = new ActivityPlayLoader(sessions);
-        var views = new ActivityViewFactory(guests, activities);
+        var views = new ActivityViewFactory(guests, activities, safety);
         var settings = new ActivitySettings();
         var notifier = new NullActivityNotifier();
         var pending = new EnsurePendingActivity(sessions, activities, rooms, clock);
@@ -123,6 +134,7 @@ internal sealed class ActivityTestHarness
                 views,
                 advance,
                 notifier,
+                safety,
                 clock
             ),
             new GetActivitySnapshot(
@@ -135,7 +147,15 @@ internal sealed class ActivityTestHarness
                 views,
                 advance
             ),
-            advance
+            advance,
+            new BlockParticipant(
+                moderation,
+                lookup,
+                new SharedRoom(guests, access),
+                new AuditWriter(moderation, clock),
+                clock
+            ),
+            moderation
         );
     }
 

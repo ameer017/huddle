@@ -1,5 +1,6 @@
 using Application.Activities.Core;
 using Application.Guests.Core;
+using Application.Moderation.Core;
 using Application.Rooms.Core;
 using Domain.Activities;
 using Domain.Matchmaking;
@@ -16,6 +17,7 @@ public sealed class SubmitActivityAction
     private readonly ActivityViewFactory _views;
     private readonly AdvanceActivities _advance;
     private readonly IActivityNotifier _notifier;
+    private readonly RoomSafety _safety;
     private readonly TimeProvider _clock;
 
     public SubmitActivityAction(
@@ -27,6 +29,7 @@ public sealed class SubmitActivityAction
         ActivityViewFactory views,
         AdvanceActivities advance,
         IActivityNotifier notifier,
+        RoomSafety safety,
         TimeProvider clock
     )
     {
@@ -38,6 +41,7 @@ public sealed class SubmitActivityAction
         _views = views;
         _advance = advance;
         _notifier = notifier;
+        _safety = safety;
         _clock = clock;
     }
 
@@ -89,6 +93,21 @@ public sealed class SubmitActivityAction
                         ?? throw new ActivityNotFoundException();
                     var module = ActivityModuleCatalog.Require(activity.Slug);
                     var publicIds = await _views.ReverseIdsAsync(play, ct);
+                    if (
+                        !string.IsNullOrWhiteSpace(request.TargetPublicId)
+                        && publicIds.TryGetValue(request.TargetPublicId.Trim(), out var targetId)
+                    )
+                    {
+                        var hidden = await _safety.HiddenGuestIdsAsync(guest.Id, room.Id, ct);
+                        if (hidden.Contains(targetId))
+                        {
+                            throw new ArgumentException(
+                                "Vote target is not in this activity.",
+                                nameof(request)
+                            );
+                        }
+                    }
+
                     var response = module.Accept(
                         play,
                         player,

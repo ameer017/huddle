@@ -1,6 +1,8 @@
 using API.Chat;
 using API.Guests;
 using API.RateLimiting;
+using Application.Moderation.Command;
+using Application.Moderation.Core;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Application.Rooms.Queries;
@@ -21,6 +23,8 @@ public class RoomsController : BaseApiController
     private readonly LeaveRoom _leaveRoom;
     private readonly CloseRoom _closeRoom;
     private readonly ReissueInvitation _reissueInvitation;
+    private readonly KickParticipant _kick;
+    private readonly HostMuteParticipant _hostMute;
     private readonly RoomHubNotifier _realtime;
     private readonly ILogger<RoomsController> _logger;
 
@@ -34,6 +38,8 @@ public class RoomsController : BaseApiController
         LeaveRoom leaveRoom,
         CloseRoom closeRoom,
         ReissueInvitation reissueInvitation,
+        KickParticipant kick,
+        HostMuteParticipant hostMute,
         RoomHubNotifier realtime,
         ILogger<RoomsController> logger
     )
@@ -47,6 +53,8 @@ public class RoomsController : BaseApiController
         _leaveRoom = leaveRoom;
         _closeRoom = closeRoom;
         _reissueInvitation = reissueInvitation;
+        _kick = kick;
+        _hostMute = hostMute;
         _realtime = realtime;
         _logger = logger;
     }
@@ -164,6 +172,71 @@ public class RoomsController : BaseApiController
             cancellationToken
         );
         await NotifyAsync(() => _realtime.NotifyClosedAsync(publicId, cancellationToken), publicId);
+        return NoContent();
+    }
+
+    [HttpPost("{publicId}/kick")]
+    [EnableRateLimiting(ApiRateLimiting.ModerationPolicy)]
+    public async Task<IActionResult> Kick(
+        string publicId,
+        [FromBody] ModerationTargetRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        var kicked = await _kick.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            request?.GuestPublicId,
+            cancellationToken
+        );
+        await _realtime.DropGuestAsync(publicId, kicked.PublicId, cancellationToken);
+        await NotifyAsync(
+            async () =>
+            {
+                await _realtime.NotifyGuestAsync(
+                    publicId,
+                    kicked.PublicId,
+                    "ModerationNotice",
+                    new ModerationNotice("kicked", publicId),
+                    cancellationToken
+                );
+                await _realtime.NotifyLeftAsync(publicId, kicked, cancellationToken);
+            },
+            publicId
+        );
+
+        return NoContent();
+    }
+
+    [HttpPost("{publicId}/mute")]
+    [EnableRateLimiting(ApiRateLimiting.ModerationPolicy)]
+    public async Task<IActionResult> HostMute(
+        string publicId,
+        [FromBody] ModerationTargetRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        await _hostMute.ExecuteAsync(
+            GuestSessionContext.GetToken(HttpContext),
+            publicId,
+            request?.GuestPublicId,
+            cancellationToken
+        );
+        if (!string.IsNullOrWhiteSpace(request?.GuestPublicId))
+        {
+            await NotifyAsync(
+                () =>
+                    _realtime.NotifyGuestAsync(
+                        publicId,
+                        request.GuestPublicId.Trim(),
+                        "ModerationNotice",
+                        new ModerationNotice("muted", publicId),
+                        cancellationToken
+                    ),
+                publicId
+            );
+        }
+
         return NoContent();
     }
 

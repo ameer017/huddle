@@ -10,7 +10,7 @@ alwaysApply: true
 - Projects: `API`, `Application`, `Domain`, `Persistence`
 - Solution: `api.sln`
 - Namespaces match folders: `API.Controllers`, `Domain.Guests`, `Persistence`
-- Feature folders use the architecture names: `Guests`, `Rooms`, `Chat`, `Matchmaking`, `Activities`
+- Feature folders use the architecture names: `Guests`, `Rooms`, `Chat`, `Matchmaking`, `Activities`, `Moderation`
 
 ## C# names
 
