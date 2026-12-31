@@ -11,6 +11,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Security trust-boundary tests, hidden-state regression checks, and lobby, chat, and matchmaking performance baselines
 - CI secret scanning with Gitleaks, plus NuGet and pnpm dependency audits
 - Guest report, block, and mute, plus host kick and mute, with audit events and room bans
+- Room snapshots say whether the current guest is host-muted, so a reload can restore the muted composer
 - Host mutes persist across leave and rejoin, kicks drop live presence, and activity snapshots hide blocked or muted players
 - Redis-backed IP rate limits shared across API instances, with flood blocks after chat or report floods
 - Fly Deploy GitHub Action that releases the API to Fly.io after CI succeeds on `main`

@@ -291,7 +291,7 @@ Every hub method:
 
 ### Reconnection
 
-After reconnect, the client calls `GetSnapshot` for room membership, recent messages, presence, typing, and room state. The server re-associates the connection with the guest session and room. Missed events are recovered from the snapshot, not from client memory. A guest who left the room cannot restore membership from the client.
+After reconnect, the client calls `GetSnapshot` for room membership, recent messages, presence, typing, room state, and whether this guest is host-muted. The server re-associates the connection with the guest session and room. Missed events are recovered from the snapshot, not from client memory. A guest who left the room cannot restore membership from the client.
 
 ### Message retention
 

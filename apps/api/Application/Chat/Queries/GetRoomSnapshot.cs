@@ -51,7 +51,11 @@ public sealed class GetRoomSnapshot
     )
     {
         var guest = await _sessions.RequireOnboardedAsync(rawToken, cancellationToken);
-        var (room, _) = await _access.RequireMembershipAsync(publicId, guest, cancellationToken);
+        var (room, membership) = await _access.RequireMembershipAsync(
+            publicId,
+            guest,
+            cancellationToken
+        );
         await _accept.ForRoomAsync(guest.Id, room, cancellationToken);
         var now = _clock.GetUtcNow();
         if (!room.IsActive(now))
@@ -83,12 +87,17 @@ public sealed class GetRoomSnapshot
             )
             .ToList();
 
+        var isMuted =
+            membership.IsMuted
+            || await _safety.IsHostMutedAsync(room.Id, guest.Id, cancellationToken);
+
         return new RoomSnapshot(
             RoomMapper.ToSummary(room, occupancy),
             views,
             messages,
             presence,
-            typing
+            typing,
+            isMuted
         );
     }
 

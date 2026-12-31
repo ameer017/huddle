@@ -140,11 +140,12 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
         await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
 
         await using var guestHub = await ConnectAsync(guest);
-        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        var snapshot = await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
         var mutedSend = await Assert.ThrowsAsync<HubException>(() =>
             guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "back again")
         );
 
+        Assert.True(snapshot.IsMuted);
         Assert.Contains("You are muted in this room.", mutedSend.Message);
     }
 

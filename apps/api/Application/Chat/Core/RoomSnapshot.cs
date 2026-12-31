@@ -8,5 +8,6 @@ public sealed record RoomSnapshot(
     IReadOnlyList<RoomParticipantView> Participants,
     IReadOnlyList<ChatMessageView> Messages,
     IReadOnlyList<PresenceGuest> Presence,
-    IReadOnlyList<PresenceGuest> Typing
+    IReadOnlyList<PresenceGuest> Typing,
+    bool IsMuted
 );
