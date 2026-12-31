@@ -155,8 +155,9 @@ Before a public MVP:
 - Private-room access tests
 - Hidden-state payload tests that fail if trivia answers, Would You Rather votes, or impostor secrets appear in unauthorised views
 - Activity tests that fail if a client can set score or role, submit as another player, or restore a stale round after reconnect
-- Rate-limit tests for chat and session creation
-- Dependency and secret scanning in CI
+- Rate-limit tests for chat and session creation, including Redis sharing across API instances and the chat flood block
+- Hidden-state regression tests for trivia answers, Would You Rather votes, and impostor secrets
+- Dependency and secret scanning in CI: Gitleaks on git history, NuGet vulnerable-package listing, and `pnpm audit` at moderate severity or higher. GitHub secret scanning and push protection are also enabled on the repository.
 
 ## Out of scope for the first release
 

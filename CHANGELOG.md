@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Security trust-boundary tests, hidden-state regression checks, and lobby, chat, and matchmaking performance baselines
+- CI secret scanning with Gitleaks, plus NuGet and pnpm dependency audits
 - Guest report, block, and mute, plus host kick and mute, with audit events and room bans
 - Host mutes persist across leave and rejoin, kicks drop live presence, and activity snapshots hide blocked or muted players
 - Redis-backed IP rate limits shared across API instances, with flood blocks after chat or report floods
@@ -75,6 +77,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Activities page shows player counts, rounds and how each game plays, with Find a match for each game
 
 ### Changed
+
+- Entity Framework Core SQLite packages updated to 8.0.34 so the native SQLite library is no longer on a vulnerable release
 
 - Find the Impostor now starts at 2 players, matching Trivia Battle and Would You Rather
 - Activity snapshots catch up every expired phase so a reconnect restores the round the server clock is actually in
