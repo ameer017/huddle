@@ -41,6 +41,7 @@ export function buildRoomSnapshot(overrides: Partial<RoomSnapshot> = {}): RoomSn
     messages: [buildChatMessage()],
     presence: [owl, me],
     typing: [],
+    isMuted: false,
     ...overrides,
   };
 }
@@ -84,12 +85,25 @@ export function buildFakeConnection({ snapshot = buildRoomSnapshot(), handlers =
   };
 }
 
-/** A fetch for the room endpoints. Only what the room tests need: the CSRF token, lists, joining, leaving and reissuing. */
+/** The API's answer for each failing status, as moderation and join requests get them. */
+const problemTitles: Record<number, string> = {
+  403: "Room access is denied.",
+  404: "Participant was not found.",
+  429: "Too many requests.",
+  500: "Server error.",
+};
+
+/**
+ * A fetch for the room endpoints. Only what the room tests need: the CSRF token, lists, joining, leaving, reissuing,
+ * and the safety actions (report, block, mute, and the host's remove and mute), which answer `moderationStatus` (blocks answer `blockStatus`, the same unless set).
+ */
 export function buildRoomsApiFactory({
   rooms = [buildRoomSummary()] as RoomSummary[],
   mine = [] as RoomSummary[],
   joinStatus = 200,
   invitationToken = "tok_reissued",
+  moderationStatus = 204,
+  blockStatus = undefined as number | undefined,
 } = {}) {
   return vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
@@ -99,8 +113,14 @@ export function buildRoomsApiFactory({
     if (method === "POST" && url.pathname === "/api/presence/heartbeat") return new Response(null, { status: 204 });
     if (method === "GET" && url.pathname === "/api/rooms") return buildJsonResponse(200, rooms);
     if (method === "GET" && url.pathname === "/api/rooms/mine") return buildJsonResponse(200, mine);
+    if (method === "POST" && /^\/api\/(reports|blocks|mutes)$|\/(kick|mute)$/.test(url.pathname)) {
+      const status = url.pathname === "/api/blocks" ? (blockStatus ?? moderationStatus) : moderationStatus;
+      if (status === 204) return new Response(null, { status: 204 });
+      return buildJsonResponse(status, { title: problemTitles[status] ?? "Error", status });
+    }
     if (method === "POST" && /\/join$/.test(url.pathname)) {
       if (joinStatus === 409) return buildJsonResponse(409, { title: "Room is full.", status: 409 });
+      if (joinStatus === 403) return buildJsonResponse(403, { title: "You cannot join this room.", status: 403 });
       if (joinStatus === 404) return buildJsonResponse(404, { title: "Room was not found.", status: 404 });
       return buildJsonResponse(200, rooms[0] ?? mine[0] ?? buildRoomSummary());
     }

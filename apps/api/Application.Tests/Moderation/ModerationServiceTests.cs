@@ -131,7 +131,11 @@ public class ModerationServiceTests
         await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
 
         await harness.HostMute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+        var guestSnapshot = await harness.Snapshot.ExecuteAsync(guest.RawToken, created.PublicId);
+        var hostSnapshot = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
 
+        Assert.True(guestSnapshot.IsMuted);
+        Assert.False(hostSnapshot.IsMuted);
         await Assert.ThrowsAsync<RoomMutedException>(() =>
             harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, "still here")
         );

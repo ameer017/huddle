@@ -189,19 +189,21 @@ public class RoomsController : BaseApiController
             request?.GuestPublicId,
             cancellationToken
         );
-        await _realtime.DropGuestAsync(publicId, kicked.PublicId, cancellationToken);
+        // NotifyGuestAsync looks up connections in presence, so the kicked guest has to hear this before they are dropped.
         await NotifyAsync(
-            async () =>
-            {
-                await _realtime.NotifyGuestAsync(
+            () =>
+                _realtime.NotifyGuestAsync(
                     publicId,
                     kicked.PublicId,
                     "ModerationNotice",
                     new ModerationNotice("kicked", publicId),
                     cancellationToken
-                );
-                await _realtime.NotifyLeftAsync(publicId, kicked, cancellationToken);
-            },
+                ),
+            publicId
+        );
+        await _realtime.DropGuestAsync(publicId, kicked.PublicId, cancellationToken);
+        await NotifyAsync(
+            () => _realtime.NotifyLeftAsync(publicId, kicked, cancellationToken),
             publicId
         );
 

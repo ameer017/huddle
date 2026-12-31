@@ -56,6 +56,8 @@ const hubErrors: [RegExp, RoomErrorKind][] = [
   [/Room access is denied/i, "forbidden"],
   [/Guest session is not active|Onboarding is required|Age attestation is required/i, "unauthorized"],
   [/Too many requests/i, "rateLimited"],
+  [/You are muted in this room/i, "muted"],
+  [/You cannot join this room/i, "banned"],
   // The API's own wording when a message is empty, too long, or has characters it refuses.
   [/(^|HubException: )Message (is required|must be|contains invalid)/i, "invalid"],
 ];

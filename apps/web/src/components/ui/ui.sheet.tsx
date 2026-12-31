@@ -23,6 +23,11 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), texta
  */
 export function Sheet({ open, onClose, labelledBy, describedBy, role = "dialog", className, children }: SheetProps) {
   const panel = useRef<HTMLDivElement>(null);
+  // Read through a ref so a new onClose on each render doesn't re-run the focus effect and pull focus out of a field.
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -31,7 +36,7 @@ export function Sheet({ open, onClose, labelledBy, describedBy, role = "dialog",
     target?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        onClose();
+        closeRef.current();
         return;
       }
       if (event.key !== "Tab" || !panel.current) return;
@@ -59,7 +64,7 @@ export function Sheet({ open, onClose, labelledBy, describedBy, role = "dialog",
       document.removeEventListener("keydown", onKey);
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
   return (
