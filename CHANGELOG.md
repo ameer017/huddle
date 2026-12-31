@@ -78,6 +78,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Architecture docs now describe the current system and keep only the risks that are still open
 - Entity Framework Core SQLite packages updated to 8.0.34 so the native SQLite library is no longer on a vulnerable release
 
 - Find the Impostor now starts at 2 players, matching Trivia Battle and Would You Rather
