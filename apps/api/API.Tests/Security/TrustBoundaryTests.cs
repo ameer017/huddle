@@ -9,12 +9,13 @@ using Application.Guests.Core;
 using Application.Matchmaking.Core;
 using Application.Moderation.Core;
 using Application.Rooms.Core;
-using Domain.Rooms;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Persistence;
 
 namespace API.Tests.Security;
 
@@ -28,12 +29,23 @@ public class TrustBoundaryTests
         var guest = await OnboardAsync("Rio", "bear", factory);
         var created = await CreateRoomAsync(host, "Pax and friends", "private", 8);
 
-        factory.Clock.Advance(RoomLimits.Lifetime + TimeSpan.FromMinutes(1));
+        using (var scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<HuddleDbContext>();
+            var invitation = Assert.Single(await db.RoomInvitations.ToListAsync());
+            db.Entry(invitation).Property(item => item.ExpiresAt).CurrentValue = factory
+                .Clock.GetUtcNow()
+                .AddMinutes(-1);
+            await db.SaveChangesAsync();
+        }
+
+        var hostView = await host.Client.GetAsync($"/api/rooms/{created.PublicId}");
         var response = await guest.Client.PostAsync(
             "/api/invitations/join",
             JsonBody(new JoinInvitationRequest(created.InvitationToken ?? ""))
         );
 
+        Assert.Equal(HttpStatusCode.OK, hostView.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
@@ -146,6 +158,7 @@ public class TrustBoundaryTests
         );
 
         Assert.Equal(HttpStatusCode.TooManyRequests, report.StatusCode);
+        Assert.Equal("application/problem+json", report.Content.Headers.ContentType?.MediaType);
     }
 
     [Fact]

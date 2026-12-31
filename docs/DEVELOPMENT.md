@@ -199,7 +199,7 @@ docker compose down -v
 
 ## CI
 
-GitHub Actions lints commit messages, starts Redis with Compose and waits for it to become healthy, then restores, builds, and tests the backend. Recorded lobby, chat, and matchmaking baselines live in `docs/PERFORMANCE.md`. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`. After CI succeeds on `main`, the Fly Deploy workflow builds and releases the API to `api-huddle`. That workflow reads the `FLY_API_TOKEN` repository secret. Netlify continues to deploy the web app from its own GitHub connection.
+GitHub Actions lints commit messages, scans git history with Gitleaks, fails on vulnerable NuGet packages or `pnpm audit` findings at moderate severity or higher, starts Redis with Compose and waits for it to become healthy, then restores, builds, and tests the backend. Recorded lobby, chat, and matchmaking baselines live in `docs/PERFORMANCE.md`. The frontend job installs `apps/web` with the frozen lockfile, then runs `pnpm lint`, `pnpm build` and `pnpm test`. After CI succeeds on `main`, the Fly Deploy workflow builds and releases the API to `api-huddle`. That workflow reads the `FLY_API_TOKEN` repository secret. Netlify continues to deploy the web app from its own GitHub connection.
 
 ## Test deploy
 

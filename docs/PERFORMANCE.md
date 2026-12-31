@@ -6,12 +6,12 @@ Recorded on 31 December 2026 from a local Release run:
 
 | Path | Samples | Median | p95 | Max |
 | --- | --- | --- | --- | --- |
-| `GET /api/rooms` | 20 | 9.3 ms | 37.3 ms | 37.8 ms |
-| `GET /api/presence` | 20 | 17.8 ms | 27.3 ms | 39.4 ms |
-| Room chat send to receive | 20 | 68.5 ms | 120.4 ms | 173.6 ms |
-| Quick-match pair formation | 5 | 241.4 ms | 436.8 ms | 436.8 ms |
+| `GET /api/rooms` | 20 | 8.7 ms | 49.9 ms | 64.7 ms |
+| `GET /api/presence` | 20 | 21.1 ms | 37.3 ms | 41.7 ms |
+| Room chat send to receive | 20 | 64.2 ms | 100.3 ms | 286.7 ms |
+| Quick-match pair formation | 20 | 226.6 ms | 493.4 ms | 1042.0 ms |
 
-The tests fail only on generous ceilings so CI stays stable: lobby and chat p95 under 2 seconds, matchmaking pair p95 under 12 seconds.
+Matchmaking samples include the ticket poll loop, which waits 50 ms between `GET /api/matchmaking/tickets/current` checks. CI does not rewrite this table. The tests fail only on generous ceilings so CI stays stable: lobby and chat p95 under 2 seconds, matchmaking pair p95 under 12 seconds.
 
 Run the checks with:
 

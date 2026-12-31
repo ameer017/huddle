@@ -38,6 +38,16 @@ public class HiddenStateRegressionTests : IAsyncLifetime
 
         AssertHiddenTrivia(hostBody, question.CorrectIndex);
         AssertHiddenTrivia(guestBody, question.CorrectIndex);
+        using var hostDocument = JsonDocument.Parse(hostBody);
+        using var guestDocument = JsonDocument.Parse(guestBody);
+        Assert.Equal(
+            JsonValueKind.Null,
+            hostDocument.RootElement.GetProperty("privateState").GetProperty("optionIndex").ValueKind
+        );
+        Assert.Equal(
+            JsonValueKind.Null,
+            guestDocument.RootElement.GetProperty("privateState").GetProperty("optionIndex").ValueKind
+        );
     }
 
     [Fact]
@@ -49,7 +59,9 @@ public class HiddenStateRegressionTests : IAsyncLifetime
         await SubmitAsync(host, room, new { vote = "a" });
 
         var guestBody = await ReadAsync(guest, room);
+        var hostBody = await ReadAsync(host, room);
         using var document = JsonDocument.Parse(guestBody);
+        using var hostDocument = JsonDocument.Parse(hostBody);
         var publicState = document.RootElement.GetProperty("publicState");
 
         Assert.Equal(JsonValueKind.Null, publicState.GetProperty("votes").ValueKind);
@@ -57,6 +69,14 @@ public class HiddenStateRegressionTests : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, publicState.GetProperty("votesB").ValueKind);
         Assert.DoesNotContain("\"vote\":\"a\"", Compact(guestBody), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("secretState", guestBody, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(
+            "a",
+            hostDocument.RootElement.GetProperty("privateState").GetProperty("vote").GetString()
+        );
+        Assert.Equal(
+            JsonValueKind.Null,
+            document.RootElement.GetProperty("privateState").GetProperty("vote").ValueKind
+        );
     }
 
     [Fact]
@@ -87,6 +107,13 @@ public class HiddenStateRegressionTests : IAsyncLifetime
                     document.RootElement.GetProperty("privateState").GetProperty("word").ValueKind
                 );
                 Assert.DoesNotContain(secret.Word, body, StringComparison.OrdinalIgnoreCase);
+            }
+            else
+            {
+                Assert.Equal(
+                    secret.Word,
+                    document.RootElement.GetProperty("privateState").GetProperty("word").GetString()
+                );
             }
         }
     }

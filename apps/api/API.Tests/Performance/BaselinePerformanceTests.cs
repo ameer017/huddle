@@ -81,7 +81,7 @@ public class BaselinePerformanceTests : IAsyncLifetime
     public async Task Matchmaking_pair_records_a_baseline()
     {
         var samples = new List<double>();
-        for (var index = 0; index < 5; index++)
+        for (var index = 0; index < 20; index++)
         {
             var first = await OnboardAsync($"Ann{index}", "fox");
             var second = await OnboardAsync($"Ben{index}", "bear");

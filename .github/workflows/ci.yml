@@ -41,6 +41,52 @@ jobs:
             pnpm exec commitlint --from ${{ github.event.before }} --to ${{ github.sha }} --verbose
           fi
 
+  security:
+    name: Security
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan git history for secrets
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src ghcr.io/gitleaks/gitleaks:v8.30.1 \
+            detect --source /src --verbose --redact --exit-code 1
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Scan backend packages
+        run: |
+          dotnet restore apps/api/api.sln
+          report="$(dotnet list apps/api/api.sln package --vulnerable --include-transitive)"
+          printf '%s\n' "$report"
+          if printf '%s\n' "$report" | grep -q "has the following vulnerable packages"; then
+            echo "Vulnerable NuGet packages found."
+            exit 1
+          fi
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            apps/web/pnpm-lock.yaml
+
+      - name: Scan frontend packages
+        run: |
+          pnpm audit --audit-level=moderate
+          pnpm --dir apps/web audit --audit-level=moderate
+
   infrastructure:
     name: Infrastructure
     runs-on: ubuntu-latest
