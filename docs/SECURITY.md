@@ -69,17 +69,20 @@ Proposed initial limits, to be confirmed in implementation:
 
 ## Abuse controls
 
-Anonymous identity is cheap to recreate. Controls therefore focus on rate, room safety, and reporting rather than on pretending guests are durable accounts. Room bans, blocks, personal mutes, and host mutes are bound to the current guest session. A new guest session is a new identity.
+Anonymous identity is cheap to recreate. Logout, a cleared cookie, or session expiry creates a new guest identity. Room bans, blocks, personal mutes, and host mutes bind to the current guest session, so the same person can return as someone else. That residual limit is accepted for the public MVP. Controls focus on rate, room safety, and reporting. They do not make guest identity durable.
 
-- Rate-limit session creation, room joins, messages, typing, matchmaking, reports, and activity submissions. Chat sends are limited to 30 per minute per IP, typing to 60 per minute per IP, and matchmaking writes to 30 per minute per IP.
-- Use Redis counters so limits survive multiple API instances.
-- Add slow-mode or temporary send blocks after flooding.
-- Allow guests to leave, mute, block, and report.
-- Allow hosts to remove participants from private rooms.
-- Record audit events for kicks, bans, report status changes, and invitation revocation.
-- Do not provide unrestricted stranger direct messages in the initial release.
+The public MVP keeps these controls in place:
 
-Session-creation friction starts as IP-based rate limits on guest CSRF issue, session creation, and other guest writes. Stronger bot controls can be added if abuse appears. Rate-limit counters live in Redis so they apply across API instances. After a chat or report flood, that IP is blocked from those writes for 60 seconds.
+- Redis-backed IP rate limits, shared across API instances, on a 60-second window: 10 guest session create-or-recover requests, 30 other guest writes, 30 CSRF issues, 30 room writes, 30 room joins, 30 chat sends, 60 typing events, 30 hub connects, 30 matchmaking writes, 30 activity writes, 10 reports, and 30 moderation writes per minute.
+- A 60-second flood block on chat sends and reports from the same IP after those writes exceed their limit. REST report writes and SignalR chat sends share that Redis flood key.
+- Guest leave, mute, block, and report.
+- Host kick and mute. A kick writes a room ban for that guest session. A host mute still applies if that guest leaves and rejoins on the same session.
+- Audit events for reports, blocks, mutes, host mutes, kicks, bans, room close, and invitation revocation.
+- No unrestricted stranger direct messages.
+
+Session-creation friction is the IP rate limit on guest CSRF issue, session create-or-recover, and other guest writes. Production reads the client IP from the reverse-proxy forwarded headers.
+
+MVP decision: the current rate limits, flood blocks, reports, blocks, mutes, and host tools are enough for a public MVP while no observed abuse shows they are too weak. Stronger bot or session-creation friction, such as a CAPTCHA, can be added later if abuse appears or a later review finds these limits too weak. Device fingerprinting and hardware-backed identity stay out of scope.
 
 ## CSRF, CORS, and cookies
 
@@ -156,12 +159,14 @@ Before a public MVP:
 - Hidden-state payload tests that fail if trivia answers, Would You Rather votes, or impostor secrets appear in unauthorised views
 - Activity tests that fail if a client can set score or role, submit as another player, or restore a stale round after reconnect
 - Rate-limit tests for chat and session creation, including Redis sharing across API instances and the chat flood block
+- Session-scoped ban tests that a kicked guest session cannot rejoin, and that a later guest session is a new identity
 - Hidden-state regression tests for trivia answers, Would You Rather votes, and impostor secrets
 - Dependency and secret scanning in CI: Gitleaks on git history, NuGet vulnerable-package listing, and `pnpm audit` at moderate severity or higher. GitHub secret scanning and push protection are also enabled on the repository.
 
 ## Out of scope for the first release
 
 - End-to-end encrypted chat
+- Device fingerprinting
 - Hardware-backed device identity
 - Full trust-and-safety console
 - Cross-device guest recovery

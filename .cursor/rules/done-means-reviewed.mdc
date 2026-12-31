@@ -1,0 +1,24 @@
+---
+description: Do not call work done until it has been written, audited, and reviewed
+alwaysApply: true
+---
+
+# Done means reviewed
+
+Do not tell the user the work is done until this pass is complete:
+
+1. Write the change.
+2. Audit it against the issue, the current code, and the docs. Check behaviour, status codes, limits, and claims in docs.
+3. Review the diff as if someone else wrote it. Look for missing assertions, leftover inaccuracies, and docs that no longer match the code.
+4. Fix what that review finds, then audit and review again.
+5. Only then report completion.
+
+Passing tests is not enough. If the review finds a problem, keep working. Do not hand the first draft to the user and wait for them to find the gaps.
+
+```text
+# BAD
+Tests passed. The issue is done.
+
+# GOOD
+Wrote the change, checked it against the code and docs, reviewed the diff, fixed the findings, and re-checked. Then report what landed.
+```

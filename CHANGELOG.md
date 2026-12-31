@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Session-scoped room ban test: a kicked guest session cannot rejoin, and a later guest session is a new identity
 - Security trust-boundary tests, hidden-state regression checks, and lobby, chat, and matchmaking performance baselines
 - CI secret scanning with Gitleaks, plus NuGet and pnpm dependency audits
 - Guest report, block, and mute, plus host kick and mute, with audit events and room bans
@@ -78,6 +79,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Security and architecture docs now record the residual anonymous-abuse limit: a new guest session is a new identity, the public MVP keeps the current rate limits and moderation tools, and device fingerprinting stays out of scope
 - Architecture docs now describe the current system and keep only the risks that are still open
 - Entity Framework Core SQLite packages updated to 8.0.34 so the native SQLite library is no longer on a vulnerable release
 
