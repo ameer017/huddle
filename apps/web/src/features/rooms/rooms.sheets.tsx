@@ -3,11 +3,13 @@
 import { useId, useState } from "react";
 import { Badge } from "@/components/ui/ui.badge";
 import { Button } from "@/components/ui/ui.button";
+import { Icon } from "@/components/ui/ui.icon";
 import { Sheet } from "@/components/ui/ui.sheet";
 import { StatusDot } from "@/components/ui/ui.status-dot";
 import { GuestAvatar } from "@/features/guest/guest.avatar";
 import { useInternationalization } from "@/internationalization/internationalization.provider";
 import { cx } from "@/lib/lib.cx";
+import type { RoomParticipant } from "./rooms.api";
 import type { LiveRoom } from "./rooms.live-state";
 import { DoorTile } from "./rooms.door";
 import { InviteTicket, PublicRoomTicket } from "./rooms.invite-ticket";
@@ -19,8 +21,9 @@ import { useCloseRoom, useReissueInvitation } from "./rooms.use-rooms";
 /**
  * Who's in the room: everyone with a seat, connected people first with a green dot ("Here"),
  * members who stepped away after them ("Away").
+ * With `onPick`, everyone else is a button that opens mute, block and report.
  */
-export function PeopleList({ room, myId }: { room: LiveRoom; myId: string | undefined }) {
+export function PeopleList({ room, myId, onPick }: { room: LiveRoom; myId: string | undefined; onPick?: (person: RoomParticipant) => void }) {
   const { t } = useInternationalization();
   const presentIds = new Set(room.presence.map((person) => person.publicId));
   const people = [...room.participants].sort((a, b) => Number(presentIds.has(b.publicId)) - Number(presentIds.has(a.publicId)));
@@ -28,8 +31,9 @@ export function PeopleList({ room, myId }: { room: LiveRoom; myId: string | unde
     <ul className="flex flex-col">
       {people.map((person) => {
         const here = presentIds.has(person.publicId);
-        return (
-          <li key={person.publicId} className="flex items-center gap-3 border-b border-line py-2.5 last:border-b-0">
+        const pickable = Boolean(onPick) && person.publicId !== myId;
+        const content = (
+          <>
             <span className="relative">
               <GuestAvatar avatarId={person.avatarId} nickname={person.nickname} size={40} decorative className={cx(!here && "opacity-60")} />
               <span className="absolute -bottom-0.5 -inset-e-0.5 rounded-full bg-surface p-0.75">
@@ -44,6 +48,24 @@ export function PeopleList({ room, myId }: { room: LiveRoom; myId: string | unde
               </span>
               <span className={cx("text-[13px] font-semibold", here ? "text-ok-fg" : "text-muted")}>{t(here ? "rooms.room.here" : "rooms.room.away")}</span>
             </span>
+            {pickable ? <Icon name="forward" size={18} strokeWidth={2.2} className="shrink-0 text-muted rtl:-scale-x-100" /> : null}
+          </>
+        );
+        return (
+          <li key={person.publicId} className="border-b border-line last:border-b-0">
+            {pickable ? (
+              <button
+                type="button"
+                onClick={() => onPick?.(person)}
+                aria-haspopup="dialog"
+                aria-label={t("safety.openPerson", { name: person.nickname })}
+                className="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-[var(--radius-control)] px-2 py-2.5 text-start hover:bg-elevated"
+              >
+                {content}
+              </button>
+            ) : (
+              <div className="flex items-center gap-3 py-2.5">{content}</div>
+            )}
           </li>
         );
       })}
@@ -51,7 +73,7 @@ export function PeopleList({ room, myId }: { room: LiveRoom; myId: string | unde
   );
 }
 
-export function PeopleSheet({ open, onClose, room, myId }: { open: boolean; onClose: () => void; room: LiveRoom; myId: string | undefined }) {
+export function PeopleSheet({ open, onClose, room, myId, onPick }: { open: boolean; onClose: () => void; room: LiveRoom; myId: string | undefined; onPick?: (person: RoomParticipant) => void }) {
   const { t } = useInternationalization();
   const titleId = useId();
   return (
@@ -63,8 +85,9 @@ export function PeopleSheet({ open, onClose, room, myId }: { open: boolean; onCl
           </h2>
           <p className="mt-1 text-sm text-muted">{t("rooms.seatsTaken", { count: room.room.occupancy, capacity: room.room.capacity })}</p>
           <SeatDots occupancy={room.room.occupancy} capacity={room.room.capacity} className="mt-2" />
+          {onPick && room.participants.length > 1 ? <p className="mt-2 text-[13px] font-semibold text-muted">{t("safety.tapHint")}</p> : null}
         </div>
-        <PeopleList room={room} myId={myId} />
+        <PeopleList room={room} myId={myId} onPick={onPick} />
         <Button variant="secondary" size="lg" onClick={onClose} data-autofocus>
           {t("rooms.room.close")}
         </Button>

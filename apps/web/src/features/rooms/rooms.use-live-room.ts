@@ -17,9 +17,17 @@ import { roomKeys } from "./rooms.queries";
  * - reconnecting: the connection dropped and is coming back; sending waits
  * - offline: it gave up; "Try again" starts over
  * - closed: the host closed the room, or it expired (also while you're in it)
+ * - removed: the host took this guest out of the room
  * - failed: the room can't be opened (see `failure`)
  */
-export type LiveRoomStatus = "joining" | "live" | "reconnecting" | "offline" | "closed" | "failed";
+export type LiveRoomStatus = "joining" | "live" | "reconnecting" | "offline" | "closed" | "removed" | "failed";
+
+/** Reads a ModerationNotice: the host removed or muted this guest. */
+export function readModerationNotice(raw: unknown): "kicked" | "muted" | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const action = (raw as Record<string, unknown>).action;
+  return action === "kicked" || action === "muted" ? action : null;
+}
 
 /** The API forgets someone is typing after 8 seconds; the screen does the same in case "stopped" never arrives. */
 export const TYPING_TTL_MS = 8_000;
@@ -48,6 +56,8 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
   const [status, setStatus] = useState<LiveRoomStatus>("joining");
   const [failure, setFailure] = useState<RoomErrorKind | null>(null);
   const [attempt, setAttempt] = useState(0);
+  /** The host muted this guest: they can read but not send. The API only says so live, or when a send is refused. */
+  const [mutedByHost, setMutedByHost] = useState(false);
   const connectionRef = useRef<RoomConnection | null>(null);
   const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
 
@@ -169,6 +179,12 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
         timers.set(id, setTimeout(() => change((current) => removeTyping(current, id)), TYPING_TTL_MS));
       });
       target.on("RoomClosed", () => active && setStatus("closed"));
+      target.on("ModerationNotice", (raw) => {
+        if (!active) return;
+        const notice = readModerationNotice(raw);
+        if (notice === "kicked") setStatus("removed");
+        if (notice === "muted") setMutedByHost(true);
+      });
       target.onReconnecting(() => active && setStatus("reconnecting"));
       target.onReconnected(() => {
         // A new connection has to join the room again; the fresh snapshot fills in anything missed.
@@ -247,7 +263,11 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
         return null;
       } catch (error) {
         if (pending?.pendingId) update((current) => dropPendingMessage(current, pending.pendingId!));
-        return hubErrorKind(error);
+        const kind = hubErrorKind(error);
+        if (kind === "muted") setMutedByHost(true);
+        // A removed guest is dropped from the room without a notice reaching them, so their next send is refused as not found.
+        if (kind === "notFound") setStatus("removed");
+        return kind;
       }
     },
     [baseUrl, publicId, queryClient, update],
@@ -276,5 +296,5 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
 
   useEffect(() => () => clearTimeout(typingState.current.idle), []);
 
-  return { room, status, failure, retry, send, typing, stopTyping };
+  return { room, status, failure, retry, send, typing, stopTyping, mutedByHost };
 }

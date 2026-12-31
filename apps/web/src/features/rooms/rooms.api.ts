@@ -50,9 +50,11 @@ export type CreateRoomInput = { title: string; type: "public" | "private"; capac
  * - unavailable: the room closed or expired (other 409)
  * - invalid: the API refused what we sent (400)
  * - rateLimited: too many requests in a short time (429)
+ * - muted: the host muted this guest, so they can't send here (403 "You are muted in this room.")
+ * - banned: the host removed this guest, so they can't come back in (403 "You cannot join this room.")
  * - unreachable / server: no answer, or any other answer
  */
-export type RoomErrorKind = "unauthorized" | "notFound" | "forbidden" | "full" | "unavailable" | "invalid" | "rateLimited" | "unreachable" | "server";
+export type RoomErrorKind = "unauthorized" | "notFound" | "forbidden" | "full" | "unavailable" | "invalid" | "rateLimited" | "muted" | "banned" | "unreachable" | "server";
 
 export class RoomApiError extends Error {
   readonly kind: RoomErrorKind;
@@ -70,12 +72,12 @@ export function isRoomApiError(error: unknown, kind?: RoomErrorKind): error is R
   return error instanceof RoomApiError && (kind === undefined || error.kind === kind);
 }
 
-function failure(status: number, body: unknown): RoomApiError {
+export function roomFailure(status: number, body: unknown): RoomApiError {
+  const title = isRecord(body) && typeof body.title === "string" ? body.title : "";
   if (status === 401) return new RoomApiError("unauthorized", status);
-  if (status === 403) return new RoomApiError("forbidden", status);
+  if (status === 403) return new RoomApiError(/muted/i.test(title) ? "muted" : /cannot join/i.test(title) ? "banned" : "forbidden", status);
   if (status === 404) return new RoomApiError("notFound", status);
   if (status === 409) {
-    const title = isRecord(body) && typeof body.title === "string" ? body.title : "";
     return new RoomApiError(/full/i.test(title) ? "full" : "unavailable", status);
   }
   if (status === 400) return new RoomApiError("invalid", status);
@@ -84,7 +86,7 @@ function failure(status: number, body: unknown): RoomApiError {
 }
 
 /** The shared request helpers report "unreachable" as a guest error; rooms use their own kinds. */
-async function guard<T>(run: () => Promise<T>): Promise<T> {
+export async function guard<T>(run: () => Promise<T>): Promise<T> {
   try {
     return await run();
   } catch (error) {
@@ -143,7 +145,7 @@ export function parseRoomSnapshot(body: unknown): RoomSnapshot | null {
 }
 
 function summaryFrom(response: Response, body: unknown): RoomSummary {
-  if (!response.ok) throw failure(response.status, body);
+  if (!response.ok) throw roomFailure(response.status, body);
   const room = parseRoomSummary(body);
   if (!room) throw new RoomApiError("server", response.status);
   return room;
@@ -152,7 +154,7 @@ function summaryFrom(response: Response, body: unknown): RoomSummary {
 async function listRooms(baseUrl: string, path: string, options: ApiOptions): Promise<RoomSummary[]> {
   const response = await send(`${baseUrl}${path}`, { method: "GET" }, options);
   const body = await readJson(response);
-  if (!response.ok) throw failure(response.status, body);
+  if (!response.ok) throw roomFailure(response.status, body);
   const rooms = parseList(body, parseRoomSummary);
   if (!rooms) throw new RoomApiError("server", response.status);
   return rooms;
@@ -215,9 +217,15 @@ export function joinInvitation(baseUrl: string, token: string, options: ApiOptio
   });
 }
 
-async function postNoContent(baseUrl: string, path: string, options: ApiOptions): Promise<void> {
-  const { response, body } = await sendProtected(baseUrl, path, { method: "POST" }, options);
-  if (!response.ok) throw failure(response.status, body);
+async function postNoContent(baseUrl: string, path: string, options: ApiOptions, payload?: unknown): Promise<void> {
+  const init: RequestInit = payload === undefined ? { method: "POST" } : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) };
+  const { response, body } = await sendProtected(baseUrl, path, init, options);
+  if (!response.ok) throw roomFailure(response.status, body);
+}
+
+/** A POST that sends JSON and expects no content back, with the room error kinds. */
+export function postRoomAction(baseUrl: string, path: string, payload: unknown, options: ApiOptions = {}): Promise<void> {
+  return guard(() => postNoContent(baseUrl, path, options, payload));
 }
 
 /** Leaves a room. Leaving one that's already gone counts as done. */
