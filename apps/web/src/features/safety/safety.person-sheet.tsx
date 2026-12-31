@@ -17,7 +17,11 @@ import {
   REPORT_REASONS,
   type ReportReason,
 } from "./safety.api";
-import { useModeration, type ModerationAction } from "./safety.use-moderation";
+import {
+  needsNote,
+  useModeration,
+  type ModerationAction,
+} from "./safety.use-moderation";
 
 /** What the room shows after an action: a short note under the header. */
 export type SafetyNotice = { key: MessageKey; name: string };
@@ -25,7 +29,7 @@ export type SafetyNotice = { key: MessageKey; name: string };
 type View =
   | { kind: "actions" }
   | { kind: "report" }
-  | { kind: "sent"; blocked: boolean }
+  | { kind: "sent"; blocked: boolean; blockFailed: boolean }
   | { kind: "confirm"; action: ModerationAction };
 
 const reasonLabels: Record<ReportReason, MessageKey> = {
@@ -203,6 +207,7 @@ export function PersonSheet({
   const titleId = useId();
   const bodyId = useId();
   const detailsId = useId();
+  const noteHintId = useId();
   const [view, setView] = useState<View>({ kind: "actions" });
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [details, setDetails] = useState("");
@@ -211,9 +216,12 @@ export function PersonSheet({
   const body = useRef<HTMLDivElement>(null);
 
   // Each step of the sheet moves focus to its own starting point, so keyboard and screen-reader users follow along.
+  // A retried block that goes through counts as a new step too, since its button goes away.
+  const step =
+    view.kind === "sent" && !view.blockFailed ? "sent-done" : view.kind;
   useEffect(() => {
     body.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-  }, [view.kind]);
+  }, [step]);
 
   const name = person?.nickname ?? "";
 
@@ -236,6 +244,9 @@ export function PersonSheet({
   };
 
   const confirm = view.kind === "confirm" ? confirms[view.action] : null;
+  const noteRequired = reason === "other";
+  const missingNote = needsNote(reason, details);
+  const canSend = reason !== null && !missingNote;
 
   return (
     <Sheet
@@ -415,12 +426,12 @@ export function PersonSheet({
               className="flex flex-col gap-4"
               onSubmit={(event) => {
                 event.preventDefault();
-                if (!reason || report.isPending) return;
+                if (!reason || missingNote || report.isPending) return;
                 report.mutate(
                   { reason, details, alsoBlock },
                   {
-                    onSuccess: ({ blocked }) =>
-                      setView({ kind: "sent", blocked }),
+                    onSuccess: ({ blocked, blockFailed }) =>
+                      setView({ kind: "sent", blocked, blockFailed }),
                   },
                 );
               }}
@@ -488,12 +499,23 @@ export function PersonSheet({
                 >
                   {t("safety.detailsLabel")}{" "}
                   <span className="font-semibold text-muted">
-                    {t("safety.optional")}
+                    {t(noteRequired ? "safety.required" : "safety.optional")}
                   </span>
                 </label>
+                {noteRequired ? (
+                  <p
+                    id={noteHintId}
+                    className="text-[13px] font-semibold leading-snug text-muted"
+                  >
+                    {t("safety.otherNeedsNote")}
+                  </p>
+                ) : null}
                 <textarea
                   id={detailsId}
                   rows={3}
+                  required={noteRequired}
+                  aria-required={noteRequired}
+                  aria-describedby={noteRequired ? noteHintId : undefined}
                   value={details}
                   maxLength={REPORT_DETAILS_MAX}
                   placeholder={t("safety.detailsPlaceholder")}
@@ -513,12 +535,18 @@ export function PersonSheet({
               </label>
               <Button
                 type="submit"
-                variant={reason ? "danger" : "secondary"}
+                variant={canSend ? "danger" : "secondary"}
                 size="lg"
-                unavailable={!reason}
+                unavailable={!canSend}
                 loading={report.isPending}
               >
-                {t(reason ? "safety.sendReport" : "safety.pickReason")}
+                {t(
+                  !reason
+                    ? "safety.pickReason"
+                    : missingNote
+                      ? "safety.addNote"
+                      : "safety.sendReport",
+                )}
               </Button>
             </form>
           ) : null}
@@ -548,7 +576,37 @@ export function PersonSheet({
                   )}
                 </p>
               </div>
+              {view.blockFailed ? (
+                <>
+                  <ErrorNote>
+                    {t(
+                      act.isError
+                        ? errorKey(act.error)
+                        : "safety.blockDidntGoThrough",
+                      { name },
+                    )}
+                  </ErrorNote>
+                  <Button
+                    variant="danger"
+                    size="lg"
+                    loading={act.isPending}
+                    onClick={() =>
+                      act.mutate("block", {
+                        onSuccess: () =>
+                          setView({
+                            kind: "sent",
+                            blocked: true,
+                            blockFailed: false,
+                          }),
+                      })
+                    }
+                  >
+                    {t("safety.retryBlock", { name })}
+                  </Button>
+                </>
+              ) : null}
               <Button
+                variant={view.blockFailed ? "secondary" : "primary"}
                 size="lg"
                 data-autofocus
                 onClick={() => {

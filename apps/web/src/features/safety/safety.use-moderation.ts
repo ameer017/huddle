@@ -11,6 +11,11 @@ export type ModerationAction = "block" | "mute" | "remove" | "hostMute";
 
 export type ReportVariables = { reason: ReportReason; details: string; alsoBlock: boolean };
 
+/** A note is required when the reason is "other": the API turns those down without one. */
+export function needsNote(reason: ReportReason | null, details: string): boolean {
+  return reason === "other" && details.trim().length === 0;
+}
+
 /**
  * Report, block and mute for anyone in the room; remove and mute-for-everyone for the host.
  * Each one updates the live room straight away, the same way the API's next snapshot will look.
@@ -44,16 +49,17 @@ export function useModeration(roomPublicId: string, guestPublicId: string | null
     mutationFn: async ({ reason, details, alsoBlock }: ReportVariables) => {
       const who = target();
       await reportGuest(baseUrl, { ...who, reason, details });
-      // The report has landed; a failed block after it shouldn't make the report look failed.
+      // The report has landed, so a failed block after it can't make the report look failed. It comes back as blockFailed instead,
+      // so the sheet can say the block didn't go through and offer it again.
       if (alsoBlock) {
         try {
           await blockGuest(baseUrl, who);
-          return { blocked: true };
+          return { blocked: true, blockFailed: false };
         } catch {
-          return { blocked: false };
+          return { blocked: false, blockFailed: true };
         }
       }
-      return { blocked: false };
+      return { blocked: false, blockFailed: false };
     },
     onSuccess: ({ blocked }) => {
       if (blocked) change(hideGuest);

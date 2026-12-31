@@ -94,7 +94,7 @@ const problemTitles: Record<number, string> = {
 
 /**
  * A fetch for the room endpoints. Only what the room tests need: the CSRF token, lists, joining, leaving, reissuing,
- * and the safety actions (report, block, mute, and the host's remove and mute), which answer `moderationStatus`.
+ * and the safety actions (report, block, mute, and the host's remove and mute), which answer `moderationStatus` (blocks answer `blockStatus`, the same unless set).
  */
 export function buildRoomsApiFactory({
   rooms = [buildRoomSummary()] as RoomSummary[],
@@ -102,6 +102,7 @@ export function buildRoomsApiFactory({
   joinStatus = 200,
   invitationToken = "tok_reissued",
   moderationStatus = 204,
+  blockStatus = undefined as number | undefined,
 } = {}) {
   return vi.fn(async (input: RequestInfo | URL, init: RequestInit = {}) => {
     const url = new URL(String(input));
@@ -112,8 +113,9 @@ export function buildRoomsApiFactory({
     if (method === "GET" && url.pathname === "/api/rooms") return buildJsonResponse(200, rooms);
     if (method === "GET" && url.pathname === "/api/rooms/mine") return buildJsonResponse(200, mine);
     if (method === "POST" && /^\/api\/(reports|blocks|mutes)$|\/(kick|mute)$/.test(url.pathname)) {
-      if (moderationStatus === 204) return new Response(null, { status: 204 });
-      return buildJsonResponse(moderationStatus, { title: problemTitles[moderationStatus] ?? "Error", status: moderationStatus });
+      const status = url.pathname === "/api/blocks" ? (blockStatus ?? moderationStatus) : moderationStatus;
+      if (status === 204) return new Response(null, { status: 204 });
+      return buildJsonResponse(status, { title: problemTitles[status] ?? "Error", status });
     }
     if (method === "POST" && /\/join$/.test(url.pathname)) {
       if (joinStatus === 409) return buildJsonResponse(409, { title: "Room is full.", status: 409 });

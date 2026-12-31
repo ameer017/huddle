@@ -179,7 +179,8 @@ describe("when the host acts on you", () => {
 });
 
 describe("after the host removes you without a notice", () => {
-  it("shows the removed screen when the next send is refused", async () => {
+  it("shows the removed screen when the next send is refused and joining again is too", async () => {
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ joinStatus: 403 }));
     const user = userEvent.setup();
     renderRoom(
       buildFakeConnection({
@@ -192,6 +193,64 @@ describe("after the host removes you without a notice", () => {
     );
     await user.type(await screen.findByLabelText("Message"), "Still here?{Enter}");
     expect(await screen.findByRole("heading", { name: "You were removed from this room" })).toBeInTheDocument();
+  });
+
+  it("doesn't call it a removal when a refused send can join again", async () => {
+    const user = userEvent.setup();
+    const fake = buildFakeConnection({
+      handlers: {
+        SendMessage: () => {
+          throw new Error("HubException: Room was not found.");
+        },
+      },
+    });
+    renderRoom(fake);
+    await user.type(await screen.findByLabelText("Message"), "Still here?{Enter}");
+    await waitFor(() => expect(calls("/api/rooms/room_late/join")).toHaveLength(1));
+    await waitFor(() => expect(fake.connect).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole("heading", { name: "You were removed from this room" })).not.toBeInTheDocument();
+  });
+
+  it("says when the report went through but the block didn't, and lets you block again", async () => {
+    vi.stubGlobal("fetch", buildRoomsApiFactory({ blockStatus: 500 }));
+    const user = userEvent.setup();
+    renderRoom();
+    const sheet = await openOwl(user);
+    await user.click(within(sheet).getByRole("button", { name: /^Report/ }));
+    await user.click(await screen.findByRole("radio", { name: "Spam" }));
+    await user.click(screen.getByRole("checkbox", { name: "Also block Night Owl" }));
+    await user.click(screen.getByRole("button", { name: "Send report" }));
+    expect(await screen.findByRole("heading", { name: "Thanks, we've got it" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("Your report went through, but blocking Night Owl didn't. Try again.");
+    expect(calls("/api/reports")).toHaveLength(1);
+
+    vi.stubGlobal("fetch", buildRoomsApiFactory());
+    await user.click(screen.getByRole("button", { name: "Block Night Owl" }));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Block Night Owl" })).not.toBeInTheDocument());
+    expect(screen.getByText(/You've also blocked Night Owl/)).toBeInTheDocument();
+    expect(calls("/api/reports")).toHaveLength(0);
+    expect(calls("/api/blocks")).toHaveLength(1);
+    await user.click(screen.getByRole("button", { name: "Back to the room" }));
+    expect(await screen.findByText(/Blocked Night Owl/)).toBeInTheDocument();
+  });
+
+  it("needs a note when the reason is Other", async () => {
+    const user = userEvent.setup();
+    renderRoom();
+    const sheet = await openOwl(user);
+    await user.click(within(sheet).getByRole("button", { name: /^Report/ }));
+    await user.click(await screen.findByRole("radio", { name: "Something else" }));
+    const note = screen.getByLabelText(/Anything else we should know/);
+    expect(note).toBeRequired();
+    expect(note).toHaveAccessibleDescription("None of the reasons above fit, so tell us what happened.");
+    await user.click(screen.getByRole("button", { name: "Add a note first" }));
+    expect(calls("/api/reports")).toHaveLength(0);
+    await user.type(note, "   ");
+    expect(screen.getByRole("button", { name: "Add a note first" })).toBeInTheDocument();
+    await user.type(note, "Kept asking where I live");
+    await user.click(screen.getByRole("button", { name: "Send report" }));
+    expect(await screen.findByRole("heading", { name: "Thanks, we've got it" })).toBeInTheDocument();
+    expect(JSON.parse(String(calls("/api/reports")[0]![1]!.body)).reason).toBe("other");
   });
 
   it("hides the icebreakers once you're muted", async () => {

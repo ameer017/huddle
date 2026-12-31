@@ -245,6 +245,23 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
     setAttempt((count) => count + 1);
   }, []);
 
+  /**
+   * A send refused as "not found" means this guest is no longer in the room, but not always because the host removed them.
+   * Trying to join again tells them apart: the API refuses a removed guest with "You cannot join this room".
+   * Anything else reloads the room, which either puts them back or shows what really happened.
+   */
+  const checkRemoved = useCallback(async () => {
+    try {
+      await joinPublicRoom(baseUrl, publicId);
+    } catch (error) {
+      if (isRoomApiError(error, "banned")) {
+        setStatus("removed");
+        return;
+      }
+    }
+    retry();
+  }, [baseUrl, publicId, retry]);
+
   /** Sends a message. The bubble shows straight away; a failure takes it back. */
   const send = useCallback(
     async (body: string): Promise<RoomErrorKind | null> => {
@@ -265,12 +282,11 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
         if (pending?.pendingId) update((current) => dropPendingMessage(current, pending.pendingId!));
         const kind = hubErrorKind(error);
         if (kind === "muted") setMutedByHost(true);
-        // A removed guest is dropped from the room without a notice reaching them, so their next send is refused as not found.
-        if (kind === "notFound") setStatus("removed");
+        if (kind === "notFound") void checkRemoved();
         return kind;
       }
     },
-    [baseUrl, publicId, queryClient, update],
+    [baseUrl, publicId, queryClient, update, checkRemoved],
   );
 
   // Typing: tell the room when typing starts (again every few seconds while it goes on) and when it stops.
