@@ -41,6 +41,7 @@ export function buildRoomSnapshot(overrides: Partial<RoomSnapshot> = {}): RoomSn
     messages: [buildChatMessage()],
     presence: [owl, me],
     typing: [],
+    isMuted: false,
     ...overrides,
   };
 }

@@ -37,6 +37,8 @@ export type RoomSnapshot = {
   messages: ChatMessage[];
   presence: PresenceGuest[];
   typing: PresenceGuest[];
+  /** The host has muted this guest. Only ever about the guest who asked. */
+  isMuted: boolean;
 };
 
 export type CreateRoomInput = { title: string; type: "public" | "private"; capacity: number };
@@ -141,7 +143,7 @@ export function parseRoomSnapshot(body: unknown): RoomSnapshot | null {
   const presence = parseList(body.presence, parsePresenceGuest);
   const typing = parseList(body.typing, parsePresenceGuest);
   if (!room || !participants || !messages || !presence || !typing) return null;
-  return { room, participants, messages, presence, typing };
+  return { room, participants, messages, presence, typing, isMuted: body.isMuted === true };
 }
 
 function summaryFrom(response: Response, body: unknown): RoomSummary {

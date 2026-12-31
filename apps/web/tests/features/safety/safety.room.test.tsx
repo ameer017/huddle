@@ -253,6 +253,12 @@ describe("after the host removes you without a notice", () => {
     expect(JSON.parse(String(calls("/api/reports")[0]![1]!.body)).reason).toBe("other");
   });
 
+  it("keeps the muted bar after a reload, from the room snapshot", async () => {
+    renderRoom(buildFakeConnection({ snapshot: buildRoomSnapshot({ isMuted: true }) }));
+    expect(await screen.findByText("The host muted you here")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Message")).not.toBeInTheDocument();
+  });
+
   it("hides the icebreakers once you're muted", async () => {
     const fake = renderRoom(buildFakeConnection({ snapshot: buildRoomSnapshot({ messages: [], presence: [{ publicId: "gst_test", nickname: "Calm Otter", avatarId: "fox" }] }) }));
     expect(await screen.findByRole("group", { name: "Icebreakers" })).toBeInTheDocument();

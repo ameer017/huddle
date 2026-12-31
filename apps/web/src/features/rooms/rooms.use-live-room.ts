@@ -56,7 +56,7 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
   const [status, setStatus] = useState<LiveRoomStatus>("joining");
   const [failure, setFailure] = useState<RoomErrorKind | null>(null);
   const [attempt, setAttempt] = useState(0);
-  /** The host muted this guest: they can read but not send. The API only says so live, or when a send is refused. */
+  /** The host muted this guest: they can read but not send. Each room snapshot says so, as do the live notice and a refused send. */
   const [mutedByHost, setMutedByHost] = useState(false);
   const connectionRef = useRef<RoomConnection | null>(null);
   const typingTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
@@ -81,6 +81,7 @@ export function useLiveRoom(publicId: string, { baseUrl = apiBaseUrl, connect = 
       else queryClient.setQueryData<LiveRoom>(liveKey, (current) => (current ? fn(current) : current));
     };
     const put = (snapshot: RoomSnapshot) => {
+      setMutedByHost(snapshot.isMuted);
       const queued = waiting ?? [];
       waiting = null;
       queryClient.setQueryData<LiveRoom>(liveKey, (previous) => queued.reduce((room, fn) => fn(room), fromSnapshot(snapshot, previous)));
