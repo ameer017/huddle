@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using API.Chat;
 using API.Guests;
 using API.Tests.Guests;
 using Application.Chat.Core;
@@ -160,7 +161,11 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
         var received = new TaskCompletionSource<ChatMessageView>(
             TaskCreationOptions.RunContinuationsAsynchronously
         );
+        var notice = new TaskCompletionSource<ModerationNotice>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
         guestHub.On<ChatMessageView>("MessageReceived", message => received.TrySetResult(message));
+        guestHub.On<ModerationNotice>("ModerationNotice", payload => notice.TrySetResult(payload));
         await hostHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
         await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
 
@@ -168,6 +173,7 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
             $"/api/rooms/{created.PublicId}/kick",
             JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
         );
+        var delivered = await Task.WhenAny(notice.Task, Task.Delay(2_000));
         await hostHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "after the kick");
         var leaked = await Task.WhenAny(received.Task, Task.Delay(750));
         var kickedSend = await Assert.ThrowsAsync<HubException>(() =>
@@ -175,6 +181,10 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
         );
 
         Assert.Equal(HttpStatusCode.NoContent, kick.StatusCode);
+        Assert.Same(notice.Task, delivered);
+        var kickedNotice = await notice.Task;
+        Assert.Equal("kicked", kickedNotice.Action);
+        Assert.Equal(created.PublicId, kickedNotice.RoomPublicId);
         Assert.NotSame(received.Task, leaked);
         Assert.Contains("Room was not found.", kickedSend.Message);
     }
