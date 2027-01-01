@@ -634,11 +634,13 @@ There is no `/communities` page. Communities appear only as a lobby teaser.
 
 Every screen needs loading, empty, error, and populated states. Mobile layout first. Design tokens live in `docs/DESIGN.md`.
 
+The web app sends a Content Security Policy on each HTML response. A proxy nonce lets Next.js scripts and the theme boot script run. The policy allows the configured API origin and SignalR websockets. Production does not use `unsafe-eval`.
+
 ## 13. Cross-cutting backend services
 
 - Structured logging. No session tokens, cookies, or message bodies in logs. Correlation IDs are not emitted yet.
 - Health checks for API, SQLite, and Redis.
-- Security headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, and HSTS outside Development. Content Security Policy is not set yet.
+- Security headers: `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`, Content Security Policy, and HSTS outside Development. The web policy uses a per-request nonce, allows the API origin and SignalR, and omits `unsafe-eval` in production.
 - Redis-backed IP rate limiting for REST and SignalR.
 - Problem Details error responses.
 - Background workers for matchmaking, activity timers, and room presence heartbeats.
@@ -674,9 +676,8 @@ These are the risks that are still open. Session theft controls, private-room au
 1. **Unsupported .NET 8 runtime.** The API, SDK pin, and container images still target .NET 8, which left Microsoft support on 10 November 2026. Issue #62 tracks the move to .NET 10 LTS.
 2. **Anonymous abuse.** A new guest session is a new identity. Logout, a cleared cookie, or expiry drops room bans, blocks, and mutes that were bound to the previous session. The public MVP accepts that residual limit and keeps the current rate limits and moderation tools. Those controls reduce abuse; they do not make identity durable. Stronger bot or session-creation friction waits for observed abuse or a later review that finds the current limits too weak. Device fingerprinting is out of scope.
 3. **Chat retention vs safety.** Chat history expires on the documented windows. A report now stores up to 20 nearby messages for later review. There is still no moderator review UI; snapshot access stays off the public guest APIs.
-4. **Missing Content Security Policy.** API responses set frame, referrer, and content-type headers. The web app and API still have no Content Security Policy. Issue #65 tracks that header.
-5. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
-6. **Scope creep into communities and accounts.** Those features can still consume the MVP. Keep them as seams and placeholders until the hangout loop is ready to operate. Issue #66 tracks that constraint.
+4. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
+5. **Scope creep into communities and accounts.** Those features can still consume the MVP. Keep them as seams and placeholders until the hangout loop is ready to operate. Issue #66 tracks that constraint.
 
 ## 17. Settled decisions
 

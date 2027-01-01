@@ -126,7 +126,8 @@ Tests must assert these absences. UI hiding is not a control.
 
 - HTTPS in every shared environment.
 - HSTS in production.
-- Content Security Policy that supports Next.js without `unsafe-eval` in production where possible.
+- Content Security Policy on web and API responses. The web policy uses a per-request nonce and `strict-dynamic`, allows the configured API origin and SignalR websockets, and does not use `unsafe-eval` in production. Development still allows `unsafe-eval` because React uses it for debugging. `style-src` allows inline styles because the current UI sets React `style` attributes.
+- API responses use `default-src 'none'` outside Development. Development keeps a Swagger-compatible policy.
 - `X-Content-Type-Options`, `Referrer-Policy`, and frame protections.
 - Secure cookie flags in production.
 
@@ -161,6 +162,7 @@ Before a public MVP:
 - Rate-limit tests for chat and session creation, including Redis sharing across API instances and the chat flood block
 - Session-scoped ban tests that a kicked guest session cannot rejoin, and that a later guest session is a new identity
 - Hidden-state regression tests for trivia answers, Would You Rather votes, and impostor secrets
+- Header tests that fail if the Content Security Policy is missing, or if production includes `unsafe-eval`
 - Dependency and secret scanning in CI: Gitleaks on git history, NuGet vulnerable-package listing, and `pnpm audit` at moderate severity or higher. GitHub secret scanning and push protection are also enabled on the repository.
 
 ## Out of scope for the first release
