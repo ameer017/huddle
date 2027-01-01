@@ -677,7 +677,7 @@ These are the risks that are still open. Session theft controls, private-room au
 2. **Anonymous abuse.** A new guest session is a new identity. Logout, a cleared cookie, or expiry drops room bans, blocks, and mutes that were bound to the previous session. The public MVP accepts that residual limit and keeps the current rate limits and moderation tools. Those controls reduce abuse; they do not make identity durable. Stronger bot or session-creation friction waits for observed abuse or a later review that finds the current limits too weak. Device fingerprinting is out of scope.
 3. **Chat retention vs safety.** Chat history expires on the documented windows. A report now stores up to 20 nearby messages for later review. There is still no moderator review UI; snapshot access stays off the public guest APIs.
 4. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
-5. **Scope creep into communities and accounts.** Those features can still consume the MVP. Keep them as seams and placeholders until the hangout loop is ready to operate. Issue #66 tracks that constraint.
+5. **Scope creep into communities and accounts.** The public MVP keeps guest sessions as the only identity. Communities stay a lobby teaser with no route or table. `guest_sessions.linked_user_id` stays unused, and the `users` table is not created. Later work can add those seams without rewriting guest identity. Issue #66 records that constraint.
 
 ## 17. Settled decisions
 
@@ -686,6 +686,6 @@ These are the risks that are still open. Session theft controls, private-room au
 3. Cookie sessions. Local development uses credentialed CORS for the web origin. Production should prefer a first-party site origin.
 4. Custom Match evaluates activity, group size, and language only.
 5. No direct messages in the initial release.
-6. Communities and persistent accounts remain placeholders until the hangout loop works. Issue #66 tracks that constraint.
+6. Communities and persistent accounts remain placeholders until the hangout loop works. Guest sessions stay the MVP identity. Issue #66 records that constraint.
 7. Backend target remains .NET 8 until #62 moves it to .NET 10 LTS.
 8. The public MVP accepts the residual anonymous-abuse limit in section 16: a new guest session is a new identity, the current rate limits and moderation tools stay in place, and device fingerprinting stays out of scope.

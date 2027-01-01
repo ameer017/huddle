@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- MVP scope checks that keep communities as a placeholder and guest sessions as the only identity
 - Content Security Policy on web and API responses, with no `unsafe-eval` in production
 - Report filing stores up to 20 nearby chat messages on the report, and that snapshot remains after ordinary chat retention
 - Session-scoped room ban test: a kicked guest session cannot rejoin, and a later guest session is a new identity

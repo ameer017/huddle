@@ -93,6 +93,13 @@ describe("Lobby", () => {
     expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
+  it("keeps communities as a coming-soon teaser, not a destination", async () => {
+    await render();
+    expect(screen.getByRole("heading", { name: "Communities" })).toBeInTheDocument();
+    expect(screen.getByText("Spaces for football, films, music and more are on the way.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /communities/i })).not.toBeInTheDocument();
+  });
+
   it("confirms the guest is in, once, right after onboarding", async () => {
     await render({ joined: "1" });
     expect(screen.getByRole("status")).toHaveTextContent("You're in.");
