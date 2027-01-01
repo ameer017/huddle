@@ -5,12 +5,19 @@ using API.Tests.Guests;
 using Application.Guests.Core;
 using Application.Rooms.Core;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.Mvc.Testing.Handlers;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace API.Tests.Moderation;
 
 public sealed class ModerationApiFixture : IAsyncLifetime
 {
+    private static readonly Uri BaseAddress = new("https://localhost");
+
     private readonly string _databasePath = Path.Combine(
         Path.GetTempPath(),
         $"huddle-moderation-api-{Guid.NewGuid():N}.db"
@@ -49,24 +56,23 @@ public sealed class ModerationApiFixture : IAsyncLifetime
         }
     }
 
-    public async Task<HttpClient> CreateClientAsync()
+    public async Task<HttpClient> CreateClientAsync(CookieContainer? cookies = null)
     {
-        var client = _api.CreateClient(
-            new WebApplicationFactoryClientOptions
-            {
-                BaseAddress = new Uri("https://localhost"),
-                AllowAutoRedirect = false,
-                HandleCookies = true,
-            }
+        var client = _api.CreateDefaultClient(
+            BaseAddress,
+            new CookieContainerHandler(cookies ?? new CookieContainer())
         );
         var csrf = await client.GetFromJsonAsync<GuestCsrfToken>("/api/guest/csrf");
         client.DefaultRequestHeaders.Add(GuestCsrf.HeaderName, csrf!.Token);
         return client;
     }
 
-    public async Task<(HttpClient Client, string PublicId)> OnboardAsync(string nickname)
+    public async Task<(HttpClient Client, string PublicId)> OnboardAsync(
+        string nickname,
+        CookieContainer? cookies = null
+    )
     {
-        var client = await CreateClientAsync();
+        var client = await CreateClientAsync(cookies);
         await client.PostAsync("/api/guest/create-session", null);
         await client.PostAsync("/api/guest/attest-age", null);
         var response = await client.PatchAsJsonAsync(
@@ -76,6 +82,29 @@ public sealed class ModerationApiFixture : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var profile = await response.Content.ReadFromJsonAsync<GuestProfile>();
         return (client, profile!.PublicId);
+    }
+
+    public async Task<HubConnection> ConnectAsync(HttpClient client, CookieContainer cookies)
+    {
+        var configuration = Services.GetRequiredService<IConfiguration>();
+        var connection = new HubConnectionBuilder()
+            .WithUrl(
+                new Uri(BaseAddress, "/hubs/room"),
+                options =>
+                {
+                    options.HttpMessageHandlerFactory = _ => _api.Server.CreateHandler();
+                    options.Transports = HttpTransportType.LongPolling;
+                    options.Headers["Cookie"] = cookies.GetCookieHeader(BaseAddress);
+                    options.Headers["Origin"] =
+                        configuration["WEB_BASE_URL"] ?? configuration["Web:Origin"]!;
+                    options.Headers[GuestCsrf.HeaderName] = client
+                        .DefaultRequestHeaders.GetValues(GuestCsrf.HeaderName)
+                        .Single();
+                }
+            )
+            .Build();
+        await connection.StartAsync();
+        return connection;
     }
 
     public static async Task<string> CreateRoomAsync(HttpClient host)

@@ -23,5 +23,19 @@ public interface IModerationStore
 
     Task RemoveMuteAsync(UserMute mute, CancellationToken cancellationToken = default);
 
+    /// <summary>Guests the viewer has blocked anywhere or muted in this room.</summary>
+    Task<IReadOnlyList<HiddenGuest>> ListHiddenGuestsAsync(
+        Guid roomId,
+        Guid viewerGuestSessionId,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Guests in the room who have not blocked or muted the sender, sender included.</summary>
+    Task<IReadOnlyList<string>> ListRecipientPublicIdsAsync(
+        Guid roomId,
+        Guid senderGuestSessionId,
+        CancellationToken cancellationToken = default
+    );
+
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
 }

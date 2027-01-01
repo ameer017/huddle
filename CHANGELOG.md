@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 
+- Live messages, typing, and message history from guests you blocked or muted are hidden on the server
 - Endpoints for a room member to block, mute, and unmute another member of the same room, and to unblock a guest without sharing a room
 - SQLite storage for guest blocks across rooms and mutes within one room
 - Fly Deploy GitHub Action that releases the API to Fly.io after CI succeeds on `main`

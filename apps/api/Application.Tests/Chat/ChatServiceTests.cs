@@ -4,6 +4,7 @@ using Application.Chat.Queries;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
 using Application.Tests.Matchmaking;
+using Application.Tests.Moderation;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Domain.Chat;
@@ -45,7 +46,11 @@ public class ChatServiceTests
             new CreateRoomRequest("Late night hangout", "public", 12)
         );
 
-        var sent = await harness.Send.ExecuteAsync(host.RawToken, created.PublicId, "  hello  ");
+        var (sent, _) = await harness.Send.ExecuteAsync(
+            host.RawToken,
+            created.PublicId,
+            "  hello  "
+        );
         var snapshot = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
 
         Assert.Equal("hello", sent.Body);
@@ -77,6 +82,7 @@ public class ChatServiceTests
         var rooms = new InMemoryRoomStore();
         var messages = new InMemoryMessageStore();
         var presence = new InMemoryRoomPresence();
+        var moderation = new InMemoryModerationStore();
         var guestTokens = new GuestTokenService();
         var roomTokens = new RoomTokenService();
         var clock = new FixedTimeProvider(Now);
@@ -88,11 +94,12 @@ public class ChatServiceTests
             new Application.Guests.Command.AttestAge(guests, lookup, clock),
             new Application.Guests.Command.UpdateProfile(guests, lookup, clock),
             new CreateRoom(rooms, lookup, roomTokens, clock),
-            new SendRoomMessage(messages, lookup, access, clock),
+            new SendRoomMessage(messages, moderation, lookup, access, clock),
             new GetRoomSnapshot(
                 rooms,
                 guests,
                 presence,
+                moderation,
                 lookup,
                 access,
                 history,

@@ -64,7 +64,7 @@ public class RoomHub : Hub
 
     public async Task LeaveRoom(string publicId)
     {
-        await RequireGuestAsync();
+        var guest = await RequireGuestAsync();
         try
         {
             await _snapshot.ExecuteAsync(Token, publicId);
@@ -76,7 +76,7 @@ public class RoomHub : Hub
 
         var left = await _presence.LeaveConnectionAsync(Context.ConnectionId);
         var roomPublicId = left?.RoomPublicId ?? publicId;
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(roomPublicId));
+        await LeaveGroupsAsync(roomPublicId, guest.PublicId);
         if (left is { LastConnection: true })
         {
             await Clients
@@ -96,10 +96,10 @@ public class RoomHub : Hub
     public async Task<ChatMessageView> SendMessage(string publicId, string body)
     {
         await RequireGuestAsync();
-        ChatMessageView message;
+        SentMessage sent;
         try
         {
-            message = await _send.ExecuteAsync(Token, publicId, body);
+            sent = await _send.ExecuteAsync(Token, publicId, body);
         }
         catch (Exception exception)
         {
@@ -107,9 +107,11 @@ public class RoomHub : Hub
         }
 
         // Stay in the room group without rebuilding the full snapshot on every send.
-        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(publicId));
-        await Clients.Group(GroupName(publicId)).SendAsync("MessageReceived", message);
-        return message;
+        await JoinGroupsAsync(publicId, sent.Message.SenderPublicId);
+        await Clients
+            .Groups(GuestGroupNames(publicId, sent.RecipientPublicIds))
+            .SendAsync("MessageReceived", sent.Message);
+        return sent.Message;
     }
 
     public Task StartTyping(string publicId) => SetTypingAsync(publicId, typing: true);
@@ -117,6 +119,10 @@ public class RoomHub : Hub
     public Task StopTyping(string publicId) => SetTypingAsync(publicId, typing: false);
 
     public static string GroupName(string publicId) => $"room:{publicId}";
+
+    // One group per guest in a room, so chat can skip guests who blocked or muted the sender.
+    public static string GuestGroupName(string publicId, string guestPublicId) =>
+        $"{GroupName(publicId)}:{guestPublicId}";
 
     private async Task<RoomSnapshot> AssociateAsync(string publicId)
     {
@@ -134,10 +140,7 @@ public class RoomHub : Hub
         var previous = await _presence.LeaveConnectionAsync(Context.ConnectionId);
         if (previous is not null && previous.RoomPublicId != snapshot.Room.PublicId)
         {
-            await Groups.RemoveFromGroupAsync(
-                Context.ConnectionId,
-                GroupName(previous.RoomPublicId)
-            );
+            await LeaveGroupsAsync(previous.RoomPublicId, previous.Guest.PublicId);
             if (previous.LastConnection)
             {
                 await Clients
@@ -155,7 +158,7 @@ public class RoomHub : Hub
         }
 
         var alreadyPresent = snapshot.Presence.Any(person => person.PublicId == guest.PublicId);
-        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(snapshot.Room.PublicId));
+        await JoinGroupsAsync(snapshot.Room.PublicId, guest.PublicId);
         await _presence.JoinAsync(
             Context.ConnectionId,
             snapshot.Room.PublicId,
@@ -185,23 +188,49 @@ public class RoomHub : Hub
     private async Task SetTypingAsync(string publicId, bool typing)
     {
         var snapshot = await AssociateAsync(publicId);
-        PresenceGuest guest;
+        SentTyping sent;
         try
         {
-            guest = await _typing.ExecuteAsync(Token, snapshot.Room.PublicId, typing);
+            sent = await _typing.ExecuteAsync(Token, snapshot.Room.PublicId, typing);
         }
         catch (Exception exception)
         {
             throw ToHubException(exception);
         }
 
+        var guest = sent.Guest;
+        var change = new TypingChanged(guest.PublicId, guest.Nickname, guest.AvatarId, typing);
+        var others = sent.RecipientPublicIds.Where(id => id != guest.PublicId);
         await Clients
-            .OthersInGroup(GroupName(snapshot.Room.PublicId))
-            .SendAsync(
-                "TypingChanged",
-                new TypingChanged(guest.PublicId, guest.Nickname, guest.AvatarId, typing)
-            );
+            .Groups(GuestGroupNames(snapshot.Room.PublicId, others))
+            .SendAsync("TypingChanged", change);
+        await Clients
+            .OthersInGroup(GuestGroupName(snapshot.Room.PublicId, guest.PublicId))
+            .SendAsync("TypingChanged", change);
     }
+
+    private async Task JoinGroupsAsync(string publicId, string guestPublicId)
+    {
+        await Groups.AddToGroupAsync(Context.ConnectionId, GroupName(publicId));
+        await Groups.AddToGroupAsync(
+            Context.ConnectionId,
+            GuestGroupName(publicId, guestPublicId)
+        );
+    }
+
+    private async Task LeaveGroupsAsync(string publicId, string guestPublicId)
+    {
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(publicId));
+        await Groups.RemoveFromGroupAsync(
+            Context.ConnectionId,
+            GuestGroupName(publicId, guestPublicId)
+        );
+    }
+
+    private static IReadOnlyList<string> GuestGroupNames(
+        string publicId,
+        IEnumerable<string> guestPublicIds
+    ) => guestPublicIds.Select(id => GuestGroupName(publicId, id)).ToList();
 
     private async Task LeavePresenceAsync()
     {
@@ -211,7 +240,7 @@ public class RoomHub : Hub
             return;
         }
 
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, GroupName(left.RoomPublicId));
+        await LeaveGroupsAsync(left.RoomPublicId, left.Guest.PublicId);
         if (!left.LastConnection)
         {
             return;

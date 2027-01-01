@@ -63,6 +63,59 @@ public class ModerationStore : IModerationStore
         return Task.CompletedTask;
     }
 
+    public async Task<IReadOnlyList<HiddenGuest>> ListHiddenGuestsAsync(
+        Guid roomId,
+        Guid viewerGuestSessionId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var blocked = _context
+            .UserBlocks.Where(block => block.BlockerGuestSessionId == viewerGuestSessionId)
+            .Select(block => block.BlockedGuestSessionId);
+        var muted = _context
+            .UserMutes.Where(mute =>
+                mute.RoomId == roomId && mute.MutedByGuestSessionId == viewerGuestSessionId
+            )
+            .Select(mute => mute.MutedGuestSessionId);
+
+        return await blocked
+            .Union(muted)
+            .Join(
+                _context.GuestSessions,
+                hiddenId => hiddenId,
+                guest => guest.Id,
+                (_, guest) => new HiddenGuest(guest.Id, guest.PublicId)
+            )
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<string>> ListRecipientPublicIdsAsync(
+        Guid roomId,
+        Guid senderGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) =>
+        await _context
+            .RoomParticipants.Where(participant =>
+                participant.RoomId == roomId
+                && participant.LeftAt == null
+                && !_context.UserBlocks.Any(block =>
+                    block.BlockerGuestSessionId == participant.GuestSessionId
+                    && block.BlockedGuestSessionId == senderGuestSessionId
+                )
+                && !_context.UserMutes.Any(mute =>
+                    mute.RoomId == roomId
+                    && mute.MutedByGuestSessionId == participant.GuestSessionId
+                    && mute.MutedGuestSessionId == senderGuestSessionId
+                )
+            )
+            .Join(
+                _context.GuestSessions,
+                participant => participant.GuestSessionId,
+                guest => guest.Id,
+                (_, guest) => guest.PublicId
+            )
+            .ToListAsync(cancellationToken);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         _context.SaveChangesAsync(cancellationToken);
 }

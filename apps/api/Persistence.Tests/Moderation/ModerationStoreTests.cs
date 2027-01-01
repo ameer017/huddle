@@ -167,6 +167,52 @@ public class ModerationStoreTests : IAsyncLifetime
         Assert.Empty(await _context.UserMutes.AsNoTracking().ToListAsync());
     }
 
+    [Fact]
+    public async Task Hidden_guests_are_blocked_anywhere_or_muted_in_that_room_by_the_viewer()
+    {
+        var nell = AddGuest("nell");
+        var rio = AddGuest("rio");
+        var otherRoom = AddRoom("rm_two");
+        await AddBlockAsync(_maple, _kojo);
+        await AddMuteAsync(_room, _maple, _kojo);
+        await AddMuteAsync(_room, _maple, nell);
+        await AddBlockAsync(rio, _maple);
+
+        var hidden = await _store.ListHiddenGuestsAsync(_room.Id, _maple.Id);
+        var hiddenElsewhere = await _store.ListHiddenGuestsAsync(otherRoom.Id, _maple.Id);
+
+        Assert.Equal(
+            [new HiddenGuest(_kojo.Id, "gst_kojo"), new HiddenGuest(nell.Id, "gst_nell")],
+            hidden.OrderBy(guest => guest.PublicId)
+        );
+        Assert.Equal(new HiddenGuest(_kojo.Id, "gst_kojo"), Assert.Single(hiddenElsewhere));
+    }
+
+    [Fact]
+    public async Task Recipients_are_current_members_who_have_not_hidden_the_sender()
+    {
+        var nell = AddGuest("nell");
+        var rio = AddGuest("rio");
+        var otto = AddGuest("otto");
+        var otherRoom = AddRoom("rm_two");
+        foreach (var guest in new[] { _maple, _kojo, nell, rio, otto })
+        {
+            AddParticipant(_room, guest);
+            AddParticipant(otherRoom, guest);
+        }
+
+        AddParticipant(_room, AddGuest("leaver")).Leave(Now);
+        await AddBlockAsync(_maple, _kojo);
+        await AddMuteAsync(_room, nell, _kojo);
+        await AddBlockAsync(_kojo, rio);
+
+        var recipients = await _store.ListRecipientPublicIdsAsync(_room.Id, _kojo.Id);
+        var otherRecipients = await _store.ListRecipientPublicIdsAsync(otherRoom.Id, _kojo.Id);
+
+        Assert.Equal(["gst_kojo", "gst_otto", "gst_rio"], recipients.Order());
+        Assert.Equal(["gst_kojo", "gst_nell", "gst_otto", "gst_rio"], otherRecipients.Order());
+    }
+
     private async Task AddBlockAsync(GuestSession blocker, GuestSession blocked)
     {
         await _store.AddBlockAsync(new UserBlock(Now, blocker.Id, blocked.Id));
@@ -193,6 +239,19 @@ public class ModerationStoreTests : IAsyncLifetime
         var guest = new GuestSession(Now, Guid.NewGuid(), $"gst_{name}", $"hash-{name}");
         _context.GuestSessions.Add(guest);
         return guest;
+    }
+
+    private RoomParticipant AddParticipant(Room room, GuestSession guest)
+    {
+        var participant = new RoomParticipant(
+            Now,
+            Guid.NewGuid(),
+            room.Id,
+            guest.Id,
+            RoomRole.Member
+        );
+        _context.RoomParticipants.Add(participant);
+        return participant;
     }
 
     private Room AddRoom(string publicId)

@@ -57,6 +57,18 @@ internal sealed class InMemoryModerationStore : IModerationStore
         return Task.CompletedTask;
     }
 
+    public Task<IReadOnlyList<HiddenGuest>> ListHiddenGuestsAsync(
+        Guid roomId,
+        Guid viewerGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult<IReadOnlyList<HiddenGuest>>([]);
+
+    public Task<IReadOnlyList<string>> ListRecipientPublicIdsAsync(
+        Guid roomId,
+        Guid senderGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) => Task.FromResult<IReadOnlyList<string>>([]);
+
     public Task SaveChangesAsync(CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
 }

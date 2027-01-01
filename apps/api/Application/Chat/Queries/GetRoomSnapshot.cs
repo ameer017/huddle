@@ -4,6 +4,7 @@ using Application.Matchmaking.Core;
 using Application.Rooms.Core;
 using Domain.Chat;
 using Domain.Guests;
+using Domain.Moderation;
 using Domain.Rooms;
 
 namespace Application.Chat.Queries;
@@ -13,6 +14,7 @@ public sealed class GetRoomSnapshot
     private readonly IRoomStore _rooms;
     private readonly IGuestSessionStore _guests;
     private readonly IRoomPresence _presence;
+    private readonly IModerationStore _moderation;
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
     private readonly ChatHistory _history;
@@ -23,6 +25,7 @@ public sealed class GetRoomSnapshot
         IRoomStore rooms,
         IGuestSessionStore guests,
         IRoomPresence presence,
+        IModerationStore moderation,
         GuestSessionLookup sessions,
         RoomAccess access,
         ChatHistory history,
@@ -33,6 +36,7 @@ public sealed class GetRoomSnapshot
         _rooms = rooms;
         _guests = guests;
         _presence = presence;
+        _moderation = moderation;
         _sessions = sessions;
         _access = access;
         _history = history;
@@ -56,10 +60,15 @@ public sealed class GetRoomSnapshot
         }
 
         var participants = await ListParticipantsAsync(room.Id, cancellationToken);
+        var hidden = await _moderation.ListHiddenGuestsAsync(room.Id, guest.Id, cancellationToken);
+        var hiddenIds = hidden.Select(person => person.Id).ToHashSet();
+        var hiddenPublicIds = hidden.Select(person => person.PublicId).ToHashSet();
+        var retained = await _history.PruneAndListAsync(room, now, cancellationToken);
         var messages = await _history.ToViewsAsync(
-            await _history.PruneAndListAsync(room, now, cancellationToken),
+            retained.Where(message => !hiddenIds.Contains(message.SenderGuestSessionId)).ToList(),
             cancellationToken
         );
+        var typing = await _presence.ListTypingAsync(room.PublicId, cancellationToken);
         var occupancy = participants.Count;
 
         return new RoomSnapshot(
@@ -67,7 +76,7 @@ public sealed class GetRoomSnapshot
             participants,
             messages,
             await _presence.ListAsync(room.PublicId, cancellationToken),
-            await _presence.ListTypingAsync(room.PublicId, cancellationToken)
+            typing.Where(person => !hiddenPublicIds.Contains(person.PublicId)).ToList()
         );
     }
 

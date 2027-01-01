@@ -73,7 +73,7 @@ Anonymous identity is cheap to recreate. Controls therefore focus on rate, room 
 - Rate-limit session creation, room joins, messages, typing, matchmaking, reports, and activity submissions. Chat sends are limited to 30 per minute per IP, typing to 60 per minute per IP, and matchmaking writes to 30 per minute per IP.
 - Use Redis counters so limits survive multiple API instances.
 - Add slow-mode or temporary send blocks after flooding.
-- Allow guests to leave, mute, block, and report.
+- Allow guests to leave, mute, block, and report. The server, not the browser, hides a blocked or muted guest's chat and typing.
 - Allow hosts to remove participants from private rooms.
 - Record audit events for kicks, bans, report status changes, and invitation revocation.
 - Do not provide unrestricted stranger direct messages in the initial release.

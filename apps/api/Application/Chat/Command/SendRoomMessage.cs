@@ -3,6 +3,7 @@ using Application.Guests.Core;
 using Application.Rooms.Core;
 using Domain.Chat;
 using Domain.Guests;
+using Domain.Moderation;
 using Domain.Rooms;
 
 namespace Application.Chat.Command;
@@ -10,24 +11,27 @@ namespace Application.Chat.Command;
 public sealed class SendRoomMessage
 {
     private readonly IMessageStore _messages;
+    private readonly IModerationStore _moderation;
     private readonly GuestSessionLookup _sessions;
     private readonly RoomAccess _access;
     private readonly TimeProvider _clock;
 
     public SendRoomMessage(
         IMessageStore messages,
+        IModerationStore moderation,
         GuestSessionLookup sessions,
         RoomAccess access,
         TimeProvider clock
     )
     {
         _messages = messages;
+        _moderation = moderation;
         _sessions = sessions;
         _access = access;
         _clock = clock;
     }
 
-    public async Task<ChatMessageView> ExecuteAsync(
+    public async Task<SentMessage> ExecuteAsync(
         string? rawToken,
         string publicId,
         string? body,
@@ -51,12 +55,18 @@ public sealed class SendRoomMessage
         await _messages.AddAsync(message, cancellationToken);
         await _messages.SaveChangesAsync(cancellationToken);
 
-        return new ChatMessageView(
+        var view = new ChatMessageView(
             guest.PublicId,
             guest.Nickname,
             guest.AvatarId,
             message.Body,
             message.CreatedAt
         );
+        var recipients = await _moderation.ListRecipientPublicIdsAsync(
+            room.Id,
+            guest.Id,
+            cancellationToken
+        );
+        return new SentMessage(view, recipients);
     }
 }

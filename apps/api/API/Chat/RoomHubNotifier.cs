@@ -42,7 +42,18 @@ public sealed class RoomHubNotifier
         );
         foreach (var connectionId in connections)
         {
-            await RemoveFromGroupAsync(connectionId, roomPublicId, cancellationToken);
+            await Task.WhenAll(
+                RemoveFromGroupAsync(
+                    connectionId,
+                    RoomHub.GroupName(roomPublicId),
+                    cancellationToken
+                ),
+                RemoveFromGroupAsync(
+                    connectionId,
+                    RoomHub.GuestGroupName(roomPublicId, profile.PublicId),
+                    cancellationToken
+                )
+            );
             await _presence.LeaveConnectionAsync(connectionId, cancellationToken);
         }
 
@@ -70,25 +81,25 @@ public sealed class RoomHubNotifier
         );
         foreach (var connectionId in connections)
         {
-            await RemoveFromGroupAsync(connectionId, roomPublicId, cancellationToken);
+            await RemoveFromGroupAsync(
+                connectionId,
+                RoomHub.GroupName(roomPublicId),
+                cancellationToken
+            );
             await _presence.LeaveConnectionAsync(connectionId, cancellationToken);
         }
     }
 
     private async Task RemoveFromGroupAsync(
         string connectionId,
-        string roomPublicId,
+        string groupName,
         CancellationToken cancellationToken
     )
     {
         try
         {
             await _hub
-                .Groups.RemoveFromGroupAsync(
-                    connectionId,
-                    RoomHub.GroupName(roomPublicId),
-                    cancellationToken
-                )
+                .Groups.RemoveFromGroupAsync(connectionId, groupName, cancellationToken)
                 .WaitAsync(GroupTimeout, cancellationToken);
         }
         catch (Exception exception)
