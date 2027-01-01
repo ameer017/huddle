@@ -2,6 +2,7 @@ using Domain.Activities;
 using Domain.Chat;
 using Domain.Guests;
 using Domain.Matchmaking;
+using Domain.Moderation;
 using Domain.Rooms;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,6 +25,8 @@ public class HuddleDbContext : DbContext
     public DbSet<ActivityParticipant> ActivityParticipants => Set<ActivityParticipant>();
     public DbSet<ActivityRound> ActivityRounds => Set<ActivityRound>();
     public DbSet<ActivityResponse> ActivityResponses => Set<ActivityResponse>();
+    public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
+    public DbSet<UserMute> UserMutes => Set<UserMute>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -206,6 +209,52 @@ public class HuddleDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(entity => entity.SenderGuestSessionId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<UserBlock>(block =>
+        {
+            block.ToTable("UserBlocks");
+            block.HasKey(entity => new
+            {
+                entity.BlockerGuestSessionId,
+                entity.BlockedGuestSessionId,
+            });
+            block
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.BlockerGuestSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            block
+                .HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.BlockedGuestSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UserMute>(mute =>
+        {
+            mute.ToTable("UserMutes");
+            mute.HasKey(entity => entity.Id);
+            mute.Property(entity => entity.Id).ValueGeneratedNever();
+            mute.HasIndex(entity => new
+                {
+                    entity.RoomId,
+                    entity.MutedByGuestSessionId,
+                    entity.MutedGuestSessionId,
+                })
+                .IsUnique();
+            mute.HasOne<Room>()
+                .WithMany()
+                .HasForeignKey(entity => entity.RoomId)
+                .OnDelete(DeleteBehavior.Cascade);
+            mute.HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.MutedByGuestSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
+            mute.HasOne<GuestSession>()
+                .WithMany()
+                .HasForeignKey(entity => entity.MutedGuestSessionId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
 
         modelBuilder.Entity<ActivitySession>(session =>

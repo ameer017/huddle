@@ -598,7 +598,7 @@ Blocker guest session, blocked guest session, created_at. Unique pair. For guest
 
 **user_mutes**
 
-Room-scoped or session-scoped mute records.
+Room, muted guest session, muting guest session, created_at. Unique per room, muting guest, and muted guest. A mute applies to one room only.
 
 **moderation_audit_events**
 
@@ -618,7 +618,7 @@ They are listed here so identity and guest-session design does not paint us into
 - Expired guest sessions are revoked, then deleted after a short grace period unless a report or audit event still references them.
 - Messages follow the retention windows above.
 - Reports and audit events are retained longer than chat, with access limited to moderation workflows.
-- Blocks expire with guest sessions unless accounts later make them durable.
+- Blocks expire with guest sessions unless accounts later make them durable. Mutes expire with their room or either guest session.
 
 ## 12. API sketch
 
