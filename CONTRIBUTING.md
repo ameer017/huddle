@@ -46,9 +46,9 @@ Local development requires:
 - Docker and Docker Compose
 - Node.js 22+
 - pnpm
-- .NET 8 SDK 8.0.424
+- .NET 10 SDK 10.0.405
 
-Use the .NET 8 SDK for this repository. Confirm with `dotnet --version` before building the API.
+Use the .NET 10 SDK for this repository. Confirm with `dotnet --version` before building the API.
 
 Copy `.env.example` to `.env`, then follow [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Never commit real secrets, cookies, tokens, or connection strings.
 

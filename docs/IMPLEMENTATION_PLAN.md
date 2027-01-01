@@ -27,7 +27,7 @@ Goal: a runnable skeleton with no fake product behaviour.
 
 Implement:
 
-- Git repository, `.gitignore`, and `global.json` pinning .NET SDK 8.0.424
+- Git repository, `.gitignore`, and `global.json` pinning the .NET SDK
 - `apps/web` Next.js application with strict TypeScript and Tailwind
 - `apps/api` ASP.NET Core solution with `API`, `Application`, `Domain`, and `Persistence` projects
 - SQLite for durable state and Docker Compose for Redis

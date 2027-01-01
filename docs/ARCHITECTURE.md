@@ -15,7 +15,7 @@ The backend can run more than one API instance:
 - Queues use Redis locks and atomic operations
 - A reverse proxy must keep SignalR sticky sessions when more than one API instance is deployed
 
-The current backend target is .NET 8 SDK 8.0.424, pinned in `global.json`. That runtime is out of Microsoft support. Issue #62 tracks the move to .NET 10 LTS.
+The current backend target is .NET 10 LTS, SDK 10.0.405, pinned in `global.json`. .NET 10 is supported through 14 November 2028.
 
 ## 2. Repository structure
 
@@ -660,12 +660,12 @@ Secrets never enter source control. `.env.example` documents names only.
 
 | Component | Current pin |
 | --- | --- |
-| .NET | 8, SDK 8.0.424 |
-| ASP.NET Core / EF Core / SignalR | 8.0.34 |
+| .NET | 10 LTS, SDK 10.0.405 |
+| ASP.NET Core / EF Core / SignalR | 10.0.16 |
 | Next.js | 16.5.3 |
 | React | 19.3.1 |
 | Tailwind CSS | 4.3.5 |
-| SQLite | EF Core SQLite provider on the .NET 8 line |
+| SQLite | EF Core SQLite provider on the .NET 10 line |
 | Redis | 8.12.2 |
 | Node.js | 22 LTS |
 
@@ -673,11 +673,10 @@ Secrets never enter source control. `.env.example` documents names only.
 
 These are the risks that are still open. Session theft controls, private-room authorization, hidden-state filtering, matchmaking locks, honest presence, Redis rate limits, and the SignalR backplane are already in the product and covered by tests.
 
-1. **Unsupported .NET 8 runtime.** The API, SDK pin, and container images still target .NET 8, which left Microsoft support on 10 November 2026. Issue #62 tracks the move to .NET 10 LTS.
-2. **Anonymous abuse.** A new guest session is a new identity. Logout, a cleared cookie, or expiry drops room bans, blocks, and mutes that were bound to the previous session. The public MVP accepts that residual limit and keeps the current rate limits and moderation tools. Those controls reduce abuse; they do not make identity durable. Stronger bot or session-creation friction waits for observed abuse or a later review that finds the current limits too weak. Device fingerprinting is out of scope.
-3. **Chat retention vs safety.** Chat history expires on the documented windows. A report now stores up to 20 nearby messages for later review. There is still no moderator review UI; snapshot access stays off the public guest APIs.
-4. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
-5. **Scope creep into communities and accounts.** The public MVP keeps guest sessions as the only identity. Communities stay a lobby teaser with no route or table. `guest_sessions.linked_user_id` stays unused, and the `users` table is not created. Later work can add those seams without rewriting guest identity. Issue #66 records that constraint.
+1. **Anonymous abuse.** A new guest session is a new identity. Logout, a cleared cookie, or expiry drops room bans, blocks, and mutes that were bound to the previous session. The public MVP accepts that residual limit and keeps the current rate limits and moderation tools. Those controls reduce abuse; they do not make identity durable. Stronger bot or session-creation friction waits for observed abuse or a later review that finds the current limits too weak. Device fingerprinting is out of scope.
+2. **Chat retention vs safety.** Chat history expires on the documented windows. A report now stores up to 20 nearby messages for later review. There is still no moderator review UI; snapshot access stays off the public guest APIs.
+3. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
+4. **Scope creep into communities and accounts.** The public MVP keeps guest sessions as the only identity. Communities stay a lobby teaser with no route or table. `guest_sessions.linked_user_id` stays unused, and the `users` table is not created. Later work can add those seams without rewriting guest identity. Issue #66 records that constraint.
 
 ## 17. Settled decisions
 
@@ -687,5 +686,5 @@ These are the risks that are still open. Session theft controls, private-room au
 4. Custom Match evaluates activity, group size, and language only.
 5. No direct messages in the initial release.
 6. Communities and persistent accounts remain placeholders until the hangout loop works. Guest sessions stay the MVP identity. Issue #66 records that constraint.
-7. Backend target remains .NET 8 until #62 moves it to .NET 10 LTS.
+7. Backend target is .NET 10 LTS.
 8. The public MVP accepts the residual anonymous-abuse limit in section 16: a new guest session is a new identity, the current rate limits and moderation tools stay in place, and device fingerprinting stays out of scope.
