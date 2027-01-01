@@ -26,6 +26,7 @@ public class HuddleDbContext : DbContext
     public DbSet<ActivityRound> ActivityRounds => Set<ActivityRound>();
     public DbSet<ActivityResponse> ActivityResponses => Set<ActivityResponse>();
     public DbSet<ModerationReport> ModerationReports => Set<ModerationReport>();
+    public DbSet<ModerationReportMessage> ModerationReportMessages => Set<ModerationReportMessage>();
     public DbSet<UserBlock> UserBlocks => Set<UserBlock>();
     public DbSet<UserMute> UserMutes => Set<UserMute>();
     public DbSet<RoomBan> RoomBans => Set<RoomBan>();
@@ -342,6 +343,23 @@ public class HuddleDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(entity => entity.RoomId)
                 .OnDelete(DeleteBehavior.Restrict);
+            report
+                .HasMany(entity => entity.Context)
+                .WithOne()
+                .HasForeignKey(entity => entity.ReportId)
+                .OnDelete(DeleteBehavior.Cascade);
+            report.Navigation(entity => entity.Context).UsePropertyAccessMode(PropertyAccessMode.Field);
+        });
+
+        modelBuilder.Entity<ModerationReportMessage>(message =>
+        {
+            message.ToTable("ModerationReportMessages");
+            message.HasKey(entity => entity.Id);
+            message.Property(entity => entity.Id).ValueGeneratedNever();
+            message.Property(entity => entity.SenderPublicId).IsRequired().HasMaxLength(64);
+            message.Property(entity => entity.SenderNickname).IsRequired().HasMaxLength(20);
+            message.Property(entity => entity.Body).IsRequired().HasMaxLength(MessageLimits.MaxBodyLength);
+            message.HasIndex(entity => new { entity.ReportId, entity.Sequence }).IsUnique();
         });
 
         modelBuilder.Entity<UserBlock>(block =>

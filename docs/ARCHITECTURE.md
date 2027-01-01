@@ -204,7 +204,7 @@ Trivia Battle categories and questions are fetched server-side from Open Trivia 
 
 ### Moderation
 
-Owns reports, blocks, mutes, host kicks, host mutes, room bans, and audit events. Authorization for these actions is server-side. Bans, blocks, mutes, and host mutes are bound to the current guest session.
+Owns reports, blocks, mutes, host kicks, host mutes, room bans, and audit events. Authorization for these actions is server-side. Bans, blocks, mutes, and host mutes are bound to the current guest session. Filing a report stores the last nearby room messages on the report so later review still has context after ordinary chat expires.
 
 ### Communities and connections
 
@@ -523,7 +523,9 @@ Optional interest tags for a ticket. Stored relationally. Unused by the matcher.
 
 ### Safety
 
-**ModerationReports** — reporter, target, room, reason, details, status, created_at. Unique per reporter, target, and room. A report does not currently snapshot chat messages.
+**ModerationReports** — reporter, target, room, reason, details, status, created_at. Unique per reporter, target, and room.
+
+**ModerationReportMessages** — nearby chat copied onto a report: sender public ID, nickname, body, sent_at, and sequence. These rows stay with the report after ordinary room history is pruned.
 
 **UserBlocks** — blocker guest session, blocked guest session, created_at. Session-scoped and bidirectional in the room experience.
 
@@ -548,6 +550,7 @@ Create these only when the corresponding feature starts:
 - Expired guest sessions are rejected on the next request.
 - Message history follows the retention windows above.
 - Reports and audit events are retained longer than chat, with access limited to moderation workflows.
+- A report keeps up to 20 nearby messages. Public room and report endpoints do not return that snapshot.
 - Blocks, mutes, host mutes, and bans last for the current guest session.
 
 ## 11. API
@@ -670,7 +673,7 @@ These are the risks that are still open. Session theft controls, private-room au
 
 1. **Unsupported .NET 8 runtime.** The API, SDK pin, and container images still target .NET 8, which left Microsoft support on 10 November 2026. Issue #62 tracks the move to .NET 10 LTS.
 2. **Anonymous abuse.** A new guest session is a new identity. Logout, a cleared cookie, or expiry drops room bans, blocks, and mutes that were bound to the previous session. The public MVP accepts that residual limit and keeps the current rate limits and moderation tools. Those controls reduce abuse; they do not make identity durable. Stronger bot or session-creation friction waits for observed abuse or a later review that finds the current limits too weak. Device fingerprinting is out of scope.
-3. **Chat retention vs safety.** Chat history expires on the documented windows. A report stores reason and details, but it does not snapshot the surrounding messages, so later review can lose evidence. Issue #64 tracks the report snapshot.
+3. **Chat retention vs safety.** Chat history expires on the documented windows. A report now stores up to 20 nearby messages for later review. There is still no moderator review UI; snapshot access stays off the public guest APIs.
 4. **Missing Content Security Policy.** API responses set frame, referrer, and content-type headers. The web app and API still have no Content Security Policy. Issue #65 tracks that header.
 5. **Production SignalR topology.** The Redis backplane is in place. A multi-instance production deploy still needs a reverse proxy with sticky sessions, HTTPS, and a documented runbook. Issues #21 and #22 already cover that Phase 7 work.
 6. **Scope creep into communities and accounts.** Those features can still consume the MVP. Keep them as seams and placeholders until the hangout loop is ready to operate. Issue #66 tracks that constraint.

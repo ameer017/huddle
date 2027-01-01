@@ -15,7 +15,7 @@ namespace Persistence.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "8.0.11");
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.34");
 
             modelBuilder.Entity("Domain.Activities.ActivityParticipant", b =>
                 {
@@ -476,6 +476,43 @@ namespace Persistence.Migrations
                     b.ToTable("ModerationReports", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Moderation.ModerationReportMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("ReportId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenderNickname")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SenderPublicId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("ModerationReportMessages", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Moderation.RoomBan", b =>
                 {
                     b.Property<Guid>("Id")
@@ -854,6 +891,15 @@ namespace Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Domain.Moderation.ModerationReportMessage", b =>
+                {
+                    b.HasOne("Domain.Moderation.ModerationReport", null)
+                        .WithMany("Context")
+                        .HasForeignKey("ReportId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Domain.Moderation.RoomBan", b =>
                 {
                     b.HasOne("Domain.Guests.GuestSession", null)
@@ -961,6 +1007,11 @@ namespace Persistence.Migrations
                         .HasForeignKey("RoomId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Moderation.ModerationReport", b =>
+                {
+                    b.Navigation("Context");
                 });
 #pragma warning restore 612, 618
         }

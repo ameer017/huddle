@@ -106,8 +106,8 @@ SignalR must validate origin and authenticate the connection before joining grou
 
 - Hash session and invitation tokens at rest.
 - Retain anonymous chat only for the documented windows.
-- When a report is filed, store the minimum message or context needed for review, because ordinary chat may expire.
-- Limit moderation data access to moderation workflows.
+- When a report is filed, store the minimum message or context needed for review, because ordinary chat may expire. Reports keep up to 20 nearby room messages.
+- Limit moderation data access to moderation workflows. Public guest APIs do not return report snapshots.
 - Provide guests with a way to leave rooms and end the local session.
 
 ## Activity secrecy
