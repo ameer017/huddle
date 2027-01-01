@@ -439,7 +439,7 @@ Used for:
 
 Redis is not the system of record for rooms, membership, or moderation.
 
-If Redis is unavailable, live presence and matchmaking degrade. Durable room membership and chat history remain in SQLite. The API health check reports Redis separately from SQLite.
+If Redis is unavailable, live presence and matchmaking degrade, and rate limits are counted per API instance. Durable room membership and chat history remain in SQLite. The API health check reports Redis separately from SQLite.
 
 ## 11. Initial database design
 
@@ -690,7 +690,7 @@ The visual direction is warm, social, and current. It should feel like a hangout
 - Structured logging with correlation IDs. No session tokens, cookies, or message bodies in logs.
 - Health checks for API, SQLite, and Redis.
 - FluentValidation for request contracts.
-- ASP.NET Core rate limiting, backed by Redis in multi-instance deployments.
+- ASP.NET Core rate limiting with counters in Redis, shared by every API instance.
 - Problem Details error responses.
 - Background workers for matchmaking, expiry, and retention.
 - Clock abstraction for timers and tests.

@@ -73,6 +73,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Rate limits are counted in Redis, so every API instance shares them, with a per-instance fallback when Redis is unavailable
 - Find the Impostor now starts at 2 players, matching Trivia Battle and Would You Rather
 - Activity snapshots catch up every expired phase so a reconnect restores the round the server clock is actually in
 - Live activity snapshots are limited to active participants, so a later room joiner cannot read the current round

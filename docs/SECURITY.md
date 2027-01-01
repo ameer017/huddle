@@ -78,7 +78,7 @@ Anonymous identity is cheap to recreate. Controls therefore focus on rate, room 
 - Record audit events for kicks, bans, report status changes, and invitation revocation.
 - Do not provide unrestricted stranger direct messages in the initial release.
 
-Session-creation friction starts as IP-based rate limits on guest CSRF issue, session creation, and other guest writes. Stronger bot controls can be added if abuse appears. Redis counters should replace the in-memory limiter before the API runs as more than one instance.
+Session-creation friction starts as IP-based rate limits on guest CSRF issue, session creation, and other guest writes. Stronger bot controls can be added if abuse appears. Limits are counted in Redis, so every API instance shares them. If Redis cannot be reached, each instance falls back to its own in-memory count with the same limits.
 
 ## CSRF, CORS, and cookies
 

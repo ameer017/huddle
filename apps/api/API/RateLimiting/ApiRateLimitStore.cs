@@ -1,16 +1,25 @@
 using System.Threading.RateLimiting;
+using Domain.RateLimiting;
 
 namespace API.RateLimiting;
 
 public sealed class ApiRateLimitStore : IDisposable
 {
-    private readonly Dictionary<string, PartitionedRateLimiter<string>> _policies;
+    private readonly Dictionary<string, Policy> _policies;
+    private readonly TimeSpan _window;
+    private readonly IRateLimitCounter _counter;
 
-    public ApiRateLimitStore(IReadOnlyDictionary<string, int> permitLimits, TimeSpan window)
+    public ApiRateLimitStore(
+        IReadOnlyDictionary<string, int> permitLimits,
+        TimeSpan window,
+        IRateLimitCounter counter
+    )
     {
+        _window = window;
+        _counter = counter;
         _policies = permitLimits.ToDictionary(
             pair => pair.Key,
-            pair => CreateLimiter(pair.Value, window)
+            pair => new Policy(pair.Value, CreateLimiter(pair.Value, window))
         );
     }
 
@@ -19,7 +28,7 @@ public sealed class ApiRateLimitStore : IDisposable
         var key = ClientKey(context);
         return RateLimitPartition.Get(
             key,
-            partitionKey => new PartitionRateLimiter(RequirePolicy(policy), partitionKey)
+            partitionKey => new PartitionRateLimiter(this, policy, partitionKey)
         );
     }
 
@@ -29,27 +38,48 @@ public sealed class ApiRateLimitStore : IDisposable
         CancellationToken cancellationToken = default
     )
     {
-        using var lease = await RequirePolicy(policy)
-            .AcquireAsync(ClientKey(context), 1, cancellationToken);
+        using var lease = await AcquireAsync(policy, ClientKey(context), cancellationToken);
         return lease.IsAcquired;
+    }
+
+    public async ValueTask<RateLimitLease> AcquireAsync(
+        string policy,
+        string clientKey,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var limits = RequirePolicy(policy);
+        var count = await _counter.IncrementAsync(
+            $"{policy}:{clientKey}",
+            _window,
+            cancellationToken
+        );
+        if (count is null)
+        {
+            return await limits.Fallback.AcquireAsync(clientKey, 1, cancellationToken);
+        }
+
+        return count <= limits.PermitLimit
+            ? SharedRateLimitLease.Acquired
+            : SharedRateLimitLease.Rejected;
     }
 
     public void Dispose()
     {
-        foreach (var limiter in _policies.Values)
+        foreach (var policy in _policies.Values)
         {
-            limiter.Dispose();
+            policy.Fallback.Dispose();
         }
     }
 
     public static string ClientKey(HttpContext? context) =>
         context?.Connection.RemoteIpAddress?.ToString() ?? "unknown";
 
-    private PartitionedRateLimiter<string> RequirePolicy(string policy)
+    private Policy RequirePolicy(string policy)
     {
-        if (_policies.TryGetValue(policy, out var limiter))
+        if (_policies.TryGetValue(policy, out var limits))
         {
-            return limiter;
+            return limits;
         }
 
         throw new InvalidOperationException($"Rate limit policy '{policy}' is not registered.");
@@ -68,4 +98,6 @@ public sealed class ApiRateLimitStore : IDisposable
                 }
             )
         );
+
+    private sealed record Policy(int PermitLimit, PartitionedRateLimiter<string> Fallback);
 }

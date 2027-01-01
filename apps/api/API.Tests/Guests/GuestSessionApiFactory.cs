@@ -60,6 +60,7 @@ public sealed class GuestSessionApiFactory : WebApplicationFactory<Program>, IAs
         builder.UseSetting("Activities:WorkerIntervalMs", "200");
         builder.UseSetting("Activities:ImpostorRolesSeconds", "30");
         builder.UseSetting("RateLimiting:WindowSeconds", "60");
+        builder.UseSetting("RateLimiting:RedisPrefix", $"rl{_redisPrefix}");
         builder.UseSetting("Matchmaking:SmallerGroupWaitSeconds", SmallerGroupWaitSeconds.ToString());
         builder.UseSetting("Matchmaking:DisconnectGraceSeconds", DisconnectGraceSeconds.ToString());
         builder.UseSetting("Matchmaking:AcceptWindowSeconds", AcceptWindowSeconds.ToString());
