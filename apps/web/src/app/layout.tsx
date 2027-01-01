@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans_Arabic, Manrope } from "next/font/google";
+import { headers } from "next/headers";
 import type { ReactNode } from "react";
 import { themeBootScript } from "@/features/theme/theme.preference";
 import { InternationalizationProvider } from "@/internationalization/internationalization.provider";
 import { getInternationalization } from "@/internationalization/internationalization.server";
+import { NONCE_HEADER } from "@/lib/lib.csp";
 import { webBaseUrl } from "@/lib/lib.config";
 import { QueryProvider } from "@/lib/lib.query-provider";
 import { shareMetadata } from "@/lib/lib.seo";
@@ -49,11 +51,12 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const { locale, dir, messages, t } = await getInternationalization();
+  const nonce = (await headers()).get(NONCE_HEADER) ?? undefined;
   return (
     <html lang={locale} dir={dir} className={`${manrope.variable} ${arabic.variable}`} suppressHydrationWarning>
       <head>
         {/* Sets data-theme before first paint so the page never flashes the wrong theme. */}
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body>
         <a

@@ -356,6 +356,10 @@ public class GuestSessionControllerTests : IClassFixture<GuestSessionApiFactory>
         );
         Assert.Equal("no-referrer", Assert.Single(response.Headers.GetValues("Referrer-Policy")));
         Assert.Equal("DENY", Assert.Single(response.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal(
+            GuestSecurityHeadersMiddleware.DevelopmentContentSecurityPolicy,
+            Assert.Single(response.Headers.GetValues("Content-Security-Policy"))
+        );
     }
 
     [Fact]

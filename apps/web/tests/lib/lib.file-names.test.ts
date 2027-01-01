@@ -28,6 +28,7 @@ function offenders(dir: string): string[] {
     .filter((path) => {
       const name = path.split("/").pop()!;
       if (path.startsWith("app/") && NEXT_RESERVED.test(name)) return false;
+      if (path === "proxy.ts") return false;
       return !SOURCE.test(name) && !ASSET.test(name);
     });
 }

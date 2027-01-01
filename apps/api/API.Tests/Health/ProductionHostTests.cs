@@ -43,6 +43,38 @@ public sealed class ProductionHostTests
     }
 
     [Fact]
+    public async Task Production_responses_include_a_locked_down_content_security_policy()
+    {
+        await using var factory = new GuestSessionApiFactory { EnvironmentName = "Production" };
+        var client = factory.CreateClient();
+
+        var csrf = await client.GetAsync("/api/guest/csrf");
+        var health = await client.GetAsync("/health");
+
+        Assert.Equal(HttpStatusCode.OK, csrf.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, health.StatusCode);
+        Assert.Equal(
+            "nosniff",
+            Assert.Single(csrf.Headers.GetValues("X-Content-Type-Options"))
+        );
+        Assert.Equal("no-referrer", Assert.Single(csrf.Headers.GetValues("Referrer-Policy")));
+        Assert.Equal("DENY", Assert.Single(csrf.Headers.GetValues("X-Frame-Options")));
+        Assert.Equal(
+            GuestSecurityHeadersMiddleware.ProductionContentSecurityPolicy,
+            Assert.Single(csrf.Headers.GetValues("Content-Security-Policy"))
+        );
+        Assert.Equal(
+            GuestSecurityHeadersMiddleware.ProductionContentSecurityPolicy,
+            Assert.Single(health.Headers.GetValues("Content-Security-Policy"))
+        );
+        Assert.DoesNotContain(
+            "unsafe-eval",
+            Assert.Single(csrf.Headers.GetValues("Content-Security-Policy")),
+            StringComparison.Ordinal
+        );
+    }
+
+    [Fact]
     public async Task Production_health_does_not_redirect_when_the_proxy_forwards_https()
     {
         await using var factory = new GuestSessionApiFactory { EnvironmentName = "Production" };
