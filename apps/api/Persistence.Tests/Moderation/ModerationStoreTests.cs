@@ -75,6 +75,47 @@ public class ModerationStoreTests : IAsyncLifetime
         Assert.Equal(ReportStatus.Open, stored.Status);
     }
 
+    [Fact]
+    public async Task Report_snapshot_survives_after_room_messages_are_removed()
+    {
+        var reporter = await AddGuestAsync("gst_maple", "hash-maple");
+        var target = await AddGuestAsync("gst_rio", "hash-rio");
+        var room = await AddRoomAsync(reporter);
+        var report = new ModerationReport(
+            Now,
+            Guid.NewGuid(),
+            reporter.Id,
+            target.Id,
+            room.Id,
+            ReportReason.Harassment,
+            null
+        );
+        report.CaptureContext(
+            [
+                new ModerationReportMessage(
+                    Guid.NewGuid(),
+                    report.Id,
+                    0,
+                    target.PublicId,
+                    "rio",
+                    "kept interrupting",
+                    Now
+                ),
+            ]
+        );
+        _context.Messages.Add(new Domain.Chat.Message(Now, Guid.NewGuid(), room.Id, target.Id, "kept interrupting"));
+
+        await _store.AddReportAsync(report);
+        await _store.SaveChangesAsync();
+        _context.Messages.RemoveRange(_context.Messages);
+        await _context.SaveChangesAsync();
+
+        var stored = await _store.GetReportAsync(reporter.Id, target.Id, room.Id);
+        Assert.NotNull(stored);
+        Assert.Equal("kept interrupting", Assert.Single(stored.Context).Body);
+        Assert.Empty(await _context.Messages.ToListAsync());
+    }
+
     private async Task<GuestSession> AddGuestAsync(string publicId, string tokenHash)
     {
         var guest = new GuestSession(Now, Guid.NewGuid(), publicId, tokenHash);

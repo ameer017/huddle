@@ -12,8 +12,10 @@ using Application.Rooms.Core;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Persistence;
 
 namespace API.Tests.Moderation;
 
@@ -55,6 +57,67 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.Equal(HttpStatusCode.NoContent, mute.StatusCode);
         Assert.DoesNotContain("guestSessionId", reportBody, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(host.Profile.PublicId, reportBody);
+        Assert.DoesNotContain("Repeated the same line.", reportBody);
+    }
+
+    [Fact]
+    public async Task Report_snapshot_is_stored_and_not_readable_from_public_endpoints()
+    {
+        await using var factory = new GuestSessionApiFactory();
+        var host = await OnboardAsync("Maple", "fox", factory);
+        var guest = await OnboardAsync("Rio", "bear", factory);
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await using var guestHub = await ConnectAsync(guest, factory);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "you are awful");
+
+        var report = await host.Client.PostAsync(
+            "/api/reports",
+            JsonBody(new ReportRequest(guest.Profile.PublicId, created.PublicId, "harassment", null))
+        );
+        var listed = await host.Client.GetAsync("/api/reports");
+        var reportBody = await report.Content.ReadAsStringAsync();
+
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HuddleDbContext>();
+        var stored = Assert.Single(await db.ModerationReports.Include(item => item.Context).ToListAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, report.StatusCode);
+        Assert.Equal(HttpStatusCode.MethodNotAllowed, listed.StatusCode);
+        Assert.Equal("you are awful", Assert.Single(stored.Context).Body);
+        Assert.DoesNotContain("you are awful", reportBody);
+        Assert.DoesNotContain("guestSessionId", reportBody, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Report_snapshot_remains_after_ordinary_chat_retention()
+    {
+        await using var factory = new GuestSessionApiFactory();
+        var host = await OnboardAsync("Maple", "fox", factory);
+        var guest = await OnboardAsync("Rio", "bear", factory);
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await using var guestHub = await ConnectAsync(guest, factory);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "keep this for review");
+        var filed = await host.Client.PostAsync(
+            "/api/reports",
+            JsonBody(new ReportRequest(guest.Profile.PublicId, created.PublicId, "hate", null))
+        );
+
+        factory.Clock.Advance(TimeSpan.FromHours(24));
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HuddleDbContext>();
+        var room = Assert.Single(await db.Rooms.ToListAsync());
+        var history = scope.ServiceProvider.GetRequiredService<ChatHistory>();
+        var retained = await history.PruneAndListAsync(room, factory.Clock.GetUtcNow());
+        var stored = Assert.Single(await db.ModerationReports.Include(item => item.Context).ToListAsync());
+
+        Assert.Equal(HttpStatusCode.NoContent, filed.StatusCode);
+        Assert.DoesNotContain(retained, message => message.Body == "keep this for review");
+        Assert.Equal("keep this for review", Assert.Single(stored.Context).Body);
+        Assert.Empty(await db.Messages.ToListAsync());
     }
 
     [Fact]
@@ -269,19 +332,21 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
         Assert.Equal("application/problem+json", limited.Content.Headers.ContentType?.MediaType);
     }
 
-    private async Task<HubConnection> ConnectAsync(GuestClient guest)
+    private Task<HubConnection> ConnectAsync(GuestClient guest) => ConnectAsync(guest, _factory);
+
+    private async Task<HubConnection> ConnectAsync(GuestClient guest, GuestSessionApiFactory factory)
     {
         var connection = new HubConnectionBuilder()
             .WithUrl(
-                new Uri(_factory.Server.BaseAddress!, "/hubs/room"),
+                new Uri(factory.Server.BaseAddress!, "/hubs/room"),
                 options =>
                 {
-                    options.HttpMessageHandlerFactory = _ => _factory.Server.CreateHandler();
+                    options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
                     options.Transports = HttpTransportType.LongPolling;
                     options.Headers["Cookie"] =
                         $"{GuestSessionCookie.Name}={guest.GuestCookie}; {GuestCsrf.CookieName}={guest.CsrfCookie}";
                     options.Headers[GuestCsrf.HeaderName] = guest.CsrfToken;
-                    options.Headers["Origin"] = AllowedOrigin();
+                    options.Headers["Origin"] = AllowedOrigin(factory);
                 }
             )
             .Build();
@@ -289,9 +354,9 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
         return connection;
     }
 
-    private string AllowedOrigin()
+    private static string AllowedOrigin(GuestSessionApiFactory factory)
     {
-        var configuration = _factory.Services.GetRequiredService<IConfiguration>();
+        var configuration = factory.Services.GetRequiredService<IConfiguration>();
         return configuration["WEB_BASE_URL"] ?? configuration["Web:Origin"] ?? "http://localhost:3000";
     }
 

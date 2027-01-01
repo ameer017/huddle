@@ -48,6 +48,7 @@ public class ModerationServiceTests
         );
 
         Assert.Single(harness.Moderation.Reports);
+        Assert.Empty(Assert.Single(harness.Moderation.Reports).Context);
         Assert.Single(harness.Moderation.Blocks);
         Assert.Single(harness.Moderation.Mutes);
         Assert.Contains(harness.Moderation.Audit, eventItem => eventItem.Action == AuditActions.Report);
@@ -165,32 +166,117 @@ public class ModerationServiceTests
         Assert.Single(harness.Moderation.Reports);
     }
 
+    [Fact]
+    public async Task Report_stores_nearby_chat_when_messages_existed()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, "you are awful");
+        await harness.Send.ExecuteAsync(host.RawToken, created.PublicId, "please stop");
+
+        await harness.Report.ExecuteAsync(
+            host.RawToken,
+            new ReportRequest(guest.Guest.PublicId, created.PublicId, "harassment", null)
+        );
+
+        var report = Assert.Single(harness.Moderation.Reports);
+        Assert.Equal(2, report.Context.Count);
+        Assert.Equal("you are awful", report.Context[0].Body);
+        Assert.Equal(guest.Guest.PublicId, report.Context[0].SenderPublicId);
+        Assert.Equal("Rio", report.Context[0].SenderNickname);
+        Assert.Equal("please stop", report.Context[1].Body);
+        Assert.Contains(harness.Moderation.Audit, eventItem => eventItem.Action == AuditActions.Report);
+        Assert.Null(typeof(ModerationAuditEvent).GetProperty("Body"));
+    }
+
+    [Fact]
+    public async Task Report_keeps_the_last_nearby_messages_only()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        for (var index = 1; index <= ModerationLimits.MaxSnapshotMessages + 3; index++)
+        {
+            await harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, $"line {index}");
+        }
+
+        await harness.Report.ExecuteAsync(
+            host.RawToken,
+            new ReportRequest(guest.Guest.PublicId, created.PublicId, "spam", null)
+        );
+
+        var report = Assert.Single(harness.Moderation.Reports);
+        Assert.Equal(ModerationLimits.MaxSnapshotMessages, report.Context.Count);
+        Assert.Equal("line 4", report.Context[0].Body);
+        Assert.Equal($"line {ModerationLimits.MaxSnapshotMessages + 3}", report.Context[^1].Body);
+    }
+
+    [Fact]
+    public async Task Report_snapshot_remains_after_ordinary_chat_retention_hides_the_messages()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, "keep this for review");
+        await harness.Report.ExecuteAsync(
+            host.RawToken,
+            new ReportRequest(guest.Guest.PublicId, created.PublicId, "hate", null)
+        );
+
+        harness.Clock.Advance(MessageLimits.PublicInactivity);
+        var room = Assert.Single(harness.Rooms.Rooms);
+        var retained = await harness.History.PruneAndListAsync(room, harness.Clock.GetUtcNow());
+        var report = Assert.Single(harness.Moderation.Reports);
+
+        Assert.DoesNotContain(retained, message => message.Body == "keep this for review");
+        Assert.Contains(report.Context, message => message.Body == "keep this for review");
+    }
+
     private static Harness CreateHarness()
     {
         var guests = new InMemoryGuestSessionStore();
         var rooms = new InMemoryRoomStore();
         var messages = new InMemoryMessageStore();
+        var history = new ChatHistory(messages, guests);
         var presence = new InMemoryRoomPresence();
         var moderation = new InMemoryModerationStore();
         var guestTokens = new GuestTokenService();
         var roomTokens = new RoomTokenService();
-        var clock = new FixedTimeProvider(Now);
+        var clock = new AdjustableTimeProvider(Now);
         var lookup = new GuestSessionLookup(guests, guestTokens, clock);
         var access = new RoomAccess(rooms, clock);
         var safety = new RoomSafety(moderation, guests, rooms);
         var shared = new SharedRoom(guests, access);
         var audit = new AuditWriter(moderation, clock);
         var membership = new RoomMembership(rooms, safety, clock);
-        var history = new ChatHistory(messages, guests);
         return new Harness(
             guests,
+            rooms,
             moderation,
+            history,
+            clock,
             new Application.Guests.Command.CreateSession(guests, guestTokens, lookup, clock),
             new Application.Guests.Command.AttestAge(guests, lookup, clock),
             new Application.Guests.Command.UpdateProfile(guests, lookup, clock),
             new CreateRoom(rooms, lookup, roomTokens, clock),
             new JoinPublicRoom(rooms, lookup, access, membership),
-            new ReportParticipant(moderation, lookup, shared, audit, clock),
+            new ReportParticipant(moderation, lookup, shared, history, guests, audit, clock),
             new BlockParticipant(moderation, lookup, shared, audit, clock),
             new MuteParticipant(moderation, lookup, shared, audit, clock),
             new KickParticipant(
@@ -227,7 +313,10 @@ public class ModerationServiceTests
     {
         public Harness(
             InMemoryGuestSessionStore guests,
+            InMemoryRoomStore rooms,
             InMemoryModerationStore moderation,
+            ChatHistory history,
+            AdjustableTimeProvider clock,
             Application.Guests.Command.CreateSession createSession,
             Application.Guests.Command.AttestAge attestAge,
             Application.Guests.Command.UpdateProfile updateProfile,
@@ -243,7 +332,10 @@ public class ModerationServiceTests
         )
         {
             Guests = guests;
+            Rooms = rooms;
             Moderation = moderation;
+            History = history;
+            Clock = clock;
             CreateSession = createSession;
             AttestAge = attestAge;
             UpdateProfile = updateProfile;
@@ -259,7 +351,10 @@ public class ModerationServiceTests
         }
 
         public InMemoryGuestSessionStore Guests { get; }
+        public InMemoryRoomStore Rooms { get; }
         public InMemoryModerationStore Moderation { get; }
+        public ChatHistory History { get; }
+        public AdjustableTimeProvider Clock { get; }
         public Application.Guests.Command.CreateSession CreateSession { get; }
         public Application.Guests.Command.AttestAge AttestAge { get; }
         public Application.Guests.Command.UpdateProfile UpdateProfile { get; }
@@ -286,11 +381,13 @@ public class ModerationServiceTests
         }
     }
 
-    private sealed class FixedTimeProvider : TimeProvider
+    private sealed class AdjustableTimeProvider : TimeProvider
     {
-        private readonly DateTimeOffset _now;
+        private DateTimeOffset _now;
 
-        public FixedTimeProvider(DateTimeOffset now) => _now = now;
+        public AdjustableTimeProvider(DateTimeOffset now) => _now = now;
+
+        public void Advance(TimeSpan duration) => _now += duration;
 
         public override DateTimeOffset GetUtcNow() => _now;
     }

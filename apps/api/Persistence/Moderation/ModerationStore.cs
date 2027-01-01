@@ -93,13 +93,15 @@ public class ModerationStore : IModerationStore
         Guid roomId,
         CancellationToken cancellationToken = default
     ) =>
-        _context.ModerationReports.FirstOrDefaultAsync(
-            report =>
-                report.ReporterGuestSessionId == reporterGuestSessionId
-                && report.TargetGuestSessionId == targetGuestSessionId
-                && report.RoomId == roomId,
-            cancellationToken
-        );
+        _context
+            .ModerationReports.Include(report => report.Context.OrderBy(message => message.Sequence))
+            .FirstOrDefaultAsync(
+                report =>
+                    report.ReporterGuestSessionId == reporterGuestSessionId
+                    && report.TargetGuestSessionId == targetGuestSessionId
+                    && report.RoomId == roomId,
+                cancellationToken
+            );
 
     public Task<RoomBan?> GetBanAsync(
         Guid roomId,
