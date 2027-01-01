@@ -11,7 +11,7 @@ public static class ProxyHeaders
             options.ForwardedHeaders =
                 ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
             // Fly Proxy is the only public path to the container, and its address is not loopback.
-            options.KnownNetworks.Clear();
+            options.KnownIPNetworks.Clear();
             options.KnownProxies.Clear();
         });
 

@@ -7,7 +7,7 @@ This guide starts the Phase 1 stack: SQLite, Redis, the ASP.NET Core API, and th
 - Docker and Docker Compose
 - Node.js 22+
 - pnpm
-- .NET 8 SDK 8.0.424
+- .NET 10 SDK 10.0.405
 
 Install commit hooks from the repository root:
 
@@ -104,7 +104,7 @@ The web app needs the API running for anything past the entry screen. Start it o
 DOTNET_ROLL_FORWARD=Major ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS=http://localhost:5001 WEB_BASE_URL=http://localhost:3000 dotnet run --project apps/api/API --no-launch-profile
 ```
 
-`DOTNET_ROLL_FORWARD=Major` is only needed when the .NET 8 SDK isn't installed; run it from a folder outside the repo in that case, because `global.json` pins 8.0.424. The guest cookies are `Secure`: Chromium-based browsers keep them on `http://localhost`. If another browser doesn't keep you signed in, run both apps over HTTPS.
+`DOTNET_ROLL_FORWARD=Major` is only needed when the .NET 10 SDK isn't installed; run it from a folder outside the repo in that case, because `global.json` pins 10.0.405. The guest cookies are `Secure`: Chromium-based browsers keep them on `http://localhost`. If another browser doesn't keep you signed in, run both apps over HTTPS.
 
 Web configuration, read from `apps/web/.env.local`:
 

@@ -34,7 +34,7 @@ API  →  Application  →  Domain
 ## Intended stack
 
 - Frontend: Next.js App Router, React, TypeScript, Tailwind CSS
-- Backend: ASP.NET Core, .NET 8, C#, Entity Framework Core, SignalR
+- Backend: ASP.NET Core, .NET 10, C#, Entity Framework Core, SignalR
 - Data: SQLite for durable state, Redis for ephemeral state
 - Local development: Docker Compose
 
@@ -45,7 +45,7 @@ These will be required from Phase 1 onward:
 - Docker and Docker Compose
 - Node.js 22+
 - pnpm
-- .NET 8 SDK 8.0.424, the default `dotnet` on this machine
+- .NET 10 SDK 10.0.405
 
 ## Contributing
 
