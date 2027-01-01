@@ -1,6 +1,7 @@
 using Application.Activities.Core;
 using Application.Guests.Core;
 using Application.Matchmaking.Core;
+using Application.Moderation.Core;
 using Application.Rooms.Core;
 using Microsoft.AspNetCore.Diagnostics;
 
@@ -49,6 +50,16 @@ public sealed class GuestSessionExceptionHandler : IExceptionHandler
             await WriteProblemAsync(
                 httpContext,
                 "Room was not found.",
+                StatusCodes.Status404NotFound
+            );
+            return true;
+        }
+
+        if (exception is ParticipantNotFoundException)
+        {
+            await WriteProblemAsync(
+                httpContext,
+                "Participant was not found.",
                 StatusCodes.Status404NotFound
             );
             return true;

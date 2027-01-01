@@ -647,7 +647,10 @@ REST examples:
 - `POST /api/rooms/{publicId}/activity/actions`
 - `GET /api/trivia/categories`
 - `POST /api/reports`
-- `POST /api/blocks`
+- `POST /api/rooms/{publicId}/participants/{guestPublicId}/block`
+- `DELETE /api/rooms/{publicId}/participants/{guestPublicId}/block`
+- `POST /api/rooms/{publicId}/participants/{guestPublicId}/mute`
+- `DELETE /api/rooms/{publicId}/participants/{guestPublicId}/mute`
 
 SignalR examples:
 
