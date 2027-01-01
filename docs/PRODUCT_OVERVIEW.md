@@ -89,7 +89,7 @@ Unrestricted stranger-to-stranger private messaging is out of scope for the init
 
 ## Later product areas
 
-These are designed for, but they must not delay the anonymous hangout experience:
+These are designed for, but they stay out of the MVP. Guest sessions remain the only identity until the hangout loop is ready to operate:
 
 - Persistent accounts and guest-to-account linking
 - Following, friendships, and reconnecting with previous contacts

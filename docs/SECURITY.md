@@ -69,7 +69,7 @@ Proposed initial limits, to be confirmed in implementation:
 
 ## Abuse controls
 
-Anonymous identity is cheap to recreate. Logout, a cleared cookie, or session expiry creates a new guest identity. Room bans, blocks, personal mutes, and host mutes bind to the current guest session, so the same person can return as someone else. That residual limit is accepted for the public MVP. Controls focus on rate, room safety, and reporting. They do not make guest identity durable.
+Guest sessions are the MVP identity. Persistent accounts stay out of this release. Anonymous identity is cheap to recreate. Logout, a cleared cookie, or session expiry creates a new guest identity. Room bans, blocks, personal mutes, and host mutes bind to the current guest session, so the same person can return as someone else. That residual limit is accepted for the public MVP. Controls focus on rate, room safety, and reporting. They do not make guest identity durable.
 
 The public MVP keeps these controls in place:
 
@@ -163,6 +163,7 @@ Before a public MVP:
 - Session-scoped ban tests that a kicked guest session cannot rejoin, and that a later guest session is a new identity
 - Hidden-state regression tests for trivia answers, Would You Rather votes, and impostor secrets
 - Header tests that fail if the Content Security Policy is missing, or if production includes `unsafe-eval`
+- Scope tests that fail if communities routes, account tables, or a used guest-to-account link appear in the MVP
 - Dependency and secret scanning in CI: Gitleaks on git history, NuGet vulnerable-package listing, and `pnpm audit` at moderate severity or higher. GitHub secret scanning and push protection are also enabled on the repository.
 
 ## Out of scope for the first release
