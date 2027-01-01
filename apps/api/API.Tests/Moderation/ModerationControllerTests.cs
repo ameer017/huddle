@@ -22,7 +22,7 @@ public class ModerationControllerTests : IClassFixture<ModerationApiFixture>
 
         var blocked = await maple.PostAsync(Path(room, kojoId, "block"), null);
         var afterBlock = await CountBlocksAsync(kojoId);
-        var unblocked = await maple.DeleteAsync(Path(room, kojoId, "block"));
+        var unblocked = await maple.DeleteAsync($"/api/blocks/{kojoId}");
 
         Assert.Equal(HttpStatusCode.NoContent, blocked.StatusCode);
         Assert.Empty(await blocked.Content.ReadAsStringAsync());
@@ -49,9 +49,51 @@ public class ModerationControllerTests : IClassFixture<ModerationApiFixture>
         Assert.Equal(0, await CountMutesAsync(kojoId));
     }
 
+    [Fact]
+    public async Task Unblock_works_after_the_blocker_leaves_the_room()
+    {
+        var (maple, kojoId, room) = await CreateSharedRoomAsync();
+        await maple.PostAsync(Path(room, kojoId, "block"), null);
+        var left = await maple.PostAsync($"/api/rooms/{room}/leave", null);
+
+        var unblocked = await maple.DeleteAsync($"/api/blocks/{kojoId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, left.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, unblocked.StatusCode);
+        Assert.Equal(0, await CountBlocksAsync(kojoId));
+    }
+
+    [Fact]
+    public async Task Unblock_response_is_the_same_whether_or_not_the_guest_exists()
+    {
+        var (maple, kojoId, room) = await CreateSharedRoomAsync();
+        var (_, nellId) = await _api.OnboardAsync("Nell");
+        await maple.PostAsync(Path(room, kojoId, "block"), null);
+
+        var blocked = await DescribeAsync(await maple.DeleteAsync($"/api/blocks/{kojoId}"));
+        var notBlocked = await DescribeAsync(await maple.DeleteAsync($"/api/blocks/{nellId}"));
+        var unknown = await DescribeAsync(await maple.DeleteAsync("/api/blocks/gst_unknown"));
+
+        Assert.StartsWith("NoContent", blocked);
+        Assert.Equal(blocked, notBlocked);
+        Assert.Equal(blocked, unknown);
+    }
+
+    [Fact]
+    public async Task Guest_cannot_remove_a_block_someone_else_made()
+    {
+        var (maple, kojoId, room) = await CreateSharedRoomAsync();
+        var (nell, _) = await _api.OnboardAsync("Nell");
+        await maple.PostAsync(Path(room, kojoId, "block"), null);
+
+        var response = await nell.DeleteAsync($"/api/blocks/{kojoId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(1, await CountBlocksAsync(kojoId));
+    }
+
     [Theory]
     [InlineData("POST", "block")]
-    [InlineData("DELETE", "block")]
     [InlineData("POST", "mute")]
     [InlineData("DELETE", "mute")]
     public async Task Both_guests_must_be_in_the_room(string method, string action)
@@ -141,9 +183,11 @@ public class ModerationControllerTests : IClassFixture<ModerationApiFixture>
         var (_, kojoId, room) = await CreateSharedRoomAsync();
         var stranger = await _api.CreateClientAsync();
 
-        var response = await stranger.PostAsync(Path(room, kojoId, "block"), null);
+        var block = await stranger.PostAsync(Path(room, kojoId, "block"), null);
+        var unblock = await stranger.DeleteAsync($"/api/blocks/{kojoId}");
 
-        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, block.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, unblock.StatusCode);
     }
 
     [Fact]
@@ -152,7 +196,7 @@ public class ModerationControllerTests : IClassFixture<ModerationApiFixture>
         var (maple, kojoId, room) = await CreateSharedRoomAsync();
         maple.DefaultRequestHeaders.Remove(GuestCsrf.HeaderName);
 
-        var response = await maple.DeleteAsync(Path(room, kojoId, "block"));
+        var response = await maple.DeleteAsync(Path(room, kojoId, "mute"));
 
         await AssertProblemAsync(
             response,
@@ -175,9 +219,11 @@ public class ModerationControllerTests : IClassFixture<ModerationApiFixture>
 
             var allowed = await maple.PostAsync(Path(room, kojoId, "block"), null);
             var rejected = await maple.PostAsync(Path(room, kojoId, "mute"), null);
+            var rejectedUnblock = await maple.DeleteAsync($"/api/blocks/{kojoId}");
 
             Assert.Equal(HttpStatusCode.NoContent, allowed.StatusCode);
             Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+            Assert.Equal(HttpStatusCode.TooManyRequests, rejectedUnblock.StatusCode);
         }
         finally
         {
@@ -226,6 +272,10 @@ public class ModerationControllerTests : IClassFixture<ModerationApiFixture>
         string method,
         string path
     ) => client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path));
+
+    private static async Task<string> DescribeAsync(HttpResponseMessage response) =>
+        $"{response.StatusCode}\n{response.Headers}{response.Content.Headers}"
+        + await response.Content.ReadAsStringAsync();
 
     private static async Task AssertProblemAsync(
         HttpResponseMessage response,

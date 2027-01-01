@@ -1,5 +1,5 @@
 using Application.Guests.Core;
-using Application.Moderation.Core;
+using Domain.Guests;
 using Domain.Moderation;
 using Domain.Rooms;
 
@@ -9,25 +9,24 @@ public sealed class UnblockGuest
 {
     private readonly IRoomStore _rooms;
     private readonly IModerationStore _moderation;
+    private readonly IGuestSessionStore _guests;
     private readonly GuestSessionLookup _sessions;
-    private readonly RoomPeers _peers;
 
     public UnblockGuest(
         IRoomStore rooms,
         IModerationStore moderation,
-        GuestSessionLookup sessions,
-        RoomPeers peers
+        IGuestSessionStore guests,
+        GuestSessionLookup sessions
     )
     {
         _rooms = rooms;
         _moderation = moderation;
+        _guests = guests;
         _sessions = sessions;
-        _peers = peers;
     }
 
     public async Task ExecuteAsync(
         string? rawToken,
-        string roomPublicId,
         string targetPublicId,
         CancellationToken cancellationToken = default
     )
@@ -36,12 +35,13 @@ public sealed class UnblockGuest
         await _rooms.ExecuteInTransactionAsync(
             async ct =>
             {
-                var (_, target) = await _peers.RequireAsync(
-                    roomPublicId,
-                    guest,
-                    targetPublicId,
-                    ct
-                );
+                // An unknown guest ends like one who isn't blocked, so callers can't tell who exists.
+                var target = await _guests.GetByPublicIdAsync(targetPublicId.Trim(), ct);
+                if (target is null)
+                {
+                    return;
+                }
+
                 var existing = await _moderation.GetBlockAsync(guest.Id, target.Id, ct);
                 if (existing is null)
                 {

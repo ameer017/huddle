@@ -648,7 +648,7 @@ REST examples:
 - `GET /api/trivia/categories`
 - `POST /api/reports`
 - `POST /api/rooms/{publicId}/participants/{guestPublicId}/block`
-- `DELETE /api/rooms/{publicId}/participants/{guestPublicId}/block`
+- `DELETE /api/blocks/{guestPublicId}`
 - `POST /api/rooms/{publicId}/participants/{guestPublicId}/mute`
 - `DELETE /api/rooms/{publicId}/participants/{guestPublicId}/mute`
 

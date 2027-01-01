@@ -44,16 +44,14 @@ public class ModerationController : BaseApiController
         return NoContent();
     }
 
-    [HttpDelete("block")]
+    [HttpDelete("/api/blocks/{guestPublicId}")]
     public async Task<IActionResult> Unblock(
-        string publicId,
         string guestPublicId,
         CancellationToken cancellationToken
     )
     {
         await _unblock.ExecuteAsync(
             GuestSessionContext.GetToken(HttpContext),
-            publicId,
             guestPublicId,
             cancellationToken
         );

@@ -32,7 +32,7 @@ public class ModerationServiceTests
         var sessions = new GuestSessionLookup(_guests, _tokens, clock);
         var peers = new RoomPeers(_rooms, _guests, new RoomAccess(_rooms, clock));
         _block = new BlockGuest(_rooms, _moderation, sessions, peers, clock);
-        _unblock = new UnblockGuest(_rooms, _moderation, sessions, peers);
+        _unblock = new UnblockGuest(_rooms, _moderation, _guests, sessions);
         _mute = new MuteGuest(_rooms, _moderation, sessions, peers, clock);
         _unmute = new UnmuteGuest(_rooms, _moderation, sessions, peers);
 
@@ -60,9 +60,40 @@ public class ModerationServiceTests
         await _block.ExecuteAsync("maple", RoomOne, _kojo.PublicId);
         await _block.ExecuteAsync("kojo", RoomOne, _maple.PublicId);
 
-        await _unblock.ExecuteAsync("maple", RoomTwo, _kojo.PublicId);
+        await _unblock.ExecuteAsync("maple", _kojo.PublicId);
 
         Assert.Equal(_kojo.Id, Assert.Single(_moderation.Blocks).BlockerGuestSessionId);
+    }
+
+    [Theory]
+    [InlineData("maple")]
+    [InlineData("kojo")]
+    public async Task Unblock_works_after_either_guest_leaves_every_room(string leaver)
+    {
+        await _block.ExecuteAsync("maple", RoomOne, _kojo.PublicId);
+        var leaverId = leaver == "maple" ? _maple.Id : _kojo.Id;
+        foreach (
+            var participant in _rooms.Participants.Where(participant =>
+                participant.GuestSessionId == leaverId
+            )
+        )
+        {
+            participant.Leave(Now);
+        }
+
+        await _unblock.ExecuteAsync("maple", _kojo.PublicId);
+
+        Assert.Empty(_moderation.Blocks);
+    }
+
+    [Fact]
+    public async Task Unblocking_an_unknown_guest_changes_nothing()
+    {
+        await _block.ExecuteAsync("maple", RoomOne, _kojo.PublicId);
+
+        await _unblock.ExecuteAsync("maple", "gst_unknown");
+
+        Assert.Single(_moderation.Blocks);
     }
 
     [Fact]
@@ -94,7 +125,7 @@ public class ModerationServiceTests
     [Fact]
     public async Task Undoing_something_that_was_never_set_changes_nothing()
     {
-        await _unblock.ExecuteAsync("maple", RoomOne, _kojo.PublicId);
+        await _unblock.ExecuteAsync("maple", _kojo.PublicId);
         await _unmute.ExecuteAsync("maple", RoomOne, _kojo.PublicId);
 
         Assert.Empty(_moderation.Blocks);
@@ -174,7 +205,6 @@ public class ModerationServiceTests
     private IEnumerable<Func<string, string, string, Task>> Actions() =>
         [
             (token, room, target) => _block.ExecuteAsync(token, room, target),
-            (token, room, target) => _unblock.ExecuteAsync(token, room, target),
             (token, room, target) => _mute.ExecuteAsync(token, room, target),
             (token, room, target) => _unmute.ExecuteAsync(token, room, target),
         ];
