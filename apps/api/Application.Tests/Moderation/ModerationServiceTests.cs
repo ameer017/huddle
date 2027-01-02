@@ -6,6 +6,7 @@ using Application.Guests.Core;
 using Application.Matchmaking.Core;
 using Application.Moderation.Command;
 using Application.Moderation.Core;
+using Application.Moderation.Queries;
 using Application.Rooms.Command;
 using Application.Rooms.Core;
 using Application.Tests.Activities;
@@ -248,6 +249,159 @@ public class ModerationServiceTests
         Assert.Contains(report.Context, message => message.Body == "keep this for review");
     }
 
+    [Fact]
+    public async Task Unblock_restores_messages_and_participants_for_both_guests()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, "hello maple");
+        await harness.Send.ExecuteAsync(host.RawToken, created.PublicId, "hello rio");
+        await harness.Block.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+
+        await harness.Unblock.ExecuteAsync(host.RawToken, guest.Guest.PublicId);
+        var blockerView = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
+        var blockedView = await harness.Snapshot.ExecuteAsync(guest.RawToken, created.PublicId);
+
+        Assert.Contains(
+            blockerView.Participants,
+            participant => participant.PublicId == guest.Guest.PublicId
+        );
+        Assert.Contains(blockerView.Messages, message => message.Body == "hello maple");
+        Assert.Contains(
+            blockedView.Participants,
+            participant => participant.PublicId == host.Guest.PublicId
+        );
+        Assert.Contains(blockedView.Messages, message => message.Body == "hello rio");
+        var audit = Assert.Single(
+            harness.Moderation.Audit,
+            eventItem => eventItem.Action == AuditActions.Unblock
+        );
+        Assert.Null(audit.RoomId);
+    }
+
+    [Fact]
+    public async Task Unblock_keeps_guests_hidden_while_the_other_block_remains()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Block.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+        await harness.Block.ExecuteAsync(
+            guest.RawToken,
+            new ModerationTargetRequest(host.Guest.PublicId, created.PublicId)
+        );
+
+        await harness.Unblock.ExecuteAsync(host.RawToken, guest.Guest.PublicId);
+        var view = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
+
+        Assert.Single(harness.Moderation.Blocks);
+        Assert.Empty(await harness.ListBlocked.ExecuteAsync(host.RawToken));
+        Assert.Single(await harness.ListBlocked.ExecuteAsync(guest.RawToken));
+        Assert.DoesNotContain(
+            view.Participants,
+            participant => participant.PublicId == guest.Guest.PublicId
+        );
+    }
+
+    [Fact]
+    public async Task Unblock_keeps_a_guest_hidden_while_a_mute_remains()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Block.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+
+        await harness.Unblock.ExecuteAsync(host.RawToken, guest.Guest.PublicId);
+        var view = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
+
+        Assert.DoesNotContain(
+            view.Participants,
+            participant => participant.PublicId == guest.Guest.PublicId
+        );
+    }
+
+    [Fact]
+    public async Task Blocked_guest_cannot_remove_or_see_the_block()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Block.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+
+        await harness.Unblock.ExecuteAsync(guest.RawToken, host.Guest.PublicId);
+        await harness.Unblock.ExecuteAsync(guest.RawToken, guest.Guest.PublicId);
+
+        Assert.Single(harness.Moderation.Blocks);
+        Assert.Empty(await harness.ListBlocked.ExecuteAsync(guest.RawToken));
+        Assert.DoesNotContain(
+            harness.Moderation.Audit,
+            eventItem => eventItem.Action == AuditActions.Unblock
+        );
+    }
+
+    [Fact]
+    public async Task Unblock_ignores_unknown_and_unblocked_guests()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+
+        await harness.Unblock.ExecuteAsync(host.RawToken, "gst_unknown");
+        await harness.Unblock.ExecuteAsync(host.RawToken, guest.Guest.PublicId);
+
+        Assert.Empty(harness.Moderation.Audit);
+    }
+
+    [Fact]
+    public async Task Unblock_and_block_list_require_an_active_guest()
+    {
+        var harness = CreateHarness();
+
+        await Assert.ThrowsAsync<GuestSessionInactiveException>(() =>
+            harness.Unblock.ExecuteAsync(null, "gst_unknown")
+        );
+        await Assert.ThrowsAsync<GuestSessionInactiveException>(() =>
+            harness.ListBlocked.ExecuteAsync(null)
+        );
+    }
+
     private static Harness CreateHarness()
     {
         var guests = new InMemoryGuestSessionStore();
@@ -255,7 +409,7 @@ public class ModerationServiceTests
         var messages = new InMemoryMessageStore();
         var history = new ChatHistory(messages, guests);
         var presence = new InMemoryRoomPresence();
-        var moderation = new InMemoryModerationStore();
+        var moderation = new InMemoryModerationStore(guests.Sessions);
         var guestTokens = new GuestTokenService();
         var roomTokens = new RoomTokenService();
         var clock = new AdjustableTimeProvider(Now);
@@ -278,6 +432,8 @@ public class ModerationServiceTests
             new JoinPublicRoom(rooms, lookup, access, membership),
             new ReportParticipant(moderation, lookup, shared, history, guests, audit, clock),
             new BlockParticipant(moderation, lookup, shared, audit, clock),
+            new UnblockParticipant(moderation, guests, rooms, lookup, audit),
+            new ListBlockedGuests(moderation, lookup),
             new MuteParticipant(moderation, lookup, shared, audit, clock),
             new KickParticipant(
                 rooms,
@@ -324,6 +480,8 @@ public class ModerationServiceTests
             JoinPublicRoom join,
             ReportParticipant report,
             BlockParticipant block,
+            UnblockParticipant unblock,
+            ListBlockedGuests listBlocked,
             MuteParticipant mute,
             KickParticipant kick,
             HostMuteParticipant hostMute,
@@ -343,6 +501,8 @@ public class ModerationServiceTests
             Join = join;
             Report = report;
             Block = block;
+            Unblock = unblock;
+            ListBlocked = listBlocked;
             Mute = mute;
             Kick = kick;
             HostMute = hostMute;
@@ -362,6 +522,8 @@ public class ModerationServiceTests
         public JoinPublicRoom Join { get; }
         public ReportParticipant Report { get; }
         public BlockParticipant Block { get; }
+        public UnblockParticipant Unblock { get; }
+        public ListBlockedGuests ListBlocked { get; }
         public MuteParticipant Mute { get; }
         public KickParticipant Kick { get; }
         public HostMuteParticipant HostMute { get; }

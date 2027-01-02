@@ -9,6 +9,7 @@ using Application.Chat.Core;
 using Application.Guests.Core;
 using Application.Moderation.Core;
 using Application.Rooms.Core;
+using Domain.Moderation;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -150,6 +151,163 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
             snapshot.Participants,
             participant => participant.PublicId == guest.Profile.PublicId
         );
+    }
+
+    [Fact]
+    public async Task Unblock_restores_live_messages_and_presence()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/blocks",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await using var hostHub = await ConnectAsync(host);
+        await using var guestHub = await ConnectAsync(guest);
+        var received = new TaskCompletionSource<ChatMessageView>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        hostHub.On<ChatMessageView>("MessageReceived", message => received.TrySetResult(message));
+        await hostHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "while blocked");
+
+        var unblock = await host.Client.DeleteAsync($"/api/blocks/{guest.Profile.PublicId}");
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "after unblock");
+        var delivered = await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var snapshot = await hostHub.InvokeAsync<RoomSnapshot>("GetSnapshot", created.PublicId);
+
+        Assert.Equal(HttpStatusCode.NoContent, unblock.StatusCode);
+        Assert.Equal("after unblock", delivered.Body);
+        Assert.Contains(snapshot.Messages, message => message.Body == "while blocked");
+        Assert.Contains(snapshot.Presence, person => person.PublicId == guest.Profile.PublicId);
+        Assert.Contains(
+            snapshot.Participants,
+            participant => participant.PublicId == guest.Profile.PublicId
+        );
+    }
+
+    [Fact]
+    public async Task Block_list_works_without_a_shared_room_and_shows_only_the_callers_blocks()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/blocks",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await host.Client.PostAsync($"/api/rooms/{created.PublicId}/leave", null);
+
+        var listed = await host.Client.GetAsync("/api/blocks");
+        var body = await listed.Content.ReadAsStringAsync();
+        var blockedGuestList = await guest.Client.GetFromJsonAsync<List<HiddenGuestView>>(
+            "/api/blocks"
+        );
+        var unblock = await host.Client.DeleteAsync($"/api/blocks/{guest.Profile.PublicId}");
+        var afterUnblock = await host.Client.GetFromJsonAsync<List<HiddenGuestView>>("/api/blocks");
+
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        using var document = JsonDocument.Parse(body);
+        var item = Assert.Single(document.RootElement.EnumerateArray());
+        Assert.Equal(
+            ["avatarId", "nickname", "publicId"],
+            item.EnumerateObject().Select(property => property.Name).Order()
+        );
+        Assert.Equal(guest.Profile.PublicId, item.GetProperty("publicId").GetString());
+        Assert.Equal("Rio", item.GetProperty("nickname").GetString());
+        Assert.NotNull(blockedGuestList);
+        Assert.Empty(blockedGuestList);
+        Assert.Equal(HttpStatusCode.NoContent, unblock.StatusCode);
+        Assert.NotNull(afterUnblock);
+        Assert.Empty(afterUnblock);
+    }
+
+    [Fact]
+    public async Task Unblock_answers_the_same_for_unknown_unblocked_and_blocked_guests()
+    {
+        var stranger = await OnboardAsync("Nell", "cat");
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/blocks",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+
+        var responses = new[]
+        {
+            await host.Client.DeleteAsync("/api/blocks/gst_0000000000000000"),
+            await host.Client.DeleteAsync($"/api/blocks/{stranger.Profile.PublicId}"),
+            await guest.Client.DeleteAsync($"/api/blocks/{host.Profile.PublicId}"),
+            await host.Client.DeleteAsync($"/api/blocks/{guest.Profile.PublicId}"),
+        };
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Empty(await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Concurrent_unblocks_both_succeed_and_write_one_audit_event()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/blocks",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        var path = $"/api/blocks/{guest.Profile.PublicId}";
+
+        var responses = await Task.WhenAll(
+            host.Client.DeleteAsync(path),
+            host.Client.DeleteAsync(path)
+        );
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HuddleDbContext>();
+        var target = await db.GuestSessions.SingleAsync(item =>
+            item.PublicId == guest.Profile.PublicId
+        );
+        Assert.All(
+            responses,
+            response => Assert.Equal(HttpStatusCode.NoContent, response.StatusCode)
+        );
+        Assert.Single(
+            await db
+                .ModerationAuditEvents.Where(item =>
+                    item.TargetGuestSessionId == target.Id && item.Action == AuditActions.Unblock
+                )
+                .ToListAsync()
+        );
+    }
+
+    [Fact]
+    public async Task Unblock_requires_a_guest_session_and_csrf_token()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var anonymous = _factory.CreateClient();
+        var csrfResponse = await anonymous.GetAsync("/api/guest/csrf");
+        var csrf = await csrfResponse.Content.ReadFromJsonAsync<GuestCsrfToken>();
+        Assert.NotNull(csrf);
+        anonymous.DefaultRequestHeaders.Add(GuestCsrf.HeaderName, csrf.Token);
+        host.Client.DefaultRequestHeaders.Remove(GuestCsrf.HeaderName);
+
+        var anonymousList = await anonymous.GetAsync("/api/blocks");
+        var anonymousUnblock = await anonymous.DeleteAsync("/api/blocks/gst_0000000000000000");
+        var withoutCsrf = await host.Client.DeleteAsync("/api/blocks/gst_0000000000000000");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousList.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousUnblock.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutCsrf.StatusCode);
     }
 
     [Fact]

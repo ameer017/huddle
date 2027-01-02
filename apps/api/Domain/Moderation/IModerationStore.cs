@@ -1,3 +1,5 @@
+using Domain.Guests;
+
 namespace Domain.Moderation;
 
 public interface IModerationStore
@@ -13,6 +15,12 @@ public interface IModerationStore
     Task AddHostMuteAsync(RoomHostMute mute, CancellationToken cancellationToken = default);
 
     Task AddAuditAsync(ModerationAuditEvent auditEvent, CancellationToken cancellationToken = default);
+
+    Task<bool> RemoveBlockAsync(
+        Guid blockerGuestSessionId,
+        Guid blockedGuestSessionId,
+        CancellationToken cancellationToken = default
+    );
 
     Task<UserBlock?> GetBlockAsync(
         Guid blockerGuestSessionId,
@@ -48,6 +56,11 @@ public interface IModerationStore
 
     Task<IReadOnlyList<UserBlock>> ListBlocksForGuestAsync(
         Guid guestSessionId,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<IReadOnlyList<GuestSession>> ListBlockedGuestsAsync(
+        Guid blockerGuestSessionId,
         CancellationToken cancellationToken = default
     );
 

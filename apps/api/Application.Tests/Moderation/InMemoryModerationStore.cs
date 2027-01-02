@@ -1,9 +1,17 @@
+using Domain.Guests;
 using Domain.Moderation;
 
 namespace Application.Tests.Moderation;
 
 internal sealed class InMemoryModerationStore : IModerationStore
 {
+    private readonly IReadOnlyList<GuestSession> _guests;
+
+    public InMemoryModerationStore(IReadOnlyList<GuestSession>? guests = null)
+    {
+        _guests = guests ?? [];
+    }
+
     public List<ModerationReport> Reports { get; } = [];
     public List<UserBlock> Blocks { get; } = [];
     public List<UserMute> Mutes { get; } = [];
@@ -52,6 +60,18 @@ internal sealed class InMemoryModerationStore : IModerationStore
         Audit.Add(auditEvent);
         return Task.CompletedTask;
     }
+
+    public Task<bool> RemoveBlockAsync(
+        Guid blockerGuestSessionId,
+        Guid blockedGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) =>
+        Task.FromResult(
+            Blocks.RemoveAll(block =>
+                block.BlockerGuestSessionId == blockerGuestSessionId
+                && block.BlockedGuestSessionId == blockedGuestSessionId
+            ) > 0
+        );
 
     public Task<UserBlock?> GetBlockAsync(
         Guid blockerGuestSessionId,
@@ -123,6 +143,18 @@ internal sealed class InMemoryModerationStore : IModerationStore
                     block.BlockerGuestSessionId == guestSessionId
                     || block.BlockedGuestSessionId == guestSessionId
                 )
+                .ToList()
+        );
+
+    public Task<IReadOnlyList<GuestSession>> ListBlockedGuestsAsync(
+        Guid blockerGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) =>
+        Task.FromResult<IReadOnlyList<GuestSession>>(
+            Blocks
+                .Where(block => block.BlockerGuestSessionId == blockerGuestSessionId)
+                .OrderByDescending(block => block.CreatedAt)
+                .Select(block => _guests.Single(guest => guest.Id == block.BlockedGuestSessionId))
                 .ToList()
         );
 

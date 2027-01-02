@@ -1,3 +1,4 @@
+using Domain.Guests;
 using Domain.Moderation;
 using Microsoft.EntityFrameworkCore;
 
@@ -49,6 +50,21 @@ public class ModerationStore : IModerationStore
     )
     {
         await _context.ModerationAuditEvents.AddAsync(auditEvent, cancellationToken);
+    }
+
+    public async Task<bool> RemoveBlockAsync(
+        Guid blockerGuestSessionId,
+        Guid blockedGuestSessionId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var removed = await _context
+            .UserBlocks.Where(block =>
+                block.BlockerGuestSessionId == blockerGuestSessionId
+                && block.BlockedGuestSessionId == blockedGuestSessionId
+            )
+            .ExecuteDeleteAsync(cancellationToken);
+        return removed > 0;
     }
 
     public Task<UserBlock?> GetBlockAsync(
@@ -124,6 +140,26 @@ public class ModerationStore : IModerationStore
                 || block.BlockedGuestSessionId == guestSessionId
             )
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GuestSession>> ListBlockedGuestsAsync(
+        Guid blockerGuestSessionId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var blocked = await _context
+            .UserBlocks.AsNoTracking()
+            .Where(block => block.BlockerGuestSessionId == blockerGuestSessionId)
+            .Join(
+                _context.GuestSessions,
+                block => block.BlockedGuestSessionId,
+                guest => guest.Id,
+                (block, guest) => new { block.CreatedAt, Guest = guest }
+            )
+            .ToListAsync(cancellationToken);
+
+        // SQLite cannot order by DateTimeOffset.
+        return blocked.OrderByDescending(item => item.CreatedAt).Select(item => item.Guest).ToList();
     }
 
     public async Task<IReadOnlyList<UserMute>> ListMutesByGuestAsync(

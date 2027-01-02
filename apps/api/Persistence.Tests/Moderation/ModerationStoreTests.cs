@@ -51,6 +51,43 @@ public class ModerationStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Remove_block_deletes_only_the_callers_block()
+    {
+        var maple = await AddGuestAsync("gst_maple", "hash-maple");
+        var rio = await AddGuestAsync("gst_rio", "hash-rio");
+        await _store.AddBlockAsync(new UserBlock(Now, Guid.NewGuid(), maple.Id, rio.Id));
+        await _store.AddBlockAsync(new UserBlock(Now, Guid.NewGuid(), rio.Id, maple.Id));
+        await _store.SaveChangesAsync();
+
+        var removed = await _store.RemoveBlockAsync(maple.Id, rio.Id);
+        var removedAgain = await _store.RemoveBlockAsync(maple.Id, rio.Id);
+
+        Assert.True(removed);
+        Assert.False(removedAgain);
+        var remaining = Assert.Single(await _context.UserBlocks.AsNoTracking().ToListAsync());
+        Assert.Equal(rio.Id, remaining.BlockerGuestSessionId);
+    }
+
+    [Fact]
+    public async Task Blocked_guests_are_the_callers_own_and_newest_first()
+    {
+        var maple = await AddGuestAsync("gst_maple", "hash-maple");
+        var rio = await AddGuestAsync("gst_rio", "hash-rio");
+        var nell = await AddGuestAsync("gst_nell", "hash-nell");
+        var juno = await AddGuestAsync("gst_juno", "hash-juno");
+        await _store.AddBlockAsync(new UserBlock(Now, Guid.NewGuid(), maple.Id, rio.Id));
+        await _store.AddBlockAsync(
+            new UserBlock(Now.AddMinutes(1), Guid.NewGuid(), maple.Id, nell.Id)
+        );
+        await _store.AddBlockAsync(new UserBlock(Now, Guid.NewGuid(), juno.Id, maple.Id));
+        await _store.SaveChangesAsync();
+
+        var blocked = await _store.ListBlockedGuestsAsync(maple.Id);
+
+        Assert.Equal(["gst_nell", "gst_rio"], blocked.Select(guest => guest.PublicId));
+    }
+
+    [Fact]
     public async Task Report_is_stored_without_exposing_internal_ids_in_the_row_lookup()
     {
         var reporter = await AddGuestAsync("gst_maple", "hash-maple");

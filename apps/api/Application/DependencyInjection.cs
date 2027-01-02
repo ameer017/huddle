@@ -12,6 +12,7 @@ using Application.Matchmaking.Core;
 using Application.Matchmaking.Queries;
 using Application.Moderation.Command;
 using Application.Moderation.Core;
+using Application.Moderation.Queries;
 using Application.Presence.Command;
 using Application.Presence.Queries;
 using Application.Rooms.Command;
@@ -98,6 +99,8 @@ public static class DependencyInjection
         services.AddScoped<SharedRoom>();
         services.AddScoped<ReportParticipant>();
         services.AddScoped<BlockParticipant>();
+        services.AddScoped<UnblockParticipant>();
+        services.AddScoped<ListBlockedGuests>();
         services.AddScoped<MuteParticipant>();
         services.AddScoped<KickParticipant>();
         services.AddScoped<HostMuteParticipant>();
