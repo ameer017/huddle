@@ -402,6 +402,190 @@ public class ModerationServiceTests
         );
     }
 
+    [Fact]
+    public async Task Unmute_restores_messages_and_participants()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, "hello maple");
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+        var mutedView = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
+
+        await harness.Unmute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+        var view = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
+
+        Assert.DoesNotContain(mutedView.Messages, message => message.Body == "hello maple");
+        Assert.Contains(view.Messages, message => message.Body == "hello maple");
+        Assert.Contains(
+            view.Participants,
+            participant => participant.PublicId == guest.Guest.PublicId
+        );
+        var audit = Assert.Single(
+            harness.Moderation.Audit,
+            eventItem => eventItem.Action == AuditActions.Unmute
+        );
+        Assert.Equal(Assert.Single(harness.Rooms.Rooms).Id, audit.RoomId);
+    }
+
+    [Fact]
+    public async Task Unmute_keeps_a_guest_hidden_while_a_block_remains()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+        await harness.Block.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+
+        await harness.Unmute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+        var view = await harness.Snapshot.ExecuteAsync(host.RawToken, created.PublicId);
+
+        Assert.Empty(harness.Moderation.Mutes);
+        Assert.DoesNotContain(
+            view.Participants,
+            participant => participant.PublicId == guest.Guest.PublicId
+        );
+    }
+
+    [Fact]
+    public async Task Unmute_leaves_the_mute_in_another_room()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        var other = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Coffee hangout", "public", 8)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, other.PublicId);
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, other.PublicId)
+        );
+
+        await harness.Unmute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+
+        Assert.Single(harness.Moderation.Mutes);
+        Assert.Empty(await harness.ListMuted.ExecuteAsync(host.RawToken, created.PublicId));
+        Assert.Single(await harness.ListMuted.ExecuteAsync(host.RawToken, other.PublicId));
+    }
+
+    [Fact]
+    public async Task Unmute_leaves_a_host_mute_in_place()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+        await harness.HostMute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+
+        await harness.Unmute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+
+        Assert.Empty(harness.Moderation.Mutes);
+        Assert.Single(harness.Moderation.HostMutes);
+        await Assert.ThrowsAsync<RoomMutedException>(() =>
+            harness.Send.ExecuteAsync(guest.RawToken, created.PublicId, "still muted")
+        );
+    }
+
+    [Fact]
+    public async Task Muted_guest_cannot_remove_or_see_the_mute()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+        await harness.Mute.ExecuteAsync(
+            host.RawToken,
+            new ModerationTargetRequest(guest.Guest.PublicId, created.PublicId)
+        );
+
+        await harness.Unmute.ExecuteAsync(guest.RawToken, created.PublicId, host.Guest.PublicId);
+        await harness.Unmute.ExecuteAsync(guest.RawToken, created.PublicId, guest.Guest.PublicId);
+
+        Assert.Single(harness.Moderation.Mutes);
+        Assert.Empty(await harness.ListMuted.ExecuteAsync(guest.RawToken, created.PublicId));
+        Assert.DoesNotContain(
+            harness.Moderation.Audit,
+            eventItem => eventItem.Action == AuditActions.Unmute
+        );
+    }
+
+    [Fact]
+    public async Task Unmute_ignores_unknown_rooms_and_unknown_or_unmuted_guests()
+    {
+        var harness = CreateHarness();
+        var host = await harness.OnboardAsync("Maple", "fox");
+        var guest = await harness.OnboardAsync("Rio", "bear");
+        var created = await harness.CreateRoom.ExecuteAsync(
+            host.RawToken,
+            new CreateRoomRequest("Late night hangout", "public", 12)
+        );
+        await harness.Join.ExecuteAsync(guest.RawToken, created.PublicId);
+
+        await harness.Unmute.ExecuteAsync(host.RawToken, "rm_unknown", guest.Guest.PublicId);
+        await harness.Unmute.ExecuteAsync(host.RawToken, created.PublicId, "gst_unknown");
+        await harness.Unmute.ExecuteAsync(host.RawToken, created.PublicId, guest.Guest.PublicId);
+
+        Assert.DoesNotContain(
+            harness.Moderation.Audit,
+            eventItem => eventItem.Action == AuditActions.Unmute
+        );
+    }
+
+    [Fact]
+    public async Task Unmute_and_mute_list_require_an_active_guest()
+    {
+        var harness = CreateHarness();
+
+        await Assert.ThrowsAsync<GuestSessionInactiveException>(() =>
+            harness.Unmute.ExecuteAsync(null, "rm_unknown", "gst_unknown")
+        );
+        await Assert.ThrowsAsync<GuestSessionInactiveException>(() =>
+            harness.ListMuted.ExecuteAsync(null, "rm_unknown")
+        );
+    }
+
     private static Harness CreateHarness()
     {
         var guests = new InMemoryGuestSessionStore();
@@ -435,6 +619,8 @@ public class ModerationServiceTests
             new UnblockParticipant(moderation, guests, rooms, lookup, audit),
             new ListBlockedGuests(moderation, lookup),
             new MuteParticipant(moderation, lookup, shared, audit, clock),
+            new UnmuteParticipant(moderation, guests, rooms, lookup, audit),
+            new ListMutedGuests(moderation, lookup, access),
             new KickParticipant(
                 rooms,
                 moderation,
@@ -483,6 +669,8 @@ public class ModerationServiceTests
             UnblockParticipant unblock,
             ListBlockedGuests listBlocked,
             MuteParticipant mute,
+            UnmuteParticipant unmute,
+            ListMutedGuests listMuted,
             KickParticipant kick,
             HostMuteParticipant hostMute,
             SendRoomMessage send,
@@ -504,6 +692,8 @@ public class ModerationServiceTests
             Unblock = unblock;
             ListBlocked = listBlocked;
             Mute = mute;
+            Unmute = unmute;
+            ListMuted = listMuted;
             Kick = kick;
             HostMute = hostMute;
             Send = send;
@@ -525,6 +715,8 @@ public class ModerationServiceTests
         public UnblockParticipant Unblock { get; }
         public ListBlockedGuests ListBlocked { get; }
         public MuteParticipant Mute { get; }
+        public UnmuteParticipant Unmute { get; }
+        public ListMutedGuests ListMuted { get; }
         public KickParticipant Kick { get; }
         public HostMuteParticipant HostMute { get; }
         public SendRoomMessage Send { get; }

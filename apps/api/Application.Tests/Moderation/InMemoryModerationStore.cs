@@ -73,6 +73,20 @@ internal sealed class InMemoryModerationStore : IModerationStore
             ) > 0
         );
 
+    public Task<bool> RemoveMuteAsync(
+        Guid roomId,
+        Guid muterGuestSessionId,
+        Guid mutedGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) =>
+        Task.FromResult(
+            Mutes.RemoveAll(mute =>
+                mute.RoomId == roomId
+                && mute.MuterGuestSessionId == muterGuestSessionId
+                && mute.MutedGuestSessionId == mutedGuestSessionId
+            ) > 0
+        );
+
     public Task<UserBlock?> GetBlockAsync(
         Guid blockerGuestSessionId,
         Guid blockedGuestSessionId,
@@ -168,6 +182,21 @@ internal sealed class InMemoryModerationStore : IModerationStore
                 .Where(mute =>
                     mute.RoomId == roomId && mute.MuterGuestSessionId == muterGuestSessionId
                 )
+                .ToList()
+        );
+
+    public Task<IReadOnlyList<GuestSession>> ListMutedGuestsAsync(
+        Guid roomId,
+        Guid muterGuestSessionId,
+        CancellationToken cancellationToken = default
+    ) =>
+        Task.FromResult<IReadOnlyList<GuestSession>>(
+            Mutes
+                .Where(mute =>
+                    mute.RoomId == roomId && mute.MuterGuestSessionId == muterGuestSessionId
+                )
+                .OrderByDescending(mute => mute.CreatedAt)
+                .Select(mute => _guests.Single(guest => guest.Id == mute.MutedGuestSessionId))
                 .ToList()
         );
 

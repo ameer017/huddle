@@ -311,6 +311,201 @@ public class ModerationControllerTests : IClassFixture<GuestSessionApiFactory>
     }
 
     [Fact]
+    public async Task Unmute_restores_live_messages_and_presence()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/mutes",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await using var hostHub = await ConnectAsync(host);
+        await using var guestHub = await ConnectAsync(guest);
+        var received = new TaskCompletionSource<ChatMessageView>(
+            TaskCreationOptions.RunContinuationsAsynchronously
+        );
+        hostHub.On<ChatMessageView>("MessageReceived", message => received.TrySetResult(message));
+        await hostHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<RoomSnapshot>("JoinRoom", created.PublicId);
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "while muted");
+
+        var unmute = await host.Client.DeleteAsync(
+            $"/api/mutes/{created.PublicId}/{guest.Profile.PublicId}"
+        );
+        await guestHub.InvokeAsync<ChatMessageView>("SendMessage", created.PublicId, "after unmute");
+        var delivered = await received.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var snapshot = await hostHub.InvokeAsync<RoomSnapshot>("GetSnapshot", created.PublicId);
+
+        Assert.Equal(HttpStatusCode.NoContent, unmute.StatusCode);
+        Assert.Equal("after unmute", delivered.Body);
+        Assert.Contains(snapshot.Messages, message => message.Body == "while muted");
+        Assert.Contains(snapshot.Presence, person => person.PublicId == guest.Profile.PublicId);
+        Assert.Contains(
+            snapshot.Participants,
+            participant => participant.PublicId == guest.Profile.PublicId
+        );
+    }
+
+    [Fact]
+    public async Task Mute_list_shows_only_the_callers_mutes_to_room_members()
+    {
+        var stranger = await OnboardAsync("Nell", "cat");
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/mutes",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        var path = $"/api/mutes?roomPublicId={created.PublicId}";
+
+        var listed = await host.Client.GetAsync(path);
+        var body = await listed.Content.ReadAsStringAsync();
+        var mutedGuestList = await guest.Client.GetFromJsonAsync<List<HiddenGuestView>>(path);
+        var nonMember = await stranger.Client.GetAsync(path);
+        var unknownRoom = await host.Client.GetAsync("/api/mutes?roomPublicId=rm_unknown");
+        var missingRoom = await host.Client.GetAsync("/api/mutes");
+
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        using var document = JsonDocument.Parse(body);
+        var item = Assert.Single(document.RootElement.EnumerateArray());
+        Assert.Equal(
+            ["avatarId", "nickname", "publicId"],
+            item.EnumerateObject().Select(property => property.Name).Order()
+        );
+        Assert.Equal(guest.Profile.PublicId, item.GetProperty("publicId").GetString());
+        Assert.NotNull(mutedGuestList);
+        Assert.Empty(mutedGuestList);
+        Assert.Equal(HttpStatusCode.NotFound, nonMember.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, unknownRoom.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, missingRoom.StatusCode);
+    }
+
+    [Fact]
+    public async Task Unmute_works_after_both_guests_leave_the_room()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        // A third member keeps the room open.
+        var stranger = await OnboardAsync("Nell", "cat");
+        await stranger.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/mutes",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/leave", null);
+        await host.Client.PostAsync($"/api/rooms/{created.PublicId}/leave", null);
+
+        var unmute = await host.Client.DeleteAsync(
+            $"/api/mutes/{created.PublicId}/{guest.Profile.PublicId}"
+        );
+        await host.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        var remaining = await host.Client.GetFromJsonAsync<List<HiddenGuestView>>(
+            $"/api/mutes?roomPublicId={created.PublicId}"
+        );
+
+        Assert.Equal(HttpStatusCode.NoContent, unmute.StatusCode);
+        Assert.NotNull(remaining);
+        Assert.Empty(remaining);
+    }
+
+    [Fact]
+    public async Task Unmute_answers_the_same_for_unknown_unmuted_and_muted_guests()
+    {
+        var stranger = await OnboardAsync("Nell", "cat");
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        var hidden = await CreateRoomAsync(stranger, "Private hangout", "private", 8);
+        await host.Client.PostAsync(
+            "/api/mutes",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+
+        var responses = new[]
+        {
+            await host.Client.DeleteAsync($"/api/mutes/{created.PublicId}/gst_0000000000000000"),
+            await host.Client.DeleteAsync($"/api/mutes/rm_unknown/{guest.Profile.PublicId}"),
+            await host.Client.DeleteAsync(
+                $"/api/mutes/{hidden.PublicId}/{stranger.Profile.PublicId}"
+            ),
+            await host.Client.DeleteAsync(
+                $"/api/mutes/{created.PublicId}/{stranger.Profile.PublicId}"
+            ),
+            await guest.Client.DeleteAsync($"/api/mutes/{created.PublicId}/{host.Profile.PublicId}"),
+            await host.Client.DeleteAsync($"/api/mutes/{created.PublicId}/{guest.Profile.PublicId}"),
+        };
+
+        foreach (var response in responses)
+        {
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+            Assert.Empty(await response.Content.ReadAsStringAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Concurrent_unmutes_both_succeed_and_write_one_audit_event()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var guest = await OnboardAsync("Rio", "bear");
+        var created = await CreateRoomAsync(host, "Late night hangout", "public", 12);
+        await guest.Client.PostAsync($"/api/rooms/{created.PublicId}/join", null);
+        await host.Client.PostAsync(
+            "/api/mutes",
+            JsonBody(new ModerationTargetRequest(guest.Profile.PublicId, created.PublicId))
+        );
+        var path = $"/api/mutes/{created.PublicId}/{guest.Profile.PublicId}";
+
+        var responses = await Task.WhenAll(
+            host.Client.DeleteAsync(path),
+            host.Client.DeleteAsync(path)
+        );
+
+        using var scope = _factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<HuddleDbContext>();
+        var target = await db.GuestSessions.SingleAsync(item =>
+            item.PublicId == guest.Profile.PublicId
+        );
+        Assert.All(
+            responses,
+            response => Assert.Equal(HttpStatusCode.NoContent, response.StatusCode)
+        );
+        Assert.Single(
+            await db
+                .ModerationAuditEvents.Where(item =>
+                    item.TargetGuestSessionId == target.Id && item.Action == AuditActions.Unmute
+                )
+                .ToListAsync()
+        );
+    }
+
+    [Fact]
+    public async Task Unmute_requires_a_guest_session_and_csrf_token()
+    {
+        var host = await OnboardAsync("Maple", "fox");
+        var anonymous = _factory.CreateClient();
+        var csrfResponse = await anonymous.GetAsync("/api/guest/csrf");
+        var csrf = await csrfResponse.Content.ReadFromJsonAsync<GuestCsrfToken>();
+        Assert.NotNull(csrf);
+        anonymous.DefaultRequestHeaders.Add(GuestCsrf.HeaderName, csrf.Token);
+        host.Client.DefaultRequestHeaders.Remove(GuestCsrf.HeaderName);
+
+        var anonymousList = await anonymous.GetAsync("/api/mutes?roomPublicId=rm_unknown");
+        var anonymousUnmute = await anonymous.DeleteAsync("/api/mutes/rm_unknown/gst_0000000000000000");
+        var withoutCsrf = await host.Client.DeleteAsync("/api/mutes/rm_unknown/gst_0000000000000000");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousList.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymousUnmute.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, withoutCsrf.StatusCode);
+    }
+
+    [Fact]
     public async Task Host_kick_and_mute_are_authorized_on_the_server()
     {
         var host = await OnboardAsync("Maple", "fox");

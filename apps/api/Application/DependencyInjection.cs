@@ -102,6 +102,8 @@ public static class DependencyInjection
         services.AddScoped<UnblockParticipant>();
         services.AddScoped<ListBlockedGuests>();
         services.AddScoped<MuteParticipant>();
+        services.AddScoped<UnmuteParticipant>();
+        services.AddScoped<ListMutedGuests>();
         services.AddScoped<KickParticipant>();
         services.AddScoped<HostMuteParticipant>();
         return services;

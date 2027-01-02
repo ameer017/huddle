@@ -88,6 +88,50 @@ public class ModerationStoreTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Remove_mute_deletes_only_the_callers_mute_in_that_room()
+    {
+        var maple = await AddGuestAsync("gst_maple", "hash-maple");
+        var rio = await AddGuestAsync("gst_rio", "hash-rio");
+        var room = await AddRoomAsync(maple);
+        var other = await AddRoomAsync(maple, "rm_other");
+        await _store.AddMuteAsync(new UserMute(Now, Guid.NewGuid(), room.Id, maple.Id, rio.Id));
+        await _store.AddMuteAsync(new UserMute(Now, Guid.NewGuid(), room.Id, rio.Id, maple.Id));
+        await _store.AddMuteAsync(new UserMute(Now, Guid.NewGuid(), other.Id, maple.Id, rio.Id));
+        await _store.SaveChangesAsync();
+
+        var removed = await _store.RemoveMuteAsync(room.Id, maple.Id, rio.Id);
+        var removedAgain = await _store.RemoveMuteAsync(room.Id, maple.Id, rio.Id);
+
+        Assert.True(removed);
+        Assert.False(removedAgain);
+        Assert.Null(await _store.GetMuteAsync(room.Id, maple.Id, rio.Id));
+        Assert.NotNull(await _store.GetMuteAsync(room.Id, rio.Id, maple.Id));
+        Assert.NotNull(await _store.GetMuteAsync(other.Id, maple.Id, rio.Id));
+    }
+
+    [Fact]
+    public async Task Muted_guests_are_the_callers_own_in_that_room_and_newest_first()
+    {
+        var maple = await AddGuestAsync("gst_maple", "hash-maple");
+        var rio = await AddGuestAsync("gst_rio", "hash-rio");
+        var nell = await AddGuestAsync("gst_nell", "hash-nell");
+        var juno = await AddGuestAsync("gst_juno", "hash-juno");
+        var room = await AddRoomAsync(maple);
+        var other = await AddRoomAsync(maple, "rm_other");
+        await _store.AddMuteAsync(new UserMute(Now, Guid.NewGuid(), room.Id, maple.Id, rio.Id));
+        await _store.AddMuteAsync(
+            new UserMute(Now.AddMinutes(1), Guid.NewGuid(), room.Id, maple.Id, nell.Id)
+        );
+        await _store.AddMuteAsync(new UserMute(Now, Guid.NewGuid(), other.Id, maple.Id, juno.Id));
+        await _store.AddMuteAsync(new UserMute(Now, Guid.NewGuid(), room.Id, juno.Id, maple.Id));
+        await _store.SaveChangesAsync();
+
+        var muted = await _store.ListMutedGuestsAsync(room.Id, maple.Id);
+
+        Assert.Equal(["gst_nell", "gst_rio"], muted.Select(guest => guest.PublicId));
+    }
+
+    [Fact]
     public async Task Report_is_stored_without_exposing_internal_ids_in_the_row_lookup()
     {
         var reporter = await AddGuestAsync("gst_maple", "hash-maple");
@@ -163,9 +207,9 @@ public class ModerationStoreTests : IAsyncLifetime
         return guest;
     }
 
-    private async Task<Room> AddRoomAsync(GuestSession host)
+    private async Task<Room> AddRoomAsync(GuestSession host, string publicId = "rm_public")
     {
-        var room = new Room(Now, Guid.NewGuid(), "rm_public", RoomType.Public, "Public hangout", 12, host.Id);
+        var room = new Room(Now, Guid.NewGuid(), publicId, RoomType.Public, "Public hangout", 12, host.Id);
         _context.Rooms.Add(room);
         await _context.SaveChangesAsync();
         return room;

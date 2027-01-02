@@ -67,6 +67,23 @@ public class ModerationStore : IModerationStore
         return removed > 0;
     }
 
+    public async Task<bool> RemoveMuteAsync(
+        Guid roomId,
+        Guid muterGuestSessionId,
+        Guid mutedGuestSessionId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var removed = await _context
+            .UserMutes.Where(mute =>
+                mute.RoomId == roomId
+                && mute.MuterGuestSessionId == muterGuestSessionId
+                && mute.MutedGuestSessionId == mutedGuestSessionId
+            )
+            .ExecuteDeleteAsync(cancellationToken);
+        return removed > 0;
+    }
+
     public Task<UserBlock?> GetBlockAsync(
         Guid blockerGuestSessionId,
         Guid blockedGuestSessionId,
@@ -173,6 +190,29 @@ public class ModerationStore : IModerationStore
                 mute.RoomId == roomId && mute.MuterGuestSessionId == muterGuestSessionId
             )
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<GuestSession>> ListMutedGuestsAsync(
+        Guid roomId,
+        Guid muterGuestSessionId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var muted = await _context
+            .UserMutes.AsNoTracking()
+            .Where(mute =>
+                mute.RoomId == roomId && mute.MuterGuestSessionId == muterGuestSessionId
+            )
+            .Join(
+                _context.GuestSessions,
+                mute => mute.MutedGuestSessionId,
+                guest => guest.Id,
+                (mute, guest) => new { mute.CreatedAt, Guest = guest }
+            )
+            .ToListAsync(cancellationToken);
+
+        // SQLite cannot order by DateTimeOffset.
+        return muted.OrderByDescending(item => item.CreatedAt).Select(item => item.Guest).ToList();
     }
 
     public async Task<IReadOnlyList<ModerationAuditEvent>> ListAuditForRoomAsync(

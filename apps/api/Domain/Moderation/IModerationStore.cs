@@ -22,6 +22,13 @@ public interface IModerationStore
         CancellationToken cancellationToken = default
     );
 
+    Task<bool> RemoveMuteAsync(
+        Guid roomId,
+        Guid muterGuestSessionId,
+        Guid mutedGuestSessionId,
+        CancellationToken cancellationToken = default
+    );
+
     Task<UserBlock?> GetBlockAsync(
         Guid blockerGuestSessionId,
         Guid blockedGuestSessionId,
@@ -65,6 +72,12 @@ public interface IModerationStore
     );
 
     Task<IReadOnlyList<UserMute>> ListMutesByGuestAsync(
+        Guid roomId,
+        Guid muterGuestSessionId,
+        CancellationToken cancellationToken = default
+    );
+
+    Task<IReadOnlyList<GuestSession>> ListMutedGuestsAsync(
         Guid roomId,
         Guid muterGuestSessionId,
         CancellationToken cancellationToken = default
